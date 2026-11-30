@@ -19,6 +19,7 @@ type Lead = {
 
 type Props = {
   baseUrl: string;
+  onAgencySite?: boolean;
   me: { name: string; first: string };
   agencyName: string;
   listing: AgentFunnelItem;
@@ -45,7 +46,7 @@ function leadStatus(status: string): string {
   return map[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
 }
 
-export function FunnelDetail({ baseUrl, me, agencyName, listing, available, profile, channels: initialChannels, leads }: Props) {
+export function FunnelDetail({ baseUrl, onAgencySite = false, me, agencyName, listing, available, profile, channels: initialChannels, leads }: Props) {
   const [share, setShare] = useState<string | null>(null);
   const [channels, setChannels] = useState(initialChannels);
   const [adding, setAdding] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export function FunnelDetail({ baseUrl, me, agencyName, listing, available, prof
   const [slug, setSlug] = useState(listing.slug);
   const { copied, copy } = useCopied();
   const handle = profile?.handle ?? "";
-  const mainUrl = slug && handle ? funnelUrl(baseUrl, slug, handle) : null;
+  const mainUrl = slug && handle ? funnelUrl(baseUrl, slug, handle, null, onAgencySite) : null;
   const maxVisits = Math.max(1, ...channels.map((channel) => channel.totals.visits));
 
   async function ready(): Promise<string | null> {
@@ -71,12 +72,12 @@ export function FunnelDetail({ baseUrl, me, agencyName, listing, available, prof
   async function copyLink(key: string, channel?: string) {
     const current = channel && slug ? slug : await ready();
     if (!current || !handle) return;
-    await copy(key, funnelUrl(baseUrl, current, handle, channel));
+    await copy(key, funnelUrl(baseUrl, current, handle, channel, onAgencySite));
   }
 
   async function openShare() {
     const current = await ready();
-    if (current && handle) setShare(funnelUrl(baseUrl, current, handle));
+    if (current && handle) setShare(funnelUrl(baseUrl, current, handle, null, onAgencySite));
   }
 
   async function addChannel(event: FormEvent) {
@@ -156,7 +157,7 @@ export function FunnelDetail({ baseUrl, me, agencyName, listing, available, prof
               <>
                 <p className="mt-3 flex items-start gap-2 rounded-[8px] border border-dashed border-sales-border bg-sales-bg px-3 py-2.5 text-[13px]">
                   <Link2 size={15} strokeWidth={2} aria-hidden className="mt-0.5 shrink-0 text-sales-text-muted" />
-                  <LinkText url={mainUrl ?? funnelUrl(baseUrl, "…", handle)} handle={handle} />
+                  <LinkText url={mainUrl ?? funnelUrl(baseUrl, "…", handle, null, onAgencySite)} handle={handle} />
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className={lime} onClick={() => void openShare()}>
@@ -196,7 +197,7 @@ export function FunnelDetail({ baseUrl, me, agencyName, listing, available, prof
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold">{channel.label}</span>
                       <span className="block text-[12px] text-sales-text-muted">
-                        <LinkText url={funnelUrl(baseUrl, slug ?? "…", handle, channel.segment)} handle={handle} />
+                        <LinkText url={funnelUrl(baseUrl, slug ?? "…", handle, channel.segment, onAgencySite)} handle={handle} />
                       </span>
                     </span>
                     <button type="button" className={btn} onClick={() => void copyLink(channel.shareId, channel.segment)}>{copied === channel.shareId ? "Copied" : "Copy"}</button>

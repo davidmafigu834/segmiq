@@ -9,6 +9,7 @@ import { ShareSheet } from "@/components/real-estate/funnels/agent/ShareSheet";
 
 type Props = {
   baseUrl: string;
+  onAgencySite?: boolean;
   me: { name: string; first: string };
   agencyName: string;
   profile: AgentProfile | null;
@@ -37,7 +38,7 @@ function resultLine(item: AgentFunnelItem, ready: boolean): string {
   return `${visits} ${visits === 1 ? "visit" : "visits"} from your links · ${enquiries} ${enquiries === 1 ? "enquiry" : "enquiries"}`;
 }
 
-export function FunnelsHome({ baseUrl, me, agencyName, profile, funnels, others, totals, latestLead, ranking }: Props) {
+export function FunnelsHome({ baseUrl, onAgencySite = false, me, agencyName, profile, funnels, others, totals, latestLead, ranking }: Props) {
   const [share, setShare] = useState<{ item: AgentFunnelItem; url: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function FunnelsHome({ baseUrl, me, agencyName, profile, funnels, others,
       setError(`${item.heading}: ${result.error}`);
       return null;
     }
-    return funnelUrl(baseUrl, result.slug, profile.handle);
+    return funnelUrl(baseUrl, result.slug, profile.handle, null, onAgencySite);
   }
 
   async function onShare(item: AgentFunnelItem) {

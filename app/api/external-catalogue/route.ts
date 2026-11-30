@@ -10,7 +10,8 @@ import {
   DEFAULT_LISTING_PAGE_SETTINGS,
   listingMarketingGate,
 } from "@/lib/real-estate/agent-listing-pages/policy";
-import { ensureSlug, getListingPageSettings } from "@/lib/real-estate/agent-listing-pages/service";
+import { ensureSlug, getListingPageSettings, loadPublicListingPage } from "@/lib/real-estate/agent-listing-pages/service";
+import { resolveAgentLink } from "@/lib/real-estate/funnels/service";
 
 export const dynamic = "force-dynamic";
 
@@ -160,12 +161,29 @@ export async function GET(req: Request) {
     });
   }
 
+  const { data: profiles } = await supabase
+    .from("re_agent_funnel_profiles")
+    .select("user_id, handle, whatsapp_digits")
+    .eq("client_id", clientId);
+  for (const profile of (profiles ?? []) as Array<Record<string, unknown>>) {
+    const handle = typeof profile.handle === "string" ? profile.handle : "";
+    if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(handle)) publishedAgentIds.add(String(profile.user_id));
+  }
+  const profileByUser = new Map(
+    ((profiles ?? []) as Array<Record<string, unknown>>).map((profile) => [String(profile.user_id), profile]),
+  );
+
   const agents = [...publishedAgentIds].flatMap((id) => {
     const person = agentsById.get(id);
     if (!person || person.is_active === false) return [];
     const avatar = typeof person.avatar_url === "string" && person.avatar_url.startsWith("https://")
       ? person.avatar_url
       : null;
+    const profile = profileByUser.get(id);
+    const handle = typeof profile?.handle === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(profile.handle)
+      ? profile.handle
+      : null;
+    const whatsapp = typeof profile?.whatsapp_digits === "string" ? profile.whatsapp_digits : null;
     return [
       {
         id,
@@ -173,6 +191,8 @@ export async function GET(req: Request) {
         phone: text(person.phone),
         role: person.role === "CLIENT_MANAGER" ? "manager" : "agent",
         image_url: avatar,
+        handle,
+        whatsapp,
       },
     ];
   });
@@ -181,6 +201,56 @@ export async function GET(req: Request) {
     { ok: true, currency, listings, agents },
     { headers: { "Cache-Control": "private, max-age=60" } },
   );
+}
+
+const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * POST /api/external-catalogue/visit
+ * Counts a page view for an agent share that opened on the agency website.
+ * Body: { slug, handle, channel? }
+ */
+export async function POST(req: Request) {
+  const apiKey = extractApiKey(req);
+  if (!apiKey) return NextResponse.json({ ok: false, error: "Missing api_key" }, { status: 401 });
+
+  const supabase = createAdminClient();
+  const keyHash = hashWebsiteApiKey(apiKey);
+  const limited = await checkDbRateLimit({
+    key: `external-catalogue-visit:${keyHash.slice(0, 32)}`,
+    limit: 300,
+    windowMs: 60_000,
+  });
+  if (!limited.ok) return NextResponse.json({ ok: false, error: "Rate limited" }, { status: 429 });
+
+  const { data: client, error: clientError } = await supabase
+    .from("clients")
+    .select("id, business_type, is_active, is_archived")
+    .eq("website_integration_api_key_hash", keyHash)
+    .maybeSingle();
+  if (clientError || !client) return NextResponse.json({ ok: false, error: "Invalid api_key" }, { status: 401 });
+  if (client.is_active === false || client.is_archived === true || client.business_type !== "real_estate") {
+    return NextResponse.json({ ok: false, error: "Catalogue is not available" }, { status: 403 });
+  }
+
+  const body = (await req.json().catch(() => null)) as { slug?: unknown; handle?: unknown; channel?: unknown } | null;
+  const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
+  const handle = typeof body?.handle === "string" ? body.handle.trim().toLowerCase() : "";
+  const channel = typeof body?.channel === "string" && body.channel.trim() ? body.channel.trim().toLowerCase() : null;
+  if (!slug || slug.length > 120 || !HANDLE.test(handle) || (channel && !HANDLE.test(channel))) {
+    return NextResponse.json({ ok: false, error: "Invalid link" }, { status: 400 });
+  }
+
+  const resolved = await resolveAgentLink(supabase, slug, handle, channel);
+  if (!resolved.ok) return NextResponse.json({ ok: false }, { status: 404 });
+
+  await loadPublicListingPage(supabase, slug, resolved.token, {
+    userAgent: req.headers.get("user-agent"),
+    referrer: req.headers.get("referer"),
+    visitor: req.headers.get("x-sq-visitor"),
+    recordView: true,
+  });
+  return NextResponse.json({ ok: true });
 }
 
 function text(value: unknown): string | null {

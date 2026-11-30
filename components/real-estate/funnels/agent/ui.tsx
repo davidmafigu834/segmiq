@@ -118,6 +118,13 @@ export async function ensureLink(listingId: string): Promise<{ slug: string } | 
   }
 }
 
-export function funnelUrl(baseUrl: string, slug: string, handle: string, channel?: string | null): string {
-  return `${baseUrl.replace(/\/$/, "")}/property/${slug}/${handle}${channel ? `/${channel}` : ""}`;
+export function funnelUrl(
+  baseUrl: string,
+  slug: string,
+  handle: string,
+  channel?: string | null,
+  onAgencySite = false,
+): string {
+  const stem = onAgencySite ? "properties" : "property";
+  return `${baseUrl.replace(/\/$/, "")}/${stem}/${slug}/${handle}${channel ? `/${channel}` : ""}`;
 }

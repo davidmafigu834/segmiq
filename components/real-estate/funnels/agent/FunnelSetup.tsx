@@ -10,6 +10,7 @@ const LINE_MAX = 160;
 
 type Props = {
   baseUrl: string;
+  onAgencySite?: boolean;
   me: { name: string; first: string; role: string };
   agencyName: string;
   exampleSlug: string | null;
@@ -19,7 +20,7 @@ type Props = {
 
 type Check = { state: "idle" | "checking" | "ok" | "bad"; message: string };
 
-export function FunnelSetup({ baseUrl, me, agencyName, exampleSlug, initial, firstTime }: Props) {
+export function FunnelSetup({ baseUrl, onAgencySite = false, me, agencyName, exampleSlug, initial, firstTime }: Props) {
   const router = useRouter();
   const [handle, setHandle] = useState(initial.handle);
   const [whatsapp, setWhatsapp] = useState(initial.whatsapp);
@@ -69,7 +70,8 @@ export function FunnelSetup({ baseUrl, me, agencyName, exampleSlug, initial, fir
     router.refresh();
   }
 
-  const example = `${displayUrl(baseUrl)}/property/${exampleSlug ?? "property-name"}/`;
+  const stem = onAgencySite ? "properties" : "property";
+  const example = `${displayUrl(baseUrl)}/${stem}/${exampleSlug ?? "property-name"}/`;
 
   return (
     <div className="mx-auto max-w-[920px] space-y-6">
@@ -88,7 +90,7 @@ export function FunnelSetup({ baseUrl, me, agencyName, exampleSlug, initial, fir
           <div>
             <label htmlFor="fn-handle" className="text-[13px] font-medium">Link name</label>
             <div className="mt-1.5 flex h-11 items-center overflow-hidden rounded-[10px] border border-sales-border bg-sales-bg">
-              <span className="hidden shrink-0 pl-3 font-mono text-[12px] text-sales-text-muted sm:inline">…/property/…/</span>
+              <span className="hidden shrink-0 pl-3 font-mono text-[12px] text-sales-text-muted sm:inline">…/{stem}/…/</span>
               <input
                 id="fn-handle"
                 value={handle}
