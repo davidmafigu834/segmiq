@@ -4,8 +4,11 @@ import { getListingPageSettings } from "@/lib/real-estate/agent-listing-pages/se
 
 /** Agencies whose marketing links open their own website until a verified website is saved. */
 const AGENCY_SITES: Record<string, string> = {
-  "landlords-junction-properties": "https://landlordsjunction.co.zw",
+  "landlords-junction-properties": "https://www.landlords-junction-properties.app",
 };
+
+/** The company domain is not serving the site yet, so links stay on the live host. */
+const PENDING_HOSTS = new Set(["landlordsjunction.co.zw", "www.landlordsjunction.co.zw"]);
 
 export function agencyListingLink(input: {
   verifiedWebsite: string | null;
@@ -13,7 +16,8 @@ export function agencyListingLink(input: {
 }): { baseUrl: string; onAgencySite: boolean } {
   const verified = validateVerifiedWebsite(input.verifiedWebsite)?.replace(/\/$/, "") ?? null;
   const fallback = input.clientSlug ? AGENCY_SITES[input.clientSlug] : undefined;
-  const origin = verified ?? fallback ?? null;
+  const verifiedHost = verified ? new URL(verified).hostname.toLowerCase() : "";
+  const origin = verified && !PENDING_HOSTS.has(verifiedHost) ? verified : fallback ?? verified;
   if (origin) return { baseUrl: origin, onAgencySite: true };
   return { baseUrl: getPublicBaseUrl(), onAgencySite: false };
 }
