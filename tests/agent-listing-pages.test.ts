@@ -189,8 +189,18 @@ test("viewing times require a timezone and are not confirmed bookings", () => {
 
 test("preview fetches are not human visits and WhatsApp clicks are not leads", () => {
   assert.equal(classifyUserAgent("WhatsApp/2.1"), "preview");
+  assert.equal(classifyUserAgent("Mozilla/5.0 (compatible; WhatsApp/2.19.81)"), "preview");
   assert.equal(classifyUserAgent("facebookexternalhit/1.1"), "preview");
+  assert.equal(
+    classifyUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 WhatsApp/2.23.24.79"),
+    "human"
+  );
+  assert.equal(
+    classifyUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/2.23.24.79"),
+    "human"
+  );
   assert.equal(classifyUserAgent("curl/8.0"), "automation");
+  assert.equal(classifyUserAgent("Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)"), "automation");
   assert.equal(classifyUserAgent("Mozilla/5.0"), "human");
   const totals = totalsFromCounts([
     { eventType: "page_view", botClass: "preview", count: 40 },

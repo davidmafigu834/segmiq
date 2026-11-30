@@ -414,10 +414,17 @@ const AUTOMATION_AGENTS = [
 
 export type BotClass = "human" | "preview" | "automation" | "unknown";
 
+/** A real browser, including WhatsApp and Instagram in-app browsers. Link-preview crawlers are not this. */
+function isBrowserShell(userAgent: string): boolean {
+  return /Mozilla\//i.test(userAgent) && /AppleWebKit|Chrome\/|Safari\//i.test(userAgent);
+}
+
 export function classifyUserAgent(userAgent: string | null | undefined): BotClass {
   const ua = userAgent?.trim() ?? "";
   if (!ua) return "unknown";
-  if (PREVIEW_AGENTS.some((pattern) => pattern.test(ua))) return "preview";
+  // WhatsApp's in-app browser includes "WhatsApp" in a normal browser UA. Only the crawler,
+  // which identifies itself as WhatsApp without a browser shell, is a preview fetch.
+  if (!isBrowserShell(ua) && PREVIEW_AGENTS.some((pattern) => pattern.test(ua))) return "preview";
   if (AUTOMATION_AGENTS.some((pattern) => pattern.test(ua))) return "automation";
   return "human";
 }
