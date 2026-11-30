@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ReSection, ReSheet, ReStatusBadge } from "@/components/real-estate/ui";
 import { ContextCompliancePanel } from "@/components/real-estate/compliance/ContextCompliancePanel";
@@ -38,6 +38,7 @@ export function SellerIntakePanel({
   leadId,
   mode = "both",
   createHref = "/sales/listings/mandate",
+  extra,
 }: {
   clientId: string;
   opportunityId?: string | null;
@@ -45,8 +46,11 @@ export function SellerIntakePanel({
   leadId?: string | null;
   mode?: "both" | "queue" | "send";
   createHref?: string;
+  /** Shown beside the new seller form. Still shown if seller forms are unavailable. */
+  extra?: ReactNode;
 }) {
   const [hidden, setHidden] = useState(true);
+  const [ready, setReady] = useState(false);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
@@ -67,25 +71,39 @@ export function SellerIntakePanel({
   if (leadId) query.set("leadId", leadId);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/clients/${clientId}/seller-intakes?${query.toString()}`, { cache: "no-store" });
-    if (res.status === 404) {
-      setHidden(true);
-      return;
-    }
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/clients/${clientId}/seller-intakes?${query.toString()}`, { cache: "no-store" });
+      if (res.status === 404) {
+        setHidden(true);
+        return;
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setHidden(false);
+        setError(json.error ?? "Could not load seller forms");
+        return;
+      }
       setHidden(false);
-      setError(json.error ?? "Could not load seller forms");
-      return;
+      setRequests(json.requests ?? []);
+    } catch {
+      setHidden(false);
+      setError("Could not load seller forms");
+    } finally {
+      setReady(true);
     }
-    setHidden(false);
-    setRequests(json.requests ?? []);
     // query is derived from the bound subject and is stable for this panel.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId, opportunityId, contactId, leadId]);
 
   useEffect(() => { void load(); }, [load]);
-  if (hidden) return null;
+  if (!ready) return null;
+  if (hidden) {
+    return extra ? (
+      <ReSection id="add-property" title="Add a property" description="Enter a property you already have.">
+        {extra}
+      </ReSection>
+    ) : null;
+  }
 
   async function openReview(requestId: string) {
     const res = await fetch(`/api/clients/${clientId}/seller-intakes/${requestId}`, { cache: "no-store" });
@@ -138,7 +156,10 @@ export function SellerIntakePanel({
       {mode !== "queue" ? (
         <div className="space-y-3">
           <p className="text-[13px] leading-5 text-sales-text-secondary">Choose a sole or open mandate, then copy the link and send it to the seller.</p>
-          <Link href={createHref} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text">Choose a mandate</Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={createHref} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text">Choose a mandate</Link>
+            {extra}
+          </div>
         </div>
       ) : null}
       {outstanding.length ? (
