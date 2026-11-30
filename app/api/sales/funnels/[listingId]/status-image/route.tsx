@@ -2,50 +2,164 @@ import { ImageResponse } from "next/og";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { funnelActor } from "@/lib/real-estate/funnels/session";
+import { privateImageContentType, signPrivateListingImage } from "@/lib/real-estate/private-listing-images";
+import {
+  privateStatusPhotoKeys,
+  publicStatusPhotoUrls,
+  statusPosterCopy,
+} from "@/lib/real-estate/funnels/status-poster";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** 9:16 WhatsApp Status image for one property, carrying the agent's name. */
+const PAPER = "#f4f0e8";
+const INK = "#16181c";
+const MUTED = "#5c5348";
+
+async function signedPhotos(photos: unknown, clientId: string, listingId: string, slots: number): Promise<string[]> {
+  if (slots <= 0) return [];
+  const keys = privateStatusPhotoKeys(photos, clientId, listingId, slots);
+  const signed = await Promise.all(
+    keys.map(async (key) => {
+      const type = privateImageContentType(key);
+      if (!type || type === "image/avif") return null;
+      try {
+        return await signPrivateListingImage(key, type);
+      } catch {
+        return null;
+      }
+    })
+  );
+  return signed.filter((url): url is string => Boolean(url));
+}
+
+/** 9:16 WhatsApp Status image: headline, short description, and up to three photographs. */
 export async function GET(req: Request, { params }: { params: { listingId: string } }) {
   const actor = await funnelActor();
   if (!actor) return new Response("Unauthorized", { status: 401 });
   if (!z.string().uuid().safeParse(params.listingId).success) return new Response("Not found", { status: 404 });
   const db = createAdminClient();
   const [{ data: listing }, { data: funnel }, { data: user }, { data: client }] = await Promise.all([
-    db.from("listings").select("address, suburb").eq("client_id", actor.clientId!).eq("id", params.listingId).maybeSingle(),
-    db.from("re_listing_funnels").select("share_image_url, price_label, status").eq("listing_id", params.listingId).maybeSingle(),
+    db
+      .from("listings")
+      .select("address, suburb, description, photos, bedrooms, bathrooms, size_sqm, transaction_type, price, property_category")
+      .eq("client_id", actor.clientId!)
+      .eq("id", params.listingId)
+      .maybeSingle(),
+    db
+      .from("re_listing_funnels")
+      .select("share_title, share_summary, share_image_url, price_label, html")
+      .eq("client_id", actor.clientId!)
+      .eq("listing_id", params.listingId)
+      .maybeSingle(),
     db.from("users").select("name").eq("id", actor.userId).maybeSingle(),
     db.from("clients").select("name").eq("id", actor.clientId!).maybeSingle(),
   ]);
   if (!listing) return new Response("Not found", { status: 404 });
-  const row = listing as { address?: string | null; suburb?: string | null };
-  const meta = (funnel ?? {}) as { share_image_url?: string | null; price_label?: string | null };
+
+  const row = listing as {
+    address?: string | null;
+    suburb?: string | null;
+    description?: string | null;
+    photos?: unknown;
+    bedrooms?: number | null;
+    bathrooms?: number | null;
+    size_sqm?: number | null;
+    transaction_type?: string | null;
+    price?: number | null;
+    property_category?: string | null;
+  };
+  const meta = (funnel ?? {}) as {
+    share_title?: string | null;
+    share_summary?: string | null;
+    share_image_url?: string | null;
+    price_label?: string | null;
+    html?: string | null;
+  };
   const origin = new URL(req.url).origin;
-  const photo = meta.share_image_url ? (meta.share_image_url.startsWith("/") ? `${origin}${meta.share_image_url}` : meta.share_image_url) : null;
+  const copy = statusPosterCopy({
+    shareTitle: meta.share_title,
+    shareSummary: meta.share_summary,
+    address: row.address,
+    suburb: row.suburb,
+    description: row.description,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    sizeSqm: row.size_sqm,
+    category: row.property_category,
+    transactionType: row.transaction_type,
+    priceLabel: meta.price_label,
+    price: row.price,
+  });
+  const publicPhotos = publicStatusPhotoUrls({
+    origin,
+    shareImageUrl: meta.share_image_url,
+    listingPhotos: row.photos,
+    html: meta.html,
+  });
+  const photos = [...publicPhotos, ...(await signedPhotos(row.photos, actor.clientId!, params.listingId, 3 - publicPhotos.length))].slice(0, 3);
   const name = (user as { name?: string } | null)?.name?.trim() || "Your agent";
   const first = name.split(/\s+/)[0];
   const agency = (client as { name?: string } | null)?.name?.trim() || "";
-  const heading = row.address?.trim() || row.suburb?.trim() || "Property";
-  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "A";
+  const heroHeight = photos.length >= 3 ? 700 : photos.length === 2 ? 780 : photos.length === 1 ? 920 : 0;
+  const fileName = copy.headline.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "property";
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#101418", color: "#fff", fontFamily: "sans-serif" }}>
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" width={1080} height={1920} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-        ) : null}
-        <div style={{ position: "absolute", inset: 0, display: "flex", background: "linear-gradient(180deg, rgba(10,14,20,0.15) 0%, rgba(10,14,20,0.1) 40%, rgba(10,14,20,0.92) 78%)" }} />
-        <div style={{ position: "absolute", top: 80, left: 80, right: 80, display: "flex", fontSize: 34, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase" }}>{agency}</div>
-        <div style={{ position: "absolute", left: 80, right: 80, bottom: 120, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", alignSelf: "flex-start", padding: "10px 22px", borderRadius: 999, background: "#fff", color: "#101418", fontSize: 30, fontWeight: 700 }}>For sale</div>
-          <div style={{ display: "flex", marginTop: 36, fontSize: 104, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>{heading}</div>
-          {meta.price_label ? <div style={{ display: "flex", marginTop: 24, fontSize: 64, fontWeight: 600 }}>{meta.price_label}</div> : null}
-          {row.suburb && row.suburb !== heading ? <div style={{ display: "flex", marginTop: 16, fontSize: 38, opacity: 0.85 }}>{row.suburb}</div> : null}
-          <div style={{ display: "flex", alignItems: "center", marginTop: 64, padding: "22px 28px", borderRadius: 20, background: "rgba(255,255,255,0.14)", fontSize: 38, fontWeight: 600 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, borderRadius: 999, background: "#fff", color: "#101418", fontSize: 32, fontWeight: 700, marginRight: 24 }}>{initials}</div>
-            Message {first} for the details
+      <div style={{ width: 1080, height: 1920, display: "flex", flexDirection: "column", background: PAPER, color: INK, fontFamily: "sans-serif" }}>
+        {photos.length === 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", height: 420, padding: "0 72px 56px", background: "#1c1915" }}>
+            {agency ? (
+              <div style={{ display: "flex", color: "#f4f0e8", fontSize: 28, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase" }}>{agency}</div>
+            ) : null}
+            <div style={{ display: "flex", marginTop: 28, color: "#f4f0e8", fontSize: 28, fontWeight: 600 }}>{copy.kicker}</div>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", position: "relative", width: 1080, height: heroHeight }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photos[0]} alt="" width={1080} height={heroHeight} style={{ width: 1080, height: heroHeight, objectFit: "cover" }} />
+              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 200, display: "flex", background: "linear-gradient(180deg, rgba(16,14,12,0.72) 0%, rgba(16,14,12,0) 100%)" }}>
+                {agency ? (
+                  <div style={{ display: "flex", margin: "48px 56px 0", color: "#fff", fontSize: 28, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase" }}>{agency}</div>
+                ) : null}
+              </div>
+            </div>
+            {photos.length >= 3 ? (
+              <div style={{ display: "flex", width: 1080, height: 292, paddingTop: 12, paddingLeft: 12, paddingRight: 12 }}>
+                <div style={{ display: "flex", marginRight: 12 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photos[1]} alt="" width={522} height={280} style={{ width: 522, height: 280, objectFit: "cover" }} />
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photos[2]} alt="" width={522} height={280} style={{ width: 522, height: 280, objectFit: "cover" }} />
+              </div>
+            ) : null}
+            {photos.length === 2 ? (
+              <div style={{ display: "flex", width: 1080, paddingTop: 12, paddingLeft: 12, paddingRight: 12 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photos[1]} alt="" width={1056} height={260} style={{ width: 1056, height: 260, objectFit: "cover" }} />
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, padding: "48px 72px 64px" }}>
+          <div style={{ display: "flex", alignSelf: "flex-start", padding: "10px 22px", borderRadius: 999, background: INK, color: PAPER, fontSize: 26, fontWeight: 700 }}>{copy.kicker}</div>
+          <div style={{ display: "flex", width: 936, marginTop: 28, fontSize: copy.headline.length > 48 ? 52 : 64, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1 }}>{copy.headline}</div>
+          {copy.summary ? (
+            <div style={{ display: "flex", width: 936, marginTop: 22, color: MUTED, fontSize: 30, lineHeight: 1.35 }}>{copy.summary}</div>
+          ) : null}
+          {copy.price ? <div style={{ display: "flex", width: 936, marginTop: 28, fontSize: 48, fontWeight: 700 }}>{copy.price}</div> : null}
+          {copy.facts ? <div style={{ display: "flex", width: 936, marginTop: 14, color: MUTED, fontSize: 26 }}>{copy.facts}</div> : null}
+          <div style={{ display: "flex", flexGrow: 1 }} />
+          <div style={{ display: "flex", alignItems: "center", marginTop: 36 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 84, height: 84, borderRadius: 999, background: INK, color: PAPER, fontSize: 32, fontWeight: 700, marginRight: 22 }}>{initials}</div>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>{`Message ${first}`}</div>
+              {agency ? <div style={{ display: "flex", marginTop: 4, color: MUTED, fontSize: 24 }}>{agency}</div> : null}
+            </div>
           </div>
         </div>
       </div>
@@ -55,7 +169,7 @@ export async function GET(req: Request, { params }: { params: { listingId: strin
       height: 1920,
       headers: {
         "Cache-Control": "private, no-store",
-        "Content-Disposition": `attachment; filename="${heading.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "property"}-status.png"`,
+        "Content-Disposition": `attachment; filename="${fileName}-status.png"`,
       },
     }
   );
