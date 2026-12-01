@@ -1,23 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { uploadErrorMessage, uploadProjectMediaFile } from "@/app/cloud/lib/upload-project-media";
 import { ReSheet } from "@/components/real-estate/ui";
-import { Field } from "@/components/sales/ui/Form";
-import { Input, Select, TextArea } from "@/components/sales/ui/Input";
 import { PROPERTY_CATEGORIES, PROPERTY_CATEGORY_LABEL, type PropertyCategory } from "@/lib/real-estate/buyer-match";
 import { LISTING_TRANSACTION_TYPES, LISTING_TYPE_LABEL } from "@/lib/real-estate/listings";
 import type { ListingTransactionType } from "@/types";
 
-const actionClass =
-  "inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-surface px-4 text-[14px] font-semibold text-sales-text-primary hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-50";
+const fieldClass = "mt-1 h-11 w-full rounded-[10px] border border-sales-border bg-sales-bg px-3 text-[15px] text-sales-text-primary placeholder:text-sales-text-muted focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+const areaClass = "mt-1 min-h-24 w-full rounded-[10px] border border-sales-border bg-sales-bg px-3 py-2 text-[15px] text-sales-text-primary placeholder:text-sales-text-muted focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+const lineBtn = "inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border px-4 text-[14px] font-semibold transition-colors hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+const limeBtn = "inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+const chipClass = (on: boolean) =>
+  `h-11 rounded-[10px] border px-3 text-[14px] font-semibold focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] ${on ? "border-sales-text-primary bg-sales-surface-active" : "border-sales-border bg-sales-bg hover:bg-sales-surface-hover"}`;
+
+const STEPS = ["The property", "The price", "Photographs"] as const;
 
 const openClass =
   "inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]";
-
-const saveClass =
-  "inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-50";
 
 type FormState = {
   transaction_type: ListingTransactionType;
@@ -103,6 +104,20 @@ function isPropertyPhoto(file: File): boolean {
   return named || typed;
 }
 
+function plainMoney(raw: string): string {
+  const cleaned = raw.replace(/[^\d.]/g, "");
+  const [whole, fraction] = cleaned.split(".");
+  return fraction !== undefined ? `${whole}.${fraction.slice(0, 2)}` : whole;
+}
+
+function groupedMoney(raw: string): string {
+  const plain = plainMoney(raw);
+  const [whole, fraction] = plain.split(".");
+  if (!whole) return fraction !== undefined ? `0.${fraction}` : "";
+  const shown = Number(whole).toLocaleString("en-US");
+  return fraction !== undefined ? `${shown}.${fraction}` : shown;
+}
+
 function savedCopy(approval: unknown): string {
   if (approval === "pending_approval") return "Saved. A manager approves it before it is on the market.";
   if (approval === "draft") return "Saved as a draft.";
@@ -119,6 +134,7 @@ export function ManualPropertyButton({
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -143,8 +159,43 @@ export function ManualPropertyButton({
   function close() {
     if (saving) return;
     clearPhotos();
+    setStep(0);
     setOpen(false);
     setError(null);
+  }
+
+  function continueStep() {
+    if (step === 0) {
+      if (!form.address.trim()) {
+        setError("Enter the address.");
+        return;
+      }
+      setError(null);
+      setStep(1);
+      return;
+    }
+    const price = optionalNumber(form.price, "Price", 1_000_000_000_000);
+    if (!price.ok) {
+      setError(price.error);
+      return;
+    }
+    const bedrooms = optionalNumber(form.bedrooms, "Bedrooms", 100, true);
+    if (!bedrooms.ok) {
+      setError(bedrooms.error);
+      return;
+    }
+    const bathrooms = optionalNumber(form.bathrooms, "Bathrooms", 100, true);
+    if (!bathrooms.ok) {
+      setError(bathrooms.error);
+      return;
+    }
+    const size = optionalNumber(form.size_sqm, "Size", 1_000_000);
+    if (!size.ok) {
+      setError(size.error);
+      return;
+    }
+    setError(null);
+    setStep(2);
   }
 
   function addPhotos(event: ChangeEvent<HTMLInputElement>) {
@@ -228,6 +279,7 @@ export function ManualPropertyButton({
       }
       setForm(EMPTY);
       clearPhotos();
+      setStep(0);
       setOpen(false);
       setNotice(savedCopy(json.listing?.approval_status));
       onCreated?.();
@@ -242,111 +294,145 @@ export function ManualPropertyButton({
 
   return (
     <>
-      <button type="button" className={`${openClass} re-focus gap-2`} onClick={() => { setNotice(null); setError(null); setOpen(true); }}>
+      <button type="button" className={`${openClass} re-focus gap-2`} onClick={() => { setNotice(null); setError(null); setStep(0); setOpen(true); }}>
         {label}
       </button>
       {notice ? <p className="basis-full text-[13px] text-sales-text-secondary">{notice}</p> : null}
       {open ? (
-        <ReSheet
-          title="Add a property"
-          description="Enter the details and photographs you already have. The property is added to this list."
-          onClose={close}
-          footer={
-            <div className="flex justify-end gap-2">
-              <button type="button" className={actionClass} disabled={saving} onClick={close}>Cancel</button>
-              <button type="button" className={saveClass} disabled={saving} onClick={() => void save()}>
-                {uploading ? "Uploading photographs…" : saving ? "Saving…" : "Save property"}
-              </button>
+        <ReSheet title="Add a property" onClose={close}>
+          <div aria-live="polite">
+            <p className="text-[13px] font-medium text-sales-text-muted">Part {step + 1} of {STEPS.length} · {STEPS[step]}</p>
+            <div className="mt-3 flex items-center gap-2" aria-hidden>
+              {STEPS.map((item, index) => (
+                <span key={item} className={`h-1.5 flex-1 rounded-full ${index <= step ? "bg-sales-text-primary" : "bg-sales-border-subtle"}`} />
+              ))}
             </div>
-          }
-        >
-          <div className="grid gap-3">
-            <Field label="Deal">
-              <Select
-                value={form.transaction_type}
-                onChange={(event) => setForm((current) => ({ ...current, transaction_type: event.target.value as ListingTransactionType }))}
-              >
-                {LISTING_TRANSACTION_TYPES.map((type) => (
-                  <option key={type} value={type}>{LISTING_TYPE_LABEL[type]}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Property type" optional>
-              <Select
-                value={form.property_category}
-                onChange={(event) => setForm((current) => ({ ...current, property_category: event.target.value as FormState["property_category"] }))}
-              >
-                <option value="">Not set</option>
-                {PROPERTY_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>{PROPERTY_CATEGORY_LABEL[category]}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Address" required>
-              <Input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
-            </Field>
-            <Field label="Suburb" optional>
-              <Input value={form.suburb} onChange={(event) => setForm((current) => ({ ...current, suburb: event.target.value }))} />
-            </Field>
-            <Field label="Price" optional>
-              <Input inputMode="decimal" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} />
-            </Field>
-            <div className="grid grid-cols-3 gap-2">
-              <Field label="Beds" optional>
-                <Input inputMode="numeric" value={form.bedrooms} onChange={(event) => setForm((current) => ({ ...current, bedrooms: event.target.value }))} />
-              </Field>
-              <Field label="Baths" optional>
-                <Input inputMode="numeric" value={form.bathrooms} onChange={(event) => setForm((current) => ({ ...current, bathrooms: event.target.value }))} />
-              </Field>
-              <Field label="m²" optional>
-                <Input inputMode="decimal" value={form.size_sqm} onChange={(event) => setForm((current) => ({ ...current, size_sqm: event.target.value }))} />
-              </Field>
-            </div>
-            <Field label="Description" optional>
-              <TextArea rows={4} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
-            </Field>
-            <section aria-labelledby="manual-property-photos">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <h3 id="manual-property-photos" className="text-[13px] font-medium text-sales-text-secondary">Photographs</h3>
-                  <p className="mt-0.5 text-[12px] text-sales-text-muted">JPEG, PNG, WEBP or HEIC. Up to 20 MB each.</p>
-                </div>
-                <span className="text-[12px] tabular-nums text-sales-text-muted">{photos.length}/{PHOTO_LIMIT}</span>
-              </div>
-              {photos.length ? (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {photos.map((photo, index) => (
-                    <div key={photo.id} className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-sales-border-subtle bg-sales-surface-subtle">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo.previewUrl} alt={`Selected photograph ${index + 1}: ${photo.file.name}`} className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white"
-                        aria-label={`Remove ${photo.file.name}`}
-                        disabled={saving}
-                        onClick={() => removePhoto(photo.id)}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
+
+            {step === 0 ? (
+              <div className="mt-5">
+                <h2 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">The property</h2>
+                <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-sales-text-secondary">Enter the address and what kind of property this is. The address starts blank.</p>
+                <label className="mt-5 block text-[13px] font-medium text-sales-text-secondary">
+                  Address
+                  <input value={form.address} disabled={saving} onChange={(event) => { setForm((current) => ({ ...current, address: event.target.value })); setError(null); }} className={fieldClass} />
+                </label>
+                <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary">
+                  Suburb
+                  <input value={form.suburb} disabled={saving} onChange={(event) => setForm((current) => ({ ...current, suburb: event.target.value }))} className={fieldClass} />
+                </label>
+                <div className="mt-4">
+                  <p className="text-[13px] font-medium text-sales-text-secondary">Deal</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {LISTING_TRANSACTION_TYPES.map((type) => (
+                      <button key={type} type="button" aria-pressed={form.transaction_type === type} disabled={saving} onClick={() => setForm((current) => ({ ...current, transaction_type: type }))} className={chipClass(form.transaction_type === type)}>
+                        {LISTING_TYPE_LABEL[type]}
                       </button>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              ) : null}
-              <label className="mt-2 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-sales-border bg-sales-surface-subtle px-4 text-center">
-                <ImagePlus className="h-5 w-5 text-sales-text-secondary" aria-hidden />
-                <span className="text-[13px] font-semibold text-sales-text-primary">Choose photographs</span>
-                <span className="text-[12px] text-sales-text-muted">Select one or several from this device</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
-                  multiple
-                  className="sr-only"
-                  disabled={saving || photos.length >= PHOTO_LIMIT}
-                  onChange={addPhotos}
-                />
-              </label>
-            </section>
-            {error ? <p className="text-[13px] text-sales-danger" role="alert">{error}</p> : null}
+                <div className="mt-4">
+                  <p className="text-[13px] font-medium text-sales-text-secondary">Property type</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {PROPERTY_CATEGORIES.map((category) => (
+                      <button
+                        key={category}
+                        type="button"
+                        aria-pressed={form.property_category === category}
+                        disabled={saving}
+                        onClick={() => setForm((current) => ({ ...current, property_category: current.property_category === category ? "" : category }))}
+                        className={chipClass(form.property_category === category)}
+                      >
+                        {PROPERTY_CATEGORY_LABEL[category]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 1 ? (
+              <div className="mt-5">
+                <h2 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">The price</h2>
+                <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-sales-text-secondary">Add the asking price and the size of the property. Leave a line blank when you do not have it yet.</p>
+                <label className="mt-5 block text-[13px] font-medium text-sales-text-secondary">
+                  Price
+                  <span className="mt-1 flex h-11 items-center rounded-[10px] border border-sales-border bg-sales-bg focus-within:shadow-[var(--sales-focus-ring)]">
+                    <span className="pl-3 text-[15px] font-semibold">US$</span>
+                    <input value={groupedMoney(form.price)} inputMode="decimal" aria-label="Price in US dollars" disabled={saving} onChange={(event) => { setForm((current) => ({ ...current, price: plainMoney(event.target.value) })); setError(null); }} className="h-full min-w-0 flex-1 bg-transparent px-2 text-[15px] text-sales-text-primary outline-none" />
+                  </span>
+                </label>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  <label className="block text-[13px] font-medium text-sales-text-secondary">
+                    Beds
+                    <input value={form.bedrooms} inputMode="numeric" disabled={saving} onChange={(event) => { setForm((current) => ({ ...current, bedrooms: event.target.value.replace(/\D/g, "") })); setError(null); }} className={fieldClass} />
+                  </label>
+                  <label className="block text-[13px] font-medium text-sales-text-secondary">
+                    Baths
+                    <input value={form.bathrooms} inputMode="numeric" disabled={saving} onChange={(event) => { setForm((current) => ({ ...current, bathrooms: event.target.value.replace(/\D/g, "") })); setError(null); }} className={fieldClass} />
+                  </label>
+                  <label className="block text-[13px] font-medium text-sales-text-secondary">
+                    m²
+                    <input value={form.size_sqm} inputMode="decimal" disabled={saving} onChange={(event) => { setForm((current) => ({ ...current, size_sqm: plainMoney(event.target.value) })); setError(null); }} className={fieldClass} />
+                  </label>
+                </div>
+                <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary">
+                  Description
+                  <textarea rows={4} value={form.description} disabled={saving} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className={areaClass} />
+                </label>
+              </div>
+            ) : null}
+
+            {step === 2 ? (
+              <div className="mt-5">
+                <h2 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">Photographs</h2>
+                <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-sales-text-secondary">Add photographs from this device. JPEG, PNG, WEBP or HEIC, up to 20 MB each.</p>
+                <p className="mt-4 text-[13px] font-medium tabular-nums text-sales-text-muted">{photos.length} of {PHOTO_LIMIT}</p>
+                {photos.length ? (
+                  <ul className="mt-3 grid grid-cols-2 gap-2">
+                    {photos.map((photo, index) => (
+                      <li key={photo.id} className="overflow-hidden rounded-[10px] border border-sales-border bg-sales-bg">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.previewUrl} alt={`Selected photograph ${index + 1}: ${photo.file.name}`} className="aspect-[4/3] w-full object-cover" />
+                        <div className="flex items-center justify-between gap-2 px-2 py-2">
+                          <p className="min-w-0 truncate text-[12px] text-sales-text-secondary">{photo.file.name}</p>
+                          <button type="button" className="shrink-0 text-[13px] font-semibold underline focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]" disabled={saving} onClick={() => removePhoto(photo.id)}>
+                            Remove
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <label className={`${lineBtn} mt-4 w-full cursor-pointer ${photos.length >= PHOTO_LIMIT ? "pointer-events-none opacity-60" : ""}`}>
+                  <ImagePlus className="mr-2 h-4 w-4" aria-hidden />
+                  Choose photographs
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
+                    multiple
+                    className="sr-only"
+                    disabled={saving || photos.length >= PHOTO_LIMIT}
+                    onChange={addPhotos}
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            {error ? <p className="mt-4 text-[13px] font-medium text-sales-danger-fg" role="alert">{error}</p> : null}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {step > 0 ? (
+                <button type="button" className={lineBtn} disabled={saving} onClick={() => { setError(null); setStep((current) => current - 1); }}>Back</button>
+              ) : (
+                <button type="button" className={lineBtn} disabled={saving} onClick={close}>Cancel</button>
+              )}
+              {step < 2 ? (
+                <button type="button" className={limeBtn} disabled={saving} onClick={continueStep}>Continue</button>
+              ) : (
+                <button type="button" className={limeBtn} disabled={saving} onClick={() => void save()}>
+                  {uploading ? "Uploading photographs…" : saving ? "Saving…" : "Save property"}
+                </button>
+              )}
+            </div>
           </div>
         </ReSheet>
       ) : null}
