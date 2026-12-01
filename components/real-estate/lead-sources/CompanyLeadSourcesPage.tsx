@@ -50,7 +50,6 @@ export function CompanyLeadSourcesPage({
   const stackedSplit = useMediaQuery("(max-width: 767px)");
 
   const [rows, setRows] = useState(data.rows);
-  const [funnel, setFunnel] = useState(data.funnel);
   const [rangeLabel, setRangeLabel] = useState(data.rangeLabel);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<LeadSourceCompanyTab>(
@@ -64,9 +63,8 @@ export function CompanyLeadSourcesPage({
 
   useEffect(() => {
     setRows(data.rows);
-    setFunnel(data.funnel);
     setRangeLabel(data.rangeLabel);
-  }, [data.rows, data.funnel, data.rangeLabel]);
+  }, [data.rows, data.rangeLabel]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -98,7 +96,6 @@ export function CompanyLeadSourcesPage({
     lastPreset.current = preset;
     if (preset === data.preset) {
       setRows(data.rows);
-      setFunnel(data.funnel);
       setRangeLabel(data.rangeLabel);
       return;
     }
@@ -106,18 +103,9 @@ export function CompanyLeadSourcesPage({
     setLoading(true);
     fetch(`/api/clients/${data.clientId}/marketing/attribution?preset=${encodeURIComponent(preset)}`)
       .then((res) => res.json())
-      .then((json: { sources?: LeadSourceRow[]; kpis?: CompanyLeadSourcesPageData["funnel"]; range?: { label?: string }; rates?: { inquiryToAccepted?: number | null } }) => {
+      .then((json: { sources?: LeadSourceRow[]; range?: { label?: string } }) => {
         if (cancelled) return;
-        const k = json.kpis;
         setRows(json.sources ?? []);
-        setFunnel({
-          inquiries: k?.inquiries ?? 0,
-          qualified: k?.qualified ?? 0,
-          viewings: k?.viewings ?? 0,
-          offers: k?.offers ?? 0,
-          accepted: k?.accepted ?? 0,
-          conversion: json.rates?.inquiryToAccepted ?? null,
-        });
         setRangeLabel(json.range?.label ?? "This month");
       })
       .finally(() => {
@@ -126,7 +114,7 @@ export function CompanyLeadSourcesPage({
     return () => {
       cancelled = true;
     };
-  }, [preset, data.clientId, data.preset, data.rows, data.funnel, data.rangeLabel]);
+  }, [preset, data.clientId, data.preset, data.rows, data.rangeLabel]);
 
   const tabCounts = useMemo(() => leadSourceTabCounts(rows), [rows]);
   const filtered = useMemo(
