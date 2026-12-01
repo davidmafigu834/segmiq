@@ -50,6 +50,7 @@ import { ReportKpiCard } from "@/components/sales/reports/ReportKpiCard";
 import { PremiumSheet } from "@/components/sales/PremiumSheet";
 import { LeadDetailPanel } from "@/app/sales/leads/LeadDetailPanel";
 import { RealEstateInquiryWorkspace } from "@/components/real-estate/RealEstateInquiryWorkspace";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { openLeadPanel, useLeadPanel, closeLeadPanel } from "@/store/uiStore";
 import { AddToHubSheet } from "@/components/sales/AddToHubSheet";
@@ -344,6 +345,14 @@ export function SalesLeadsClient({
 
   return (
     <div className="w-full space-y-4">
+      {isRealEstate ? (
+        <RePageHeader
+          mobileTitle
+          context="Follow-up"
+          title="Inquiries"
+          description="New people, before they are a buyer or a seller."
+        />
+      ) : null}
       {!neverLeads ? (
         <div className="flex items-center gap-2">
           <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 md:flex">
@@ -379,7 +388,7 @@ export function SalesLeadsClient({
           />
           <div className="min-w-[240px] flex-1 basis-[280px] sm:max-w-[360px]">
             <SearchInput
-              placeholder="Search leads..."
+              placeholder={isRealEstate ? "Search inquiries..." : "Search leads..."}
               value={search}
               onChange={(v) => {
                 setSearch(v);
@@ -481,7 +490,7 @@ export function SalesLeadsClient({
             leftIcon={<Plus size={16} strokeWidth={1.8} />}
             onClick={() => setAddOpen(true)}
           >
-            Add lead
+            {isRealEstate ? "Add inquiry" : "Add lead"}
           </Button>
         </div>
       ) : null}
@@ -562,7 +571,7 @@ export function SalesLeadsClient({
               <div>
                 <p className="mb-1.5 text-[11px] font-medium text-sales-text-muted">Search</p>
                 <SearchInput
-                  placeholder="Search leads..."
+                  placeholder={isRealEstate ? "Search inquiries..." : "Search leads..."}
                   value={search}
                   onChange={(v) => {
                     setSearch(v);
@@ -627,8 +636,8 @@ export function SalesLeadsClient({
           <CardContent className="py-12">
             <EmptyState
               icon={<UsersRound size={20} strokeWidth={1.8} />}
-              title="No leads yet"
-              description="New enquiries and captured leads will appear here."
+              title={isRealEstate ? "No inquiries yet" : "No leads yet"}
+              description={isRealEstate ? "New people show up here before they are a buyer or a seller." : "New enquiries and captured leads will appear here."}
               action={
                 <Button
                   variant="primary"
@@ -636,7 +645,7 @@ export function SalesLeadsClient({
                   leftIcon={<Plus size={16} strokeWidth={1.8} />}
                   onClick={() => setAddOpen(true)}
                 >
-                  Add lead
+                  {isRealEstate ? "Add inquiry" : "Add lead"}
                 </Button>
               }
             />
@@ -646,7 +655,7 @@ export function SalesLeadsClient({
 
       {data && !neverLeads ? (
         <>
-          <div className="space-y-3">
+          {isRealEstate ? null : <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <ReportKpiCard
                 label="Total leads"
@@ -685,13 +694,13 @@ export function SalesLeadsClient({
                 tip={data.kpis.conversionRate.formula}
               />
             </div>
-          </div>
+          </div>}
 
           <div className="space-y-6">
             <div className="min-w-0">
               <DataTableWorkspace>
                 <div className="flex items-center justify-between border-b border-sales-border-subtle px-4 py-3">
-                  <h2 className="text-[14px] font-semibold text-sales-text-primary">Leads</h2>
+                  <h2 className="text-[15px] font-semibold text-sales-text-primary">{isRealEstate ? "New" : "Leads"}</h2>
                   {loading ? <Skeleton className="h-4 w-16" /> : null}
                 </div>
 
@@ -797,7 +806,7 @@ export function SalesLeadsClient({
                         setPage(p);
                         syncUrl({ page: String(p) });
                       }}
-                      summary={`Showing ${showingFrom} to ${showingTo} of ${data.meta.totalFiltered} leads`}
+                      summary={`Showing ${showingFrom} to ${showingTo} of ${data.meta.totalFiltered} ${isRealEstate ? "inquiries" : "leads"}`}
                       pageSizeControl={
                         <MenuSelect
                           aria-label="Rows per page"
@@ -822,7 +831,7 @@ export function SalesLeadsClient({
               </DataTableWorkspace>
             </div>
 
-            <section className="space-y-3" aria-labelledby="lead-insights-heading">
+            {isRealEstate ? null : <section className="space-y-3" aria-labelledby="lead-insights-heading">
               <div>
                 <h2
                   id="lead-insights-heading"
@@ -858,7 +867,7 @@ export function SalesLeadsClient({
                   />
                 </div>
               </div>
-            </section>
+            </section>}
           </div>
         </>
       ) : null}

@@ -5,8 +5,8 @@ export const dynamic = "force-dynamic";
 export default function AwaitingReplyInboxPage() {
   return (
     <SalesInboxPageView
-      breadcrumb="Sales / WHATSAPP SALES HUB"
-      pageTitle="WhatsApp Sales Hub"
+      breadcrumb="Sales / Inbox"
+      pageTitle="Sales Inbox"
       initialFilter="awaiting_reply"
     />
   );

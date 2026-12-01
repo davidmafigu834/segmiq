@@ -22,6 +22,7 @@ import {
 } from "@/lib/real-estate/offers";
 import type { OfferListRow } from "@/lib/real-estate/offer-service";
 import { cn } from "@/lib/ui/cn";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { CreateOfferSheet, type CreateOfferPrefill } from "./CreateOfferSheet";
 import { OfferDetailPanel, OfferStatusPill } from "./OfferDetailPanel";
 
@@ -186,7 +187,7 @@ export function OffersWorkspace({
   const openRow = offers.find((row) => row.id === openId) ?? null;
 
   const table = (
-    <section className="flex min-h-[660px] min-w-0 flex-col overflow-hidden workspace-card rounded-[14px] border border-sales-border-subtle bg-sales-surface shadow-none">
+    <section className={cn("flex min-h-[660px] min-w-0 flex-col overflow-hidden rounded-[12px] border bg-sales-surface shadow-none", letterMode ? "border-sales-border" : "workspace-card rounded-[14px] border-sales-border-subtle")}>
       <div className="flex flex-col gap-3 border-b border-sales-border-subtle px-3 py-3 sm:px-4">
         <div
           className="scrollbar-hide flex min-w-0 gap-4 overflow-x-auto overscroll-x-contain"
@@ -394,6 +395,14 @@ export function OffersWorkspace({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {letterMode ? (
+        <RePageHeader
+          mobileTitle
+          context="Negotiation"
+          title="Offers"
+          description="A form is sent to the buyer. A signed form becomes a PDF for the seller."
+        />
+      ) : null}
       {letterMode ? null : <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
         <CompanyKpiCard
           item={{

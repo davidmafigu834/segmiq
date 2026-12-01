@@ -32,6 +32,7 @@ import {
   type ReTxnAction,
 } from "@/lib/real-estate/transactions";
 import { cn } from "@/lib/ui/cn";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { TransactionOperations, type OperationsTab } from "./TransactionOperations";
 
 type StatusTab = "active" | "in_progress" | "completed";
@@ -163,7 +164,7 @@ export function TransactionsWorkspace({
   const empty = emptyCopy(tab);
 
   const table = (
-    <section className="flex min-h-[660px] min-w-0 flex-col overflow-hidden workspace-card rounded-[14px] border border-sales-border-subtle bg-sales-surface shadow-none">
+    <section className={cn("flex min-h-[660px] min-w-0 flex-col overflow-hidden rounded-[12px] border bg-sales-surface shadow-none", variant === "agent" ? "border-sales-border" : "workspace-card rounded-[14px] border-sales-border-subtle")}>
       <div className="flex flex-col gap-3 border-b border-sales-border-subtle px-3 py-3 sm:px-4">
         <div
           className="scrollbar-hide flex min-w-0 gap-4 overflow-x-auto overscroll-x-contain"
@@ -327,9 +328,19 @@ export function TransactionsWorkspace({
     />
   ) : null;
 
+  const agentDesk = variant === "agent";
+
   return (
     <div className="space-y-4 sm:space-y-5">
-      <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3">
+      {agentDesk ? (
+        <RePageHeader
+          mobileTitle
+          context="After the offer"
+          title="Sales"
+          description="Sales moving through to completion."
+        />
+      ) : null}
+      {agentDesk ? null : <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3">
         <CompanyKpiCard
           item={{
             id: "active",
@@ -357,7 +368,7 @@ export function TransactionsWorkspace({
             icon: "won",
           }}
         />
-      </div>
+      </div>}
 
       {openId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">

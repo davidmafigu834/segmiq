@@ -5,8 +5,8 @@ export const dynamic = "force-dynamic";
 export default function SalesInboxPage() {
   return (
     <SalesInboxPageView
-      breadcrumb="Sales / WHATSAPP SALES HUB"
-      pageTitle="WhatsApp Sales Hub"
+      breadcrumb="Sales / Inbox"
+      pageTitle="Sales Inbox"
     />
   );
 }

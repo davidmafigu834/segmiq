@@ -31,13 +31,18 @@ export function SalespersonHubHeader({
     const studioInbox = title === "WhatsApp inbox";
     return (
       <header className="salesperson-wa-list-header shrink-0 border-b border-sales-border bg-sales-surface px-4 py-3 max-[1099px]:border-0 max-[1099px]:bg-transparent max-[1099px]:px-4 max-[1099px]:pb-1 max-[1099px]:pt-[max(0.75rem,env(safe-area-inset-top,0px))]">
-        <h1 className={`text-[20px] font-semibold leading-7 tracking-[-0.03em] text-sales-text-primary ${studioInbox ? "" : "hidden max-[1099px]:block"}`}>
-          {studioInbox ? "WhatsApp inbox" : title === "WhatsApp" || title === "WhatsApp Sales Hub" ? "WhatsApp" : "Inbox"}
+        <h1 className={`text-sales-text-primary ${title === "Sales Inbox" ? "font-display text-[22px] font-semibold leading-none tracking-[-0.03em]" : "text-[20px] font-semibold leading-7 tracking-[-0.03em]"} ${studioInbox ? "" : "hidden max-[1099px]:block"}`}>
+          {studioInbox ? "WhatsApp inbox" : title === "WhatsApp" || title === "WhatsApp Sales Hub" ? "WhatsApp" : title}
         </h1>
         <div className={`min-w-0 items-baseline justify-between gap-3 max-[1099px]:hidden ${studioInbox ? "hidden" : "flex"}`}>
-          <h1 className="truncate text-[15px] font-semibold tracking-tight text-sales-text-primary">
-            {title}
-          </h1>
+          <div className="min-w-0">
+            <h1 className={`truncate text-sales-text-primary ${title === "Sales Inbox" ? "font-display text-[22px] font-semibold leading-none tracking-[-0.03em]" : "text-[15px] font-semibold tracking-tight"}`}>
+              {title}
+            </h1>
+            {title === "Sales Inbox" ? (
+              <p className="mt-1 truncate text-[13px] text-sales-text-secondary">Conversations waiting for a reply.</p>
+            ) : null}
+          </div>
           <HubAgentLabel active={agentActive} />
         </div>
         <div className="hidden min-[1100px]:block">

@@ -75,6 +75,8 @@ import type {
   SalesTaskView,
   SalesTasksPayload,
 } from "@/lib/sales/tasks/types";
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { cn } from "@/lib/ui/cn";
 import { toDateKey } from "@/lib/sales/calendar/format";
 
@@ -218,6 +220,7 @@ export function SalesTasksClient() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { toast } = useSalesToast();
+  const { isRealEstate } = useCompanyWorkspace();
 
   const view = parseView(searchParams.get("view"));
   const [statusFilter, setStatusFilter] = useState<SalesTaskStatusFilter>(
@@ -491,9 +494,17 @@ export function SalesTasksClient() {
 
   return (
     <div className="sales-tasks-root w-full min-w-0 max-w-none space-y-3 overflow-x-hidden px-3 pb-4 text-left min-[390px]:px-4 layout:space-y-4 layout:overflow-visible layout:px-6">
+      {isRealEstate ? (
+        <RePageHeader
+          mobileTitle
+          context="Follow-up"
+          title="My activities"
+          description="Follow-ups and calls still to do."
+        />
+      ) : null}
       <div className="sales-tasks-mobile layout:hidden">
         <div className="sales-tasks-heading">
-          <h1>Tasks</h1>
+          {isRealEstate ? null : <h1>Tasks</h1>}
           {data ? (
             <span className="sales-tasks-count" aria-label={`${filteredTasks.length} ${filteredTasks.length === 1 ? "task" : "tasks"}`}>
               {filteredTasks.length}
@@ -769,7 +780,7 @@ export function SalesTasksClient() {
       {data ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-4">
-            <div className="hidden space-y-3 layout:block">
+            {isRealEstate ? null : <div className="hidden space-y-3 layout:block">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <ReportKpiCard
                   label="Due today"
@@ -825,7 +836,7 @@ export function SalesTasksClient() {
                   }
                 />
               </div>
-            </div>
+            </div>}
 
             {data.meta.copilotUnavailable ? (
               <p className="text-[13px] leading-5 text-sales-text-secondary">

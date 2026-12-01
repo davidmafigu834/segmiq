@@ -173,7 +173,7 @@ function WorkspaceHeader({ session, channelsHref }: { session: SocialInboxSessio
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-sales-border bg-sales-surface px-3">
       <div className="min-w-[120px]">
-        <h1 className="text-[16px] font-semibold tracking-[-0.02em] text-sales-text-primary">Social Inbox</h1>
+        <h1 className="font-display text-[16px] font-semibold tracking-[-0.03em] text-sales-text-primary">Social inbox</h1>
       </div>
       <div className="mx-auto hidden min-w-0 max-w-xl flex-1 sm:block">
         <SearchInput

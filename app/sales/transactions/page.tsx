@@ -31,17 +31,17 @@ export default async function SalesTransactionsPage() {
 
   return (
     <SalesLayout
-      breadcrumb="Sales / TRANSACTIONS"
-      pageTitle="Transactions"
+      breadcrumb="Sales / SALES"
+      pageTitle="Sales"
       hideShellHeader
       hideShellSidebar
       contentFlush
     >
       <SalesAppShell
         {...shell}
-        breadcrumb="Sales / Transactions"
-        title="Transactions"
-        description="Sales you are moving through to completion."
+        breadcrumb="Sales / Sales"
+        toolbar
+        showQuickActions={false}
       >
         <TransactionsWorkspace clientId={session.clientId} variant="agent" />
       </SalesAppShell>

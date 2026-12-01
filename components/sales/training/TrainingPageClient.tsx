@@ -3,11 +3,14 @@
 import { GraduationCap, Mail } from "lucide-react";
 import { orderedSegmiq2Lessons } from "@/lib/sales/training/courses/segmiq-2";
 import { completedLessonCount, totalLessonCount } from "@/lib/sales/training/engine";
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { useGuidedCourse } from "@/components/sales/training/GuidedCourseProvider";
 import { Button } from "@/components/sales/ui/Button";
 import { cn } from "@/lib/ui/cn";
 
 export function TrainingPageClient() {
+  const { isRealEstate } = useCompanyWorkspace();
   const { progress, caps, start, continueCourse, replay, ready } = useGuidedCourse();
   const lessons = orderedSegmiq2Lessons();
   const done = completedLessonCount(progress);
@@ -19,18 +22,28 @@ export function TrainingPageClient() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="rounded-[16px] border border-sales-border bg-sales-surface p-5 sm:p-6">
+      {isRealEstate ? (
+        <RePageHeader
+          mobileTitle
+          title="Help"
+          description="How the agency desk is organised, and a short course on using it."
+        />
+      ) : null}
+      <div className={cn("border border-sales-border bg-sales-surface p-5 sm:p-6", isRealEstate ? "rounded-[12px]" : "rounded-[16px]")}>
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-sales-brand-soft">
-            <GraduationCap size={20} className="text-sales-brand-text" aria-hidden />
-          </span>
+          {isRealEstate ? null : (
+            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-sales-brand-soft">
+              <GraduationCap size={20} className="text-sales-brand-text" aria-hidden />
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            <h2 className="text-[18px] font-semibold text-sales-text-primary">
-              SegmiQ 2.0 Sales Course
+            <h2 className={cn("font-semibold text-sales-text-primary", isRealEstate ? "text-[15px]" : "text-[18px]")}>
+              {isRealEstate ? "Working the desk" : "SegmiQ 2.0 Sales Course"}
             </h2>
-            <p className="mt-1 text-[13px] text-sales-text-secondary">
-              Learn the sales workflow by using SegmiQ — Leads, Deals, Pipeline, Tasks, Quotes,
-              WhatsApp, and Goals.
+            <p className={cn("mt-1 text-sales-text-secondary", isRealEstate ? "text-[14px]" : "text-[13px]")}>
+              {isRealEstate
+                ? "Today holds the morning’s work. Properties, inquiries, offers, and sales each keep their own list. The course walks the same desk."
+                : "Learn the sales workflow by using SegmiQ — Leads, Deals, Pipeline, Tasks, Quotes, WhatsApp, and Goals."}
             </p>
             <p className="mt-3 text-[13px] font-medium text-sales-text-primary">
               Completed: {done} / {total} lessons

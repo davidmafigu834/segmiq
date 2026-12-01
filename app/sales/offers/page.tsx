@@ -44,8 +44,8 @@ export default async function SalesOffersPage({
       <SalesAppShell
         {...shell}
         breadcrumb="Sales / Offers"
-        title="Offers"
-        description="Generate an offer letter from the buyer. They fill it, then the seller reviews it."
+        toolbar
+        showQuickActions={false}
       >
         <OffersWorkspace
           clientId={session.clientId}
