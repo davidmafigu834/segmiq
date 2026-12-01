@@ -26,6 +26,7 @@ import {
   Switch,
   useSalesToast,
 } from "@/components/sales/ui";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { CrmThemeSetting } from "@/components/settings/CrmThemeSetting";
 import { SecuritySettingsPanel } from "@/components/settings/SecuritySettingsPanel";
 import { parseSalesPrefs, type SalesNotificationPrefs } from "@/lib/notification-prefs";
@@ -43,7 +44,19 @@ function passwordStrength(pw: string): "weak" | "medium" | "strong" {
   return "weak";
 }
 
-export function SalesProfileClient({ initialEmail }: { initialEmail: string }) {
+const fieldClass = "mt-1 h-11 w-full rounded-[10px] border border-sales-border bg-sales-bg px-3 text-[15px] text-sales-text-primary placeholder:text-sales-text-muted focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60 read-only:text-sales-text-muted";
+const lineBtn = "inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border px-4 text-[14px] font-semibold transition-colors hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+const limeBtn = "inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60";
+
+export function SalesProfileClient({
+  initialEmail,
+  realEstate = false,
+  roleLabel = "Agent",
+}: {
+  initialEmail: string;
+  realEstate?: boolean;
+  roleLabel?: string;
+}) {
   const router = useRouter();
   const { toast } = useSalesToast();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -241,6 +254,17 @@ export function SalesProfileClient({ initialEmail }: { initialEmail: string }) {
   }, [savedPhone]);
 
   if (loading) {
+    if (realEstate) {
+      return (
+        <div className="space-y-5">
+          <div className="h-16 rounded-[12px] border border-sales-border bg-sales-surface" />
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.14fr)_minmax(280px,0.86fr)]">
+            <div className="h-80 rounded-[12px] border border-sales-border bg-sales-surface" />
+            <div className="h-56 rounded-[12px] border border-sales-border bg-sales-surface" />
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
@@ -251,6 +275,145 @@ export function SalesProfileClient({ initialEmail }: { initialEmail: string }) {
         <div className="space-y-4">
           <Skeleton className="h-[220px] rounded-sales-xl" />
           <Skeleton className="h-[180px] rounded-sales-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (realEstate) {
+    return (
+      <div className="space-y-5">
+        <RePageHeader
+          mobileTitle
+          title="Profile"
+          description="Your name, number, and how the agency reaches you."
+          actions={dirty ? (
+            <button type="button" className={limeBtn} disabled={saving} onClick={() => void saveProfile()}>
+              {saving ? "Saving…" : "Save"}
+            </button>
+          ) : null}
+        />
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.14fr)_minmax(280px,0.86fr)]">
+          <div className="min-w-0 space-y-5">
+            <section className="rounded-[12px] border border-sales-border bg-sales-surface px-5 py-5">
+              <h2 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">Your details</h2>
+              <p className="mt-2 max-w-[48ch] text-[15px] leading-relaxed text-sales-text-secondary">Buyers and the agency see this name and photo.</p>
+              <div className="mt-5">
+                <p className="text-[13px] font-medium text-sales-text-secondary">Photo</p>
+                <div className="mt-1.5 flex items-center gap-3">
+                  <Avatar name={displayName} src={avatarUrl} size="xl" />
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png" className="sr-only" onChange={(event) => void onAvatarChange(event)} />
+                  <button type="button" className={lineBtn} disabled={uploading} onClick={() => fileRef.current?.click()}>
+                    <Camera size={14} strokeWidth={2} aria-hidden className="mr-2" />
+                    {uploading ? "Uploading…" : avatarUrl ? "Change photo" : "Upload a photo"}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[12px] text-sales-text-muted">A clear headshot. JPEG or PNG.</p>
+              </div>
+              <label className="mt-5 block text-[13px] font-medium text-sales-text-secondary" htmlFor="profile-name">
+                Name
+                <input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} />
+              </label>
+              <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary" htmlFor="profile-phone">
+                Phone
+                <input
+                  id="profile-phone"
+                  value={phone}
+                  inputMode="tel"
+                  placeholder="+263 77 123 4567"
+                  aria-invalid={Boolean(phoneError) || undefined}
+                  onChange={(event) => { setPhone(event.target.value); setPhoneError(null); }}
+                  onBlur={() => validatePhoneDisplay(phone)}
+                  className={fieldClass}
+                />
+                <span className={`mt-1.5 block text-[12px] ${phoneError ? "font-medium text-sales-danger-fg" : "text-sales-text-muted"}`}>
+                  {phoneError || "Used when the agency messages you on WhatsApp. Include the country code."}
+                </span>
+              </label>
+              <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary" htmlFor="profile-email">
+                Email
+                <input id="profile-email" value={initialEmail} readOnly className={fieldClass} />
+                <span className="mt-1.5 block text-[12px] text-sales-text-muted">Sign-in email stays as it is.</span>
+              </label>
+            </section>
+
+            <section className="rounded-[12px] border border-sales-border bg-sales-surface px-5 py-5">
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Alerts</h2>
+              <p className="mt-1 text-[13px] text-sales-text-secondary">Choose what reaches you when work is assigned.</p>
+              <div className="mt-3 divide-y divide-sales-border-subtle">
+                <AlertRow title="WhatsApp" description="Message me when a new enquiry is assigned." checked={prefs.whatsapp} onChange={(value) => void savePrefs({ ...prefs, whatsapp: value })} />
+                <AlertRow title="Email" description="Email me when a new enquiry is assigned." checked={prefs.email} onChange={(value) => void savePrefs({ ...prefs, email: value })} />
+                <AlertRow title="Follow-up" description="Remind me the day before a follow-up, and on the day." checked={prefs.followUpReminders} onChange={(value) => void savePrefs({ ...prefs, followUpReminders: value })} />
+              </div>
+            </section>
+
+            <section className="rounded-[12px] border border-sales-border bg-sales-surface px-5 py-5">
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Appearance</h2>
+              <p className="mt-1 mb-4 text-[13px] text-sales-text-secondary">Light or dark, on this device.</p>
+              <CrmThemeSetting />
+            </section>
+
+            <section className="rounded-[12px] border border-sales-border bg-sales-surface px-5 py-5">
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Password</h2>
+              <p className="mt-1 text-[13px] text-sales-text-secondary">Changing it signs out other devices on the next request.</p>
+              {pwOpen ? (
+                <div className="mt-4">
+                  <label className="block text-[13px] font-medium text-sales-text-secondary" htmlFor="current-pw">
+                    Current password
+                    <input id="current-pw" type="password" value={currentPw} autoComplete="current-password" onChange={(event) => setCurrentPw(event.target.value)} className={fieldClass} />
+                  </label>
+                  <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary" htmlFor="new-pw">
+                    New password
+                    <input id="new-pw" type="password" value={newPw} autoComplete="new-password" onChange={(event) => setNewPw(event.target.value)} className={fieldClass} />
+                    {newPw ? (
+                      <span className={cn("mt-1.5 block text-[12px] font-medium", strength === "strong" ? "text-sales-success-fg" : strength === "medium" ? "text-sales-warning-fg" : "text-sales-danger-fg")}>
+                        {strength === "strong" ? "Strong" : strength === "medium" ? "Fair" : "Too short"}
+                      </span>
+                    ) : null}
+                  </label>
+                  <label className="mt-4 block text-[13px] font-medium text-sales-text-secondary" htmlFor="confirm-pw">
+                    Confirm new password
+                    <input id="confirm-pw" type="password" value={confirmPw} autoComplete="new-password" onChange={(event) => setConfirmPw(event.target.value)} className={fieldClass} />
+                  </label>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <button type="button" className={lineBtn} onClick={() => { setPwOpen(false); setCurrentPw(""); setNewPw(""); setConfirmPw(""); }}>Cancel</button>
+                    <button type="button" className={limeBtn} disabled={pwSaving || !currentPw || !newPw || !confirmPw} onClick={() => void changePassword()}>
+                      {pwSaving ? "Updating…" : "Update password"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" className={`${lineBtn} mt-4`} onClick={() => setPwOpen(true)}>Change password</button>
+              )}
+            </section>
+
+            <SecuritySettingsPanel toast={(opts) => toast({ title: opts.title, tone: opts.tone === "error" ? "error" : "success" })} />
+          </div>
+
+          <aside className="rounded-[12px] border border-sales-border bg-sales-surface px-5 py-5 lg:sticky lg:top-4">
+            <p className="text-[13px] font-medium text-sales-text-muted">On this account</p>
+            <h2 className="mt-2 font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">{name.trim() || "Your name"}</h2>
+            <p className="mt-1 text-[15px] text-sales-text-secondary">{roleLabel}</p>
+            <dl className="mt-5 space-y-4">
+              <div>
+                <dt className="text-[12px] text-sales-text-muted">Agency</dt>
+                <dd className="mt-0.5 text-[16px] font-semibold [overflow-wrap:anywhere]">{clientName || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-sales-text-muted">Email</dt>
+                <dd className="mt-0.5 text-[16px] font-semibold [overflow-wrap:anywhere]">{initialEmail}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-sales-text-muted">Phone</dt>
+                <dd className="mt-0.5 text-[16px] font-semibold">{formattedPhone || "Not added"}</dd>
+              </div>
+            </dl>
+            {agencyContact ? (
+              <p className="mt-5 border-t border-sales-border-subtle pt-4 text-[13px] leading-relaxed text-sales-text-secondary">
+                Support · {agencyContact.name}{agencyContact.email ? ` · ${agencyContact.email}` : ""}
+              </p>
+            ) : null}
+          </aside>
         </div>
       </div>
     );
@@ -604,6 +767,29 @@ export function SalesProfileClient({ initialEmail }: { initialEmail: string }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function AlertRow({
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const id = `alert-${title.toLowerCase()}`;
+  return (
+    <div className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-[14px] font-semibold text-sales-text-primary">{title}</label>
+        <p className="mt-0.5 text-[13px] text-sales-text-secondary">{description}</p>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} aria-label={title} />
     </div>
   );
 }

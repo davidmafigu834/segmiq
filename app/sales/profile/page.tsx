@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { canActAsSalesperson } from "@/lib/auth/sales-capabilities";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { SalesLayout } from "@/components/layouts/SalesLayout";
 import { SoloLayout } from "@/components/layouts/SoloLayout";
 import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
@@ -17,11 +18,16 @@ export default async function SalesProfilePage() {
 
   const Layout = session.clientMode === "solo" ? SoloLayout : SalesLayout;
   const shell = await loadSalesShellProps(session);
+  const { data: client } = session.clientId
+    ? await createAdminClient().from("clients").select("business_type").eq("id", session.clientId).maybeSingle()
+    : { data: null };
+  const realEstate = client?.business_type === "real_estate";
+  const roleLabel = session.role === "CLIENT_MANAGER" ? "Manager" : session.role === "SUPER_ADMIN" ? "Admin" : "Agent";
 
   return (
     <Layout
       breadcrumb="Sales / PROFILE"
-      pageTitle="My profile"
+      pageTitle="Profile"
       hideShellHeader
       hideShellSidebar
       contentFlush
@@ -29,12 +35,13 @@ export default async function SalesProfilePage() {
       <SalesAppShell
         {...shell}
         breadcrumb="Sales / Profile"
-        title="My profile"
-        description="Manage your personal details and sales preferences."
+        title={realEstate ? undefined : "My profile"}
+        description={realEstate ? undefined : "Manage your personal details and sales preferences."}
+        toolbar={realEstate}
         showQuickActions={false}
-        searchPlaceholder="Search leads, customers, quotes..."
+        searchPlaceholder={realEstate ? undefined : "Search leads, customers, quotes..."}
       >
-        <SalesProfileClient initialEmail={session.user.email} />
+        <SalesProfileClient initialEmail={session.user.email} realEstate={realEstate} roleLabel={roleLabel} />
       </SalesAppShell>
     </Layout>
   );
