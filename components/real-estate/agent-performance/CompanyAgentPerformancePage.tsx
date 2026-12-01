@@ -214,11 +214,11 @@ export function CompanyAgentPerformancePage({
       }
     >
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <DeskStat item={{ id: "agents", label: "Agents", value: String(totals.agents), supporting: "Active", icon: "customers" }} />
-        <DeskStat item={{ id: "inquiries", label: "Enquiries", value: String(totals.inquiries), supporting: "Assigned", icon: "enquiries" }} />
-        <DeskStat item={{ id: "viewings", label: "Viewings", value: String(totals.viewings), supporting: "Across the team", icon: "followups" }} />
-        <DeskStat item={{ id: "offers", label: "Offers", value: String(totals.offers), supporting: "In play", icon: "deals" }} />
-        <DeskStat item={{ id: "concluded", label: "Concluded", value: String(totals.concluded), supporting: "Won / sold / let", icon: "won" }} />
+        <DeskStat item={{ label: "Agents", value: String(totals.agents), supporting: "Active" }} />
+        <DeskStat item={{ label: "Enquiries", value: String(totals.inquiries), supporting: "Assigned" }} />
+        <DeskStat item={{ label: "Viewings", value: String(totals.viewings), supporting: "Across the team" }} />
+        <DeskStat item={{ label: "Offers", value: String(totals.offers), supporting: "In play" }} />
+        <DeskStat item={{ label: "Concluded", value: String(totals.concluded), supporting: "Won / sold / let" }} />
       </div>
 
       {selectedId && !overlayPanel ? (

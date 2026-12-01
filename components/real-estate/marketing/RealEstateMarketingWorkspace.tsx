@@ -332,11 +332,9 @@ export function RealEstateMarketingWorkspace({
                 <DeskStat
                   key={c.label}
                   item={{
-                    id: c.label,
                     label: c.label,
                     value: String(c.value),
                     supporting: data.range.label,
-                    icon: c.label.startsWith("Cost") ? "pipeline" : "enquiries",
                   }}
                 />
               ))}

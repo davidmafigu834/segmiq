@@ -184,11 +184,11 @@ export function DevelopmentsManager({
       ) : null}
 
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <DeskStat item={{ id: "developments", label: "Developments", value: String(rows.length), supporting: "Projects", icon: "companies" }} />
-        <DeskStat item={{ id: "listed", label: "Listed units", value: String(totals.listed), supporting: "On inventory", icon: "pipeline" }} />
-        <DeskStat item={{ id: "available", label: "Available", value: String(totals.available), supporting: "Ready to sell", icon: "customers" }} />
-        <DeskStat item={{ id: "reserved", label: "Reserved", value: String(totals.reserved), supporting: "Held", icon: "followups" }} />
-        <DeskStat item={{ id: "sold", label: "Sold", value: String(totals.sold), supporting: "Closed", icon: "won" }} />
+        <DeskStat item={{ label: "Developments", value: String(rows.length), supporting: "Projects" }} />
+        <DeskStat item={{ label: "Listed units", value: String(totals.listed), supporting: "On inventory" }} />
+        <DeskStat item={{ label: "Available", value: String(totals.available), supporting: "Ready to sell" }} />
+        <DeskStat item={{ label: "Reserved", value: String(totals.reserved), supporting: "Held" }} />
+        <DeskStat item={{ label: "Sold", value: String(totals.sold), supporting: "Closed" }} />
       </div>
 
       {!hideAddButton ? (

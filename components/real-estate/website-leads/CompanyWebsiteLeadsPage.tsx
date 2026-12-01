@@ -242,11 +242,11 @@ export function CompanyWebsiteLeadsPage({
       }
     >
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <DeskStat item={{ id: "inquiries", label: "Website inquiries", value: String(month.inquiries), supporting: "This month", icon: "enquiries" }} />
-        <DeskStat item={{ id: "qualified", label: "Qualified", value: String(month.qualified), supporting: "This month", icon: "customers" }} />
-        <DeskStat item={{ id: "viewings", label: "Viewings", value: String(month.viewings), supporting: "This month", icon: "followups" }} />
-        <DeskStat item={{ id: "offers", label: "Offers", value: String(month.offers), supporting: "This month", icon: "deals" }} />
-        <DeskStat item={{ id: "accepted", label: "Accepted offers", value: String(month.accepted), supporting: "This month", icon: "won" }} />
+        <DeskStat item={{ label: "Website inquiries", value: String(month.inquiries), supporting: "This month" }} />
+        <DeskStat item={{ label: "Qualified", value: String(month.qualified), supporting: "This month" }} />
+        <DeskStat item={{ label: "Viewings", value: String(month.viewings), supporting: "This month" }} />
+        <DeskStat item={{ label: "Offers", value: String(month.offers), supporting: "This month" }} />
+        <DeskStat item={{ label: "Accepted offers", value: String(month.accepted), supporting: "This month" }} />
       </div>
 
       <WebsiteIntegrationPanel clientId={clientId} />

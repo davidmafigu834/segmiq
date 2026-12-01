@@ -261,38 +261,30 @@ export function FeedbackWorkspace({
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
         <DeskStat
           item={{
-            id: "feedback",
             label: "Viewing notes",
             value: String(feedbackRows.length),
             supporting: "With comments",
-            icon: "followups",
           }}
         />
         <DeskStat
           item={{
-            id: "complaints",
             label: "Open complaints",
             value: String(complaints.filter((c) => c.status === "open").length),
             supporting: `${complaints.length} logged`,
-            icon: "deals",
           }}
         />
         <DeskStat
           item={{
-            id: "testimonials",
             label: "Testimonials",
             value: String(testimonials.length),
             supporting: "Captured quotes",
-            icon: "won",
           }}
         />
         <DeskStat
           item={{
-            id: "after_sales",
             label: "After-sales due",
             value: String(afterSalesDue),
             supporting: `${afterSales.length} cases`,
-            icon: "pipeline",
           }}
         />
       </div>

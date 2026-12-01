@@ -64,60 +64,48 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))] layout:grid-cols-[repeat(6,minmax(0,1fr))]">
         <DeskStat
           item={{
-            id: "enquiries",
             label: "Enquiries",
             value: String(report.enquiries.total),
             supporting: "Last 30 days",
-            icon: "enquiries",
             href: "/client/leads",
           }}
         />
         <DeskStat
           item={{
-            id: "viewings",
             label: "Viewings",
             value: String(report.viewings.scheduled + report.viewings.completed),
             supporting: `${report.viewings.completed} completed`,
-            icon: "followups",
             href: "/client/viewings",
           }}
         />
         <DeskStat
           item={{
-            id: "conversion",
             label: "Enquiry → viewing",
             value: rate(report.conversions.enquiryToViewing),
             supporting: `${rate(report.conversions.enquiryToWon)} to won`,
-            icon: "deals",
           }}
         />
         <DeskStat
           item={{
-            id: "stock",
             label: "Live / managed",
             value: `${report.stock.available}`,
             supporting: `${report.stock.property_management} under management`,
-            icon: "companies",
             href: "/client/listings",
           }}
         />
         <DeskStat
           item={{
-            id: "offers",
             label: "Under offer",
             value: String(report.stock.underOffer),
             supporting: `${report.stock.sold} sold`,
-            icon: "pipeline",
             href: "/client/offers",
           }}
         />
         <DeskStat
           item={{
-            id: "sold",
             label: "Sold / rented",
             value: String(report.stock.sold + report.stock.rented),
             supporting: "Closed stock",
-            icon: "won",
             href: "/client/listings",
           }}
         />
@@ -126,34 +114,27 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))]">
         <DeskStat
           item={{
-            id: "txn_in_progress",
             label: "Transactions in progress",
             value: String(report.transactions?.inProgress ?? 0),
             supporting: `${report.transactions?.fallenThrough ?? 0} fallen through`,
-            icon: "pipeline",
           }}
         />
         <DeskStat
           item={{
-            id: "txn_completed",
             label: "Transactions completed",
             value: String(report.transactions?.completed ?? 0),
             supporting: "Completed in this period",
-            icon: "won",
           }}
         />
         <DeskStat
           item={{
-            id: "sales_period",
             label: "Sales (period)",
             value: String(report.sales?.completedCount ?? 0),
             supporting: money(report.sales?.totalAgreedValue ?? 0),
-            icon: "deals",
           }}
         />
         <DeskStat
           item={{
-            id: "commission",
             label: "Gross commission",
             value: money(report.sales?.commissionTotal ?? 0),
             supporting: report.commission
@@ -169,7 +150,6 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
                   .filter(Boolean)
                   .join(" · ")
               : report.definitions?.commission ?? "Completed in this period. Not cash received.",
-            icon: "followups",
           }}
         />
       </div>
