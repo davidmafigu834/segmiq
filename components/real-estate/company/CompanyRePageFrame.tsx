@@ -8,6 +8,7 @@ import type { CompanyPageChrome } from "@/lib/real-estate/company-page-chrome";
 export function CompanyRePageFrame({
   chrome,
   breadcrumb,
+  context,
   title,
   description,
   primaryAction,
@@ -18,6 +19,7 @@ export function CompanyRePageFrame({
 }: {
   chrome: CompanyPageChrome;
   breadcrumb: string;
+  context?: ReactNode;
   title: string;
   description: string;
   primaryAction?: ReactNode;
@@ -45,6 +47,7 @@ export function CompanyRePageFrame({
           avatarUrl={chrome.avatarUrl}
           canAddLead={false}
           breadcrumb={breadcrumb}
+          context={context}
           title={title}
           description={description}
           primaryAction={primaryAction}

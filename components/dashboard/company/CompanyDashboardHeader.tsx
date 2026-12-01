@@ -53,6 +53,7 @@ export function CompanyDashboardHeader({
   avatarUrl,
   canAddLead,
   breadcrumb = "Company / Dashboard",
+  context,
   title,
   description = "Company health, team performance, and where to intervene.",
   primaryAction,
@@ -66,6 +67,8 @@ export function CompanyDashboardHeader({
   avatarUrl?: string | null;
   canAddLead: boolean;
   breadcrumb?: string;
+  /** Short line above the title on the real estate workbench. */
+  context?: ReactNode;
   title?: string;
   description?: string;
   /** Replaces the default Quick actions control. Pass `null` to hide it. */
@@ -112,7 +115,9 @@ export function CompanyDashboardHeader({
       <>
         {hideTitleBlock ? null : (
           <RePageHeader
+            className="re-head"
             mobileTitle
+            context={context}
             title={greeting}
             description={description}
             actions={titleActions || explicitAction ? (

@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Landmark, MapPin, UsersRound } from "lucide-react";
+import { CircleCheck, Landmark, MapPin, Plus, UsersRound } from "lucide-react";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { CompanyTeamCalendarCard } from "@/components/dashboard/company/CompanyTeamCalendarCard";
 import { ReAgentTeamVisibilityTable } from "@/components/dashboard/company/agent/ReAgentOvernightBanner";
@@ -168,19 +168,21 @@ export function AgencyOverview({
         canAddLead={live}
         fictional={fictional}
         breadcrumb="Agency / Today"
+        context={todayLabel()}
         title="Today"
-        description={`${data.clientName} · ${todayLabel()}`}
+        description={data.clientName}
         primaryAction={null}
         titleActions={
           live ? (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={openAddHubSheet} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-surface px-4 text-[14px] font-medium text-sales-text-primary hover:bg-sales-surface-hover">
+            <>
+              <button type="button" onClick={openAddHubSheet} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-surface px-4 text-[14px] font-semibold text-sales-text-primary hover:bg-sales-surface-hover">
                 Add inquiry
               </button>
-              <button type="button" onClick={() => router.push("/client/listings/mandate")} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-medium text-sales-brand-text">
-                Send seller form
+              <button type="button" onClick={() => router.push("/client/listings/mandate")} className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text">
+                <Plus size={16} strokeWidth={1.75} aria-hidden />
+                New seller form
               </button>
-            </div>
+            </>
           ) : null
         }
       />
