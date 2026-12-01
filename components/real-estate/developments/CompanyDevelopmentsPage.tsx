@@ -31,17 +31,6 @@ export function CompanyDevelopmentsPage({
           Add development
         </Button>
       }
-      titleActions={
-        <Button
-          variant="primary"
-          size="md"
-          className="layout:hidden"
-          leftIcon={<Plus size={15} strokeWidth={1.8} />}
-          onClick={() => setCreateNonce((n) => n + 1)}
-        >
-          Add development
-        </Button>
-      }
     >
       <DevelopmentsManager clientId={clientId} hideAddButton headerCreateNonce={createNonce} />
     </CompanyRePageFrame>

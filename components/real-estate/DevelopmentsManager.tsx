@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import { Button, ConfirmDialog } from "@/components/sales/ui";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} />;
+}
 
 type Inventory = {
   total_listed: number;
@@ -180,11 +184,11 @@ export function DevelopmentsManager({
       ) : null}
 
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <CompanyKpiCard item={{ id: "developments", label: "Developments", value: String(rows.length), supporting: "Projects", icon: "companies" }} />
-        <CompanyKpiCard item={{ id: "listed", label: "Listed units", value: String(totals.listed), supporting: "On inventory", icon: "pipeline" }} />
-        <CompanyKpiCard item={{ id: "available", label: "Available", value: String(totals.available), supporting: "Ready to sell", icon: "customers" }} />
-        <CompanyKpiCard item={{ id: "reserved", label: "Reserved", value: String(totals.reserved), supporting: "Held", icon: "followups" }} />
-        <CompanyKpiCard item={{ id: "sold", label: "Sold", value: String(totals.sold), supporting: "Closed", icon: "won" }} />
+        <DeskStat item={{ id: "developments", label: "Developments", value: String(rows.length), supporting: "Projects", icon: "companies" }} />
+        <DeskStat item={{ id: "listed", label: "Listed units", value: String(totals.listed), supporting: "On inventory", icon: "pipeline" }} />
+        <DeskStat item={{ id: "available", label: "Available", value: String(totals.available), supporting: "Ready to sell", icon: "customers" }} />
+        <DeskStat item={{ id: "reserved", label: "Reserved", value: String(totals.reserved), supporting: "Held", icon: "followups" }} />
+        <DeskStat item={{ id: "sold", label: "Sold", value: String(totals.sold), supporting: "Closed", icon: "won" }} />
       </div>
 
       {!hideAddButton ? (

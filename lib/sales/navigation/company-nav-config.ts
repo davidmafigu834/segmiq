@@ -508,12 +508,12 @@ export const REAL_ESTATE_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
   },
   {
     id: "transactions",
-    label: "Transactions",
+    label: "Sales",
     href: "/client/transactions",
     icon: "transactions",
     section: "main",
     mobileSlot: "primary",
-    mobileLabel: "Transactions",
+    mobileLabel: "Sales",
     match: (p) => exactOrChild(p, "/client/transactions"),
   },
   {

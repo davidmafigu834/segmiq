@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
 import { LISTING_STATUS_LABEL } from "@/lib/real-estate/listings";
 import { formatOfferMoney } from "@/lib/real-estate/offers";
 import type { OperationsReport } from "@/lib/real-estate/operations-report";
 import type { ListingStatus } from "@/types";
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string; href?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} href={item.href} />;
+}
 
 function rate(value: number | null): string {
   return value == null ? "—" : `${value}%`;
@@ -58,7 +62,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))] layout:grid-cols-[repeat(6,minmax(0,1fr))]">
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "enquiries",
             label: "Enquiries",
@@ -68,7 +72,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             href: "/client/leads",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "viewings",
             label: "Viewings",
@@ -78,7 +82,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             href: "/client/viewings",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "conversion",
             label: "Enquiry → viewing",
@@ -87,7 +91,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             icon: "deals",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "stock",
             label: "Live / managed",
@@ -97,7 +101,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             href: "/client/listings",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "offers",
             label: "Under offer",
@@ -107,7 +111,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             href: "/client/offers",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "sold",
             label: "Sold / rented",
@@ -120,7 +124,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
       </div>
 
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))]">
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "txn_in_progress",
             label: "Transactions in progress",
@@ -129,7 +133,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             icon: "pipeline",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "txn_completed",
             label: "Transactions completed",
@@ -138,7 +142,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             icon: "won",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "sales_period",
             label: "Sales (period)",
@@ -147,7 +151,7 @@ export function RealEstateReportsWorkspace({ clientId }: { clientId: string }) {
             icon: "deals",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "commission",
             label: "Gross commission",

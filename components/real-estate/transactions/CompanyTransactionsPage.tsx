@@ -19,9 +19,9 @@ export function CompanyTransactionsPage({
   return (
     <CompanyRePageFrame
       chrome={chrome}
-      breadcrumb="Company / Transactions"
-      title="Transactions"
-      description="Monitor deals, outstanding requirements and transaction progress."
+      breadcrumb="Company / Sales"
+      title="Sales"
+      description="Sales moving through to completion."
       hideMobileChrome={stackedSplit && Boolean(selectedId)}
     >
       <TransactionsWorkspace

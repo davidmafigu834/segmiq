@@ -35,8 +35,8 @@ export default async function ClientTransactionsPage() {
 
   return (
     <ClientManagerLayout
-      breadcrumbPage="TRANSACTIONS"
-      pageTitle="Transactions"
+      breadcrumbPage="SALES"
+      pageTitle="Sales"
       hideShellHeader
       hideShellSidebar
     >

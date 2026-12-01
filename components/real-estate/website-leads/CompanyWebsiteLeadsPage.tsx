@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowUpRight, Globe, X } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import { CompanyRePageFrame } from "@/components/real-estate/company/CompanyRePageFrame";
 import { WebsiteIntegrationPanel } from "@/components/real-estate/WebsiteIntegrationPanel";
@@ -33,6 +33,10 @@ export type WebsiteLeadRow = {
   qualified: boolean;
   stageLabel: string | null;
 };
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} />;
+}
 
 export function CompanyWebsiteLeadsPage({
   chrome,
@@ -236,24 +240,13 @@ export function CompanyWebsiteLeadsPage({
           View inquiries
         </Button>
       }
-      titleActions={
-        <Button
-          variant="primary"
-          size="md"
-          className="layout:hidden"
-          rightIcon={<ArrowUpRight size={15} />}
-          onClick={() => router.push("/client/leads")}
-        >
-          View inquiries
-        </Button>
-      }
     >
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <CompanyKpiCard item={{ id: "inquiries", label: "Website inquiries", value: String(month.inquiries), supporting: "This month", icon: "enquiries" }} />
-        <CompanyKpiCard item={{ id: "qualified", label: "Qualified", value: String(month.qualified), supporting: "This month", icon: "customers" }} />
-        <CompanyKpiCard item={{ id: "viewings", label: "Viewings", value: String(month.viewings), supporting: "This month", icon: "followups" }} />
-        <CompanyKpiCard item={{ id: "offers", label: "Offers", value: String(month.offers), supporting: "This month", icon: "deals" }} />
-        <CompanyKpiCard item={{ id: "accepted", label: "Accepted offers", value: String(month.accepted), supporting: "This month", icon: "won" }} />
+        <DeskStat item={{ id: "inquiries", label: "Website inquiries", value: String(month.inquiries), supporting: "This month", icon: "enquiries" }} />
+        <DeskStat item={{ id: "qualified", label: "Qualified", value: String(month.qualified), supporting: "This month", icon: "customers" }} />
+        <DeskStat item={{ id: "viewings", label: "Viewings", value: String(month.viewings), supporting: "This month", icon: "followups" }} />
+        <DeskStat item={{ id: "offers", label: "Offers", value: String(month.offers), supporting: "This month", icon: "deals" }} />
+        <DeskStat item={{ id: "accepted", label: "Accepted offers", value: String(month.accepted), supporting: "This month", icon: "won" }} />
       </div>
 
       <WebsiteIntegrationPanel clientId={clientId} />

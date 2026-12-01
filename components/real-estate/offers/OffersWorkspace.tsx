@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Handshake, Plus } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import {
   Button,
@@ -403,45 +402,6 @@ export function OffersWorkspace({
           description="A form is sent to the buyer. A signed form becomes a PDF for the seller."
         />
       ) : null}
-      {letterMode ? null : <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
-        <CompanyKpiCard
-          item={{
-            id: "active",
-            label: "Active",
-            value: String(summary.active),
-            supporting: "In play",
-            icon: "deals",
-          }}
-        />
-        <CompanyKpiCard
-          item={{
-            id: "awaiting",
-            label: "Awaiting seller",
-            value: String(summary.awaitingSeller),
-            supporting: "No response yet",
-            icon: "followups",
-          }}
-        />
-        <CompanyKpiCard
-          item={{
-            id: "negotiating",
-            label: "Negotiating",
-            value: String(summary.negotiating),
-            supporting: "Counter or revise",
-            icon: "pipeline",
-          }}
-        />
-        <CompanyKpiCard
-          item={{
-            id: "accepted",
-            label: "Accepted this month",
-            value: String(summary.acceptedThisMonth),
-            supporting: `${summary.accepted} accepted in total`,
-            icon: "won",
-          }}
-        />
-      </div>}
-
       {openId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
           {table}

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
 import { CompanyWorkspaceShell } from "@/components/dashboard/company/CompanyWorkspaceShell";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
@@ -14,7 +13,6 @@ import {
   parseViewingCompanyTab,
   sortViewingCompanyRows,
   viewingCompanyFiltersActive,
-  viewingCompanyKpis,
   viewingCompanyTabCounts,
   viewingMatchesCompanyFilters,
   viewingMatchesCompanyTab,
@@ -120,7 +118,6 @@ export function CompanyViewingsPage({
     [pathname, router, searchParams]
   );
 
-  const kpis = useMemo(() => viewingCompanyKpis(rows), [rows]);
   const tabCounts = useMemo(() => viewingCompanyTabCounts(rows), [rows]);
 
   const filtered = useMemo(
@@ -315,24 +312,7 @@ export function CompanyViewingsPage({
             Schedule viewing
           </Button>
         }
-        titleActions={
-          <Button
-            variant="primary"
-            size="md"
-            className="layout:hidden"
-            leftIcon={<Plus size={16} strokeWidth={1.8} />}
-            onClick={() => setScheduling(true)}
-          >
-            Schedule viewing
-          </Button>
-        }
       />
-
-      <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" data-course-target="company-viewings-kpis">
-        {kpis.map((item) => (
-          <CompanyKpiCard key={item.id} item={item} />
-        ))}
-      </div>
 
       {selectedId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">

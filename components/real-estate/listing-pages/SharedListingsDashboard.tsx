@@ -132,7 +132,7 @@ export function SharedListingsDashboard({ clientId, mode }: { clientId: string; 
   return (
     <div className="space-y-5">
       <header className="min-w-0">
-        <h1 className="font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-sales-text-primary">Marketing</h1>
+        <h1 className="font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-sales-text-primary">Listing pages</h1>
         <p className="mt-2 max-w-[62ch] text-[14px] text-sales-text-secondary">Every link created from a property. The agency keeps the listing.</p>
       </header>
 

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Trophy, X } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import { CompanyRePageFrame } from "@/components/real-estate/company/CompanyRePageFrame";
 import {
@@ -21,6 +21,10 @@ import {
 import type { AgentSupervisionRow } from "@/lib/real-estate/agent-supervision";
 import type { CompanyPageChrome } from "@/lib/real-estate/company-page-chrome";
 import { cn } from "@/lib/ui/cn";
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} />;
+}
 
 export function CompanyAgentPerformancePage({
   chrome,
@@ -208,24 +212,13 @@ export function CompanyAgentPerformancePage({
           View agents
         </Button>
       }
-      titleActions={
-        <Button
-          variant="primary"
-          size="md"
-          className="layout:hidden"
-          rightIcon={<ArrowUpRight size={15} />}
-          onClick={() => router.push("/client/team")}
-        >
-          View agents
-        </Button>
-      }
     >
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <CompanyKpiCard item={{ id: "agents", label: "Agents", value: String(totals.agents), supporting: "Active", icon: "customers" }} />
-        <CompanyKpiCard item={{ id: "inquiries", label: "Enquiries", value: String(totals.inquiries), supporting: "Assigned", icon: "enquiries" }} />
-        <CompanyKpiCard item={{ id: "viewings", label: "Viewings", value: String(totals.viewings), supporting: "Across the team", icon: "followups" }} />
-        <CompanyKpiCard item={{ id: "offers", label: "Offers", value: String(totals.offers), supporting: "In play", icon: "deals" }} />
-        <CompanyKpiCard item={{ id: "concluded", label: "Concluded", value: String(totals.concluded), supporting: "Won / sold / let", icon: "won" }} />
+        <DeskStat item={{ id: "agents", label: "Agents", value: String(totals.agents), supporting: "Active", icon: "customers" }} />
+        <DeskStat item={{ id: "inquiries", label: "Enquiries", value: String(totals.inquiries), supporting: "Assigned", icon: "enquiries" }} />
+        <DeskStat item={{ id: "viewings", label: "Viewings", value: String(totals.viewings), supporting: "Across the team", icon: "followups" }} />
+        <DeskStat item={{ id: "offers", label: "Offers", value: String(totals.offers), supporting: "In play", icon: "deals" }} />
+        <DeskStat item={{ id: "concluded", label: "Concluded", value: String(totals.concluded), supporting: "Won / sold / let", icon: "won" }} />
       </div>
 
       {selectedId && !overlayPanel ? (

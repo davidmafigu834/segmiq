@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { formatConversionPct, RE_SOURCE_LABEL, RE_SOURCE_TYPES } from "@/lib/real-estate/marketing";
 import { WorkspaceUnderlineTabs } from "@/components/real-estate/workspace-chrome";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} />;
+}
 
 type Funnel = {
   inquiries: number;
@@ -325,7 +329,7 @@ export function RealEstateMarketingWorkspace({
           {tab === "overview" || tab === "sources" || tab === "campaigns" || tab === "properties" ? (
             <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
               {kpis.slice(0, 5).map((c) => (
-                <CompanyKpiCard
+                <DeskStat
                   key={c.label}
                   item={{
                     id: c.label,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { CompanyDashboardHeader } from "../CompanyDashboardHeader";
 import type { UserRole } from "@/types";
 
@@ -14,6 +15,7 @@ export function CompanySettingsHeader({
   userName: string;
   avatarUrl?: string | null;
 }) {
+  const { isRealEstate } = useCompanyWorkspace();
   return (
     <CompanyDashboardHeader
       unreadNotifications={unreadNotifications}
@@ -23,7 +25,7 @@ export function CompanySettingsHeader({
       canAddLead={false}
       breadcrumb="Company / Settings"
       title="Settings"
-      description="Manage your company account, preferences and system configuration."
+      description={isRealEstate ? "The agency profile, and how the desk is configured." : "Manage your company account, preferences and system configuration."}
       primaryAction={null}
     />
   );

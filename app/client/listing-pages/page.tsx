@@ -21,7 +21,7 @@ export default async function ManagerListingPages() {
   return (
     <ClientManagerLayout breadcrumbPage="LISTING PAGES" pageTitle="Listing pages" hideShellHeader hideShellSidebar>
       <Suspense>
-        <CompanyRePageFrame chrome={chrome} breadcrumb="Company / Listing pages" title="Listing pages" description="Agency marketing links, visits, and attributed enquiries.">
+        <CompanyRePageFrame chrome={chrome} breadcrumb="Company / Listing pages" title="Listing pages" description="Agency marketing links, visits, and attributed enquiries." hideTitleBlock>
           <SharedListingsDashboard clientId={session.clientId} mode="manager" />
         </CompanyRePageFrame>
       </Suspense>

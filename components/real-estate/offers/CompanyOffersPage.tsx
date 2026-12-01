@@ -30,23 +30,12 @@ export function CompanyOffersPage({
       chrome={chrome}
       breadcrumb="Company / Offers"
       title="Offers"
-      description="Offer letters from a buyer. The seller reviews the letter after the buyer fills it."
+      description="A form is sent to the buyer. A signed form becomes a PDF for the seller."
       hideMobileChrome={stackedSplit && Boolean(selectedId)}
       primaryAction={
         <Button
           variant="primary"
           size="md"
-          leftIcon={<Plus size={15} strokeWidth={1.8} />}
-          onClick={() => setCreateNonce((n) => n + 1)}
-        >
-          Generate offer letter
-        </Button>
-      }
-      titleActions={
-        <Button
-          variant="primary"
-          size="md"
-          className="layout:hidden"
           leftIcon={<Plus size={15} strokeWidth={1.8} />}
           onClick={() => setCreateNonce((n) => n + 1)}
         >

@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
 import { CompanyWorkspaceShell } from "@/components/dashboard/company/CompanyWorkspaceShell";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import { Button, MenuSelect } from "@/components/sales/ui";
 import {
   LEAD_SOURCE_DATE_PRESETS,
-  leadSourceCompanyKpis,
   leadSourceMatchesSearch,
   leadSourceMatchesTab,
   leadSourceTabCounts,
@@ -130,7 +128,6 @@ export function CompanyLeadSourcesPage({
     };
   }, [preset, data.clientId, data.preset, data.rows, data.funnel, data.rangeLabel]);
 
-  const kpis = useMemo(() => leadSourceCompanyKpis(funnel), [funnel]);
   const tabCounts = useMemo(() => leadSourceTabCounts(rows), [rows]);
   const filtered = useMemo(
     () => rows.filter((row) => leadSourceMatchesTab(row.sourceType, tab) && leadSourceMatchesSearch(row, debouncedSearch)),
@@ -235,24 +232,9 @@ export function CompanyLeadSourcesPage({
               aria-label="Date range"
               options={LEAD_SOURCE_DATE_PRESETS.map((item) => ({ value: item.id, label: item.label }))}
             />
-            <Button
-              variant="primary"
-              size="md"
-              className="layout:hidden"
-              rightIcon={<ArrowUpRight size={15} strokeWidth={1.8} />}
-              onClick={() => router.push("/client/leads")}
-            >
-              View inquiries
-            </Button>
           </div>
         }
       />
-
-      <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" data-course-target="company-lead-sources-kpis">
-        {kpis.map((item) => (
-          <CompanyKpiCard key={item.id} item={item} />
-        ))}
-      </div>
 
       {selectedId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">

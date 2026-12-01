@@ -5,7 +5,7 @@ import { MessageSquare, Plus, Star, Handshake } from "lucide-react";
 import { Badge, Button, EmptyState, Input, Select, TextArea } from "@/components/sales/ui";
 import { PremiumSheet } from "@/components/sales/PremiumSheet";
 import { WorkspaceUnderlineTabs } from "@/components/real-estate/workspace-chrome";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
+import { ReStatCard } from "@/components/real-estate/ui";
 import {
   COMPLAINT_CATEGORY_LABEL,
   COMPLAINT_STATUS_LABEL,
@@ -21,6 +21,10 @@ import {
   type AfterSalesStatus,
 } from "@/lib/real-estate/after-sales";
 import { listingLabel } from "@/lib/real-estate/helpers";
+
+function DeskStat({ item }: { item: { label: string; value: string; supporting?: string } }) {
+  return <ReStatCard label={item.label} value={item.value} supporting={item.supporting} />;
+}
 
 type Tab = "feedback" | "complaints" | "testimonials" | "after_sales";
 
@@ -255,7 +259,7 @@ export function FeedbackWorkspace({
       ) : null}
 
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "feedback",
             label: "Viewing notes",
@@ -264,7 +268,7 @@ export function FeedbackWorkspace({
             icon: "followups",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "complaints",
             label: "Open complaints",
@@ -273,7 +277,7 @@ export function FeedbackWorkspace({
             icon: "deals",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "testimonials",
             label: "Testimonials",
@@ -282,7 +286,7 @@ export function FeedbackWorkspace({
             icon: "won",
           }}
         />
-        <CompanyKpiCard
+        <DeskStat
           item={{
             id: "after_sales",
             label: "After-sales due",

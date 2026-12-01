@@ -12,6 +12,7 @@ import { useAddHubSheet } from "@/components/sales/AddToHubSheet";
 import { greetingPart } from "@/lib/sales/sales-dashboard-view";
 import { cn } from "@/lib/ui/cn";
 import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
+import { RePageHeader } from "@/components/real-estate/ui";
 import { getCompanyNavigation } from "@/lib/sales/navigation/company-nav-config";
 import type { UserRole } from "@/types";
 
@@ -104,6 +105,28 @@ export function CompanyDashboardHeader({
       onSelect: () => router.push("/client/team?invite=1"),
     },
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  if (isRealEstate) {
+    const explicitAction = primaryAction !== undefined ? primaryAction : null;
+    return (
+      <>
+        {hideTitleBlock ? null : (
+          <RePageHeader
+            mobileTitle
+            title={greeting}
+            description={description}
+            actions={titleActions || explicitAction ? (
+              <>
+                {titleActions}
+                {explicitAction}
+              </>
+            ) : undefined}
+          />
+        )}
+        {hubSheet}
+      </>
+    );
+  }
 
   return (
     <>

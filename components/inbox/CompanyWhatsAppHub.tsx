@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { CompanyWorkspaceShell } from "@/components/dashboard/company/CompanyWorkspaceShell";
 import { ToastProvider } from "@/components/sales/ui/Toast";
 import type { UserRole } from "@/types";
@@ -34,6 +35,8 @@ export function CompanyWhatsAppHub({
   salespeople: { id: string; name: string }[];
 }) {
   const [mobilePane, setMobilePane] = useState<MobilePane>("list");
+  const { isRealEstate } = useCompanyWorkspace();
+  const hubTitle = isRealEstate ? "Sales Inbox" : "WhatsApp Sales Hub";
 
   return (
     <ToastProvider>
@@ -62,8 +65,8 @@ export function CompanyWhatsAppHub({
           inboxHref="/client/inbox"
           backHref="/client/dashboard"
           initialSalespeople={salespeople}
-          pageTitle="WhatsApp Sales Hub"
-          breadcrumb="WHATSAPP SALES HUB"
+          pageTitle={hubTitle}
+          breadcrumb={isRealEstate ? "Sales / Inbox" : "WHATSAPP SALES HUB"}
           companyMode
           unreadNotifications={unreadNotifications}
           avatarUrl={avatarUrl}

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, FileText, X } from "lucide-react";
-import { CompanyKpiCard } from "@/components/dashboard/company/CompanyKpiCard";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import {
   Badge,
@@ -340,36 +339,6 @@ export function TransactionsWorkspace({
           description="Sales moving through to completion."
         />
       ) : null}
-      {agentDesk ? null : <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3">
-        <CompanyKpiCard
-          item={{
-            id: "active",
-            label: "Active",
-            value: String(counts.active ?? 0),
-            supporting: "Open deals",
-            icon: "deals",
-          }}
-        />
-        <CompanyKpiCard
-          item={{
-            id: "in_progress",
-            label: "In progress",
-            value: String(counts.in_progress ?? 0),
-            supporting: "Past compliance",
-            icon: "pipeline",
-          }}
-        />
-        <CompanyKpiCard
-          item={{
-            id: "completed",
-            label: "Completed",
-            value: String(counts.completed ?? 0),
-            supporting: "Closed successfully",
-            icon: "won",
-          }}
-        />
-      </div>}
-
       {openId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
           {table}

@@ -448,7 +448,7 @@ export function CompanyLeadsPage({
         title={data.businessType === "real_estate" ? "Inquiries" : "Leads"}
         description={
           data.businessType === "real_estate"
-            ? "Manage and follow up on property inquiries."
+            ? "New people, before they are a buyer or a seller."
             : "Manage and follow up on new business enquiries."
         }
         primaryAction={
@@ -463,7 +463,7 @@ export function CompanyLeadsPage({
         }
       />
 
-      <div
+      {data.businessType === "real_estate" ? null : <div
         className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
         data-course-target="company-leads-kpis"
       >
@@ -474,7 +474,7 @@ export function CompanyLeadsPage({
               : item.href;
           return <CompanyKpiCard key={item.id} item={href === item.href ? item : { ...item, href }} />;
         })}
-      </div>
+      </div>}
 
       {panelOpen && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 transition-[grid-template-columns] duration-200 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)] xl:gap-4">

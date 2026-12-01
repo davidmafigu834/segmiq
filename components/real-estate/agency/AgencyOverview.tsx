@@ -9,16 +9,6 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, Landmark, MapPin, UsersRound } from "lucide-react";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { CompanyTeamCalendarCard } from "@/components/dashboard/company/CompanyTeamCalendarCard";
-import { CompanyFocusAreasCard } from "@/components/dashboard/company/CompanyFocusAreasCard";
-import { CompanyFunnelCard } from "@/components/dashboard/company/CompanyFunnelCard";
-import { CompanyTeamPerformanceCard } from "@/components/dashboard/company/CompanyTeamPerformanceCard";
-import { CompanyDailyTeamReportCard } from "@/components/dashboard/company/CompanyDailyTeamReportCard";
-import { CompanyWeeklyReportCardContainer } from "@/components/dashboard/company/CompanyWeeklyReportCard";
-import { CompanyLeadSourcesCard } from "@/components/dashboard/company/CompanyLeadSourcesCard";
-import { CompanyPipelineSnapshotCard } from "@/components/dashboard/company/CompanyPipelineSnapshotCard";
-import { CompanyDealsAtRiskCard } from "@/components/dashboard/company/CompanyDealsAtRiskCard";
-import { CompanyRevenueTrendCard } from "@/components/dashboard/company/CompanyRevenueTrendCard";
-import { CompanyRecentActivityCard } from "@/components/dashboard/company/CompanyRecentActivityCard";
 import { ReAgentOvernightBanner, ReAgentTeamVisibilityTable } from "@/components/dashboard/company/agent/ReAgentOvernightBanner";
 import type { CompanySalesDashboardData } from "@/components/dashboard/company/types";
 import { useAddHubSheet } from "@/components/sales/AddToHubSheet";
@@ -509,36 +499,11 @@ export function AgencyOverview({
           )}
         </ReSection>
 
-        <div className="space-y-[var(--re-section-gap,16px)] layout:order-9 layout:col-span-12">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-sales-text-primary">Inquiries & reporting</h2>
-          <CompanyFocusAreasCard signals={data.focusAreas} viewAllHref={data.focusAreasViewAllHref} />
-          {fictional ? null : <CompanyWeeklyReportCardContainer />}
-          <CompanyDailyTeamReportCard report={data.dailyTeamReport} />
-          {data.reAgentTeam?.length ? <ReAgentTeamVisibilityTable rows={data.reAgentTeam} /> : null}
-          <div className="grid grid-cols-1 items-start gap-[var(--re-section-gap,16px)] layout:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.95fr)]">
-            <CompanyTeamPerformanceCard rows={data.team} teamTotal={data.teamTotal} viewAllHref={data.teamViewAllHref} />
-            <div className="space-y-[var(--re-section-gap,16px)]">
-              <CompanyFunnelCard stages={data.funnel} conversionRate={data.conversionRate} conversionDefinition={data.conversionDefinition} />
-              <CompanyLeadSourcesCard sources={data.sources} empty={data.sourcesEmpty} />
-            </div>
+        {data.reAgentTeam?.length ? (
+          <div className="layout:order-9 layout:col-span-12">
+            <ReAgentTeamVisibilityTable rows={data.reAgentTeam} />
           </div>
-          <CompanyPipelineSnapshotCard stages={data.pipelineSnapshot} />
-          <div className="grid grid-cols-1 items-start gap-[var(--re-section-gap,16px)] lg:grid-cols-2 xl:grid-cols-3">
-            <CompanyDealsAtRiskCard
-              items={data.atRiskDeals}
-              total={data.atRiskTotal}
-              viewAllHref={data.atRiskViewAllHref}
-              hasActiveDeals={data.hasActiveDeals}
-            />
-            <CompanyRevenueTrendCard
-              points={data.revenueTrend}
-              totalLabel={data.revenueTotalLabel}
-              compare={data.revenueTrendCompare}
-              hasHistory={data.hasRevenueHistory}
-            />
-            <CompanyRecentActivityCard items={data.recentActivity} />
-          </div>
-        </div>
+        ) : null}
       </div>
 
       {preview ? (
