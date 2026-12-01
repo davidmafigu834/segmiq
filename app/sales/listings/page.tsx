@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SalesLayout } from "@/components/layouts/SalesLayout";
 import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { ListingWorkList } from "@/components/real-estate/listings/ListingWorkList";
+import { ManualPropertyButton } from "@/components/real-estate/properties/ManualPropertyButton";
 import { RePageHeader } from "@/components/real-estate/ui";
 import Link from "next/link";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
@@ -52,9 +53,12 @@ export default async function SalesListingsPage() {
             title="Properties"
             description="In preparation, on the market, and under offer."
             actions={
-              <Link href="/sales/mandates" className="re-focus inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text">
-                + New seller form
-              </Link>
+              <>
+                <Link href="/sales/mandates" className="re-focus inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text">
+                  + New seller form
+                </Link>
+                <ManualPropertyButton clientId={session.clientId} label="+ Add a property" />
+              </>
             }
           />
           <ListingWorkList clientId={session.clientId} surface="sales" />

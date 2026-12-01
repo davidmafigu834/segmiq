@@ -112,9 +112,11 @@ function savedCopy(approval: unknown): string {
 export function ManualPropertyButton({
   clientId,
   onCreated,
+  label = "Add a property",
 }: {
   clientId: string;
-  onCreated: () => void;
+  onCreated?: () => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -228,7 +230,8 @@ export function ManualPropertyButton({
       clearPhotos();
       setOpen(false);
       setNotice(savedCopy(json.listing?.approval_status));
-      onCreated();
+      onCreated?.();
+      window.dispatchEvent(new Event("segmiq:property-created"));
     } catch (uploadError) {
       setError(uploadErrorMessage(uploadError));
     } finally {
@@ -239,8 +242,8 @@ export function ManualPropertyButton({
 
   return (
     <>
-      <button type="button" className={openClass} onClick={() => { setNotice(null); setError(null); setOpen(true); }}>
-        Add a property
+      <button type="button" className={`${openClass} re-focus gap-2`} onClick={() => { setNotice(null); setError(null); setOpen(true); }}>
+        {label}
       </button>
       {notice ? <p className="basis-full text-[13px] text-sales-text-secondary">{notice}</p> : null}
       {open ? (

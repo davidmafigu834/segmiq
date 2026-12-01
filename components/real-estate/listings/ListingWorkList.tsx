@@ -88,6 +88,16 @@ export function ListingWorkList({
     };
   }, [clientId, reloadKey]);
 
+  useEffect(() => {
+    const refresh = () => {
+      setLoading(true);
+      setFilter("all");
+      setReloadKey((value) => value + 1);
+    };
+    window.addEventListener("segmiq:property-created", refresh);
+    return () => window.removeEventListener("segmiq:property-created", refresh);
+  }, []);
+
   if (error) {
     return <ReErrorState title="Properties didn't load" description={error} onRetry={() => { setLoading(true); setReloadKey((value) => value + 1); }} />;
   }
