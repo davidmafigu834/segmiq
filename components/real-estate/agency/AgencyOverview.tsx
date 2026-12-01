@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, Landmark, MapPin, UsersRound } from "lucide-react";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { CompanyTeamCalendarCard } from "@/components/dashboard/company/CompanyTeamCalendarCard";
-import { ReAgentOvernightBanner, ReAgentTeamVisibilityTable } from "@/components/dashboard/company/agent/ReAgentOvernightBanner";
+import { ReAgentTeamVisibilityTable } from "@/components/dashboard/company/agent/ReAgentOvernightBanner";
 import type { CompanySalesDashboardData } from "@/components/dashboard/company/types";
 import { useAddHubSheet } from "@/components/sales/AddToHubSheet";
 import type { TransactionListRow } from "@/lib/real-estate/transaction-service";
@@ -36,7 +36,6 @@ import {
   type ReFetchState,
 } from "@/components/real-estate/ui";
 import { AgencyAttentionPanel, useAgencyAttention, type AgencyAttentionPayload } from "./AgencyAttention";
-import { SaleJourney } from "@/components/real-estate/workflow/SaleJourney";
 
 type OperationsReport = {
   incomplete: boolean;
@@ -185,10 +184,6 @@ export function AgencyOverview({
           ) : null
         }
       />
-
-      <SaleJourney surface="client" />
-
-      {data.reAgentOvernight ? <ReAgentOvernightBanner summary={data.reAgentOvernight} /> : null}
 
       <div className="grid grid-cols-1 items-start gap-[var(--re-section-gap,16px)] layout:grid-cols-12">
         {live ? (
