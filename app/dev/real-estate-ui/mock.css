@@ -35,7 +35,11 @@
   --sales-border-strong: #aebbd4;
   --sales-brand: #d4ff4f;
   --sales-brand-text: #101828;
+  --sales-success: #3ddc97;
+  --sales-success-soft: rgba(61, 220, 151, 0.12);
+  --sales-success-fg: #7aefb8;
   --sales-danger: #ff5d73;
+  --sales-danger-soft: rgba(255, 93, 115, 0.12);
   --sales-danger-fg: #ff8a9a;
 }
 .re-mock [class*="rounded-[12px]"],
@@ -579,8 +583,20 @@
   color: var(--sb-muted);
   cursor: pointer;
 }
+.re-sb-user .re-sb-icon-btn {
+  border-radius: 999px;
+  background: var(--sb-card);
+  color: var(--sb-text);
+  box-shadow: inset 0 0 0 1px var(--sb-note);
+}
 .re-sb-icon-btn:hover,
 .re-sb-icon-btn[aria-expanded="true"] { background: var(--sb-hover); color: var(--sb-text); }
+.re-sb-user .re-sb-icon-btn:hover,
+.re-sb-user .re-sb-icon-btn[aria-expanded="true"] {
+  background: var(--sb-card);
+  color: var(--sb-text);
+  box-shadow: inset 0 0 0 1px var(--sb-action-line);
+}
 .re-sb-dot {
   position: absolute;
   top: 6px;
@@ -602,8 +618,9 @@
 }
 .re-sb-teams {
   top: 46px;
+  right: 8px;
   left: 8px;
-  width: 292px;
+  width: auto;
   padding: 8px;
 }
 .re-sb-teams .re-sb-search { margin: 0 0 8px; }
@@ -821,11 +838,11 @@
 .re-top-pop {
   top: calc(100% + 6px);
   left: 8px;
-  width: 220px;
+  width: min(272px, calc(100% - 16px));
   padding: 6px;
 }
 .re-top-stock {
-  width: 280px;
+  width: min(272px, calc(100% - 16px));
   padding: 8px;
 }
 .re-top-stock .re-sb-search { margin: 0 0 6px; }
@@ -876,7 +893,16 @@
 }
 .re-top-add:hover { background: var(--sb-hover); }
 .re-top-add:active { transform: translateY(1px); }
-.re-top-pop-end { right: 8px; left: auto; }
+.re-top-pop-end { right: 8px; left: auto; width: min(272px, calc(100% - 16px)); }
+.re-sb-bar-notices {
+  top: calc(100% + 6px);
+  right: 8px;
+  bottom: auto;
+  left: auto;
+  width: min(272px, calc(100% - 16px));
+  max-height: min(360px, 60vh);
+  overflow: auto;
+}
 .re-top-pop .re-sb-label { flex: 1; }
 .re-top-pop .re-sb-check { margin-left: auto; }
 .re-sb-bar,
@@ -889,7 +915,7 @@
   .re-top-review,
   .re-top-next-why { display: none; }
   .re-top-pop { left: 48px; }
-  .re-top-stock { left: 8px; width: min(280px, calc(100vw - 16px)); }
+  .re-top-stock { left: 8px; width: min(272px, calc(100% - 16px)); }
   .re-top-property { max-width: 168px; }
   .re-top-pop-end { right: 8px; left: auto; }
   .re-top-next { max-width: 148px; }
@@ -912,6 +938,7 @@
     right: 8px;
     bottom: auto;
     left: 8px;
+    width: auto;
   }
   .re-dock {
     display: flex;
@@ -1006,7 +1033,7 @@
     cursor: pointer;
   }
   .re-sb-switch { padding-right: 36px; }
-  .re-sb-teams { width: calc(100% - 16px); }
+  .re-sb-teams { right: 8px; left: 8px; width: auto; }
   .re-sb-backdrop {
     position: fixed;
     z-index: 30;
@@ -1839,3 +1866,189 @@
   .re-pub-dock .re-pub-go { width: auto; min-width: 120px; padding: 0 16px; }
   .re-pub-more button { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
+
+/* Hallmark · macrostructure: Workbench · tone: utilitarian · anchor hue: lime
+ * theme: SegmiQ operations (design.md)
+ * Link analytics: the visit total, the day line, then the count.
+ * pre-emit critique: P5 H5 E4 S5 R4 V4
+ */
+.re-an button:focus-visible,
+.re-an [role="slider"]:focus-visible {
+  outline: 2px solid var(--sb-focus);
+  outline-offset: 2px;
+}
+.re-an-hero {
+  border: 1px solid var(--sales-border);
+  border-radius: 12px;
+  background: var(--sales-surface);
+  container-type: inline-size;
+}
+.re-an-hero-grid { display: grid; gap: 12px 24px; }
+@container (min-width: 720px) {
+  .re-an-hero-grid { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); align-items: end; }
+}
+.re-an-hero.is-quiet { border-left: 3px solid var(--sales-danger); }
+.re-an-chart { touch-action: pan-y; cursor: pointer; }
+.re-an-chart:focus-visible .re-an-ring { stroke: var(--sb-focus); }
+.re-an-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+@media (min-width: 1100px) {
+  .re-an-counts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .re-an button { transition: none; }
+}
+
+/* Hallmark · macrostructure: Workbench · tone: utilitarian · anchor hue: lime
+ * Funnels: the agent's property pages, share and lead sheets, buyer view.
+ * The status image and buyer preview carry the client agency's brand, not SegmiQ's.
+ * pre-emit critique: P5 H4 E4 S5 R4 V4
+ */
+.re-fn button:focus-visible,
+.re-fn a:focus-visible,
+.re-fn input:focus-visible,
+.re-fn textarea:focus-visible,
+.re-fn-sheet button:focus-visible,
+.re-fn-sheet a:focus-visible,
+.re-fn-sheet textarea:focus-visible {
+  outline: 2px solid var(--sb-focus);
+  outline-offset: 2px;
+}
+.re-fn-link mark {
+  border-radius: 4px;
+  background: var(--sales-brand);
+  color: var(--sales-brand-text);
+  padding: 0 3px;
+  font-weight: 600;
+}
+.re-fn-link { overflow-wrap: anywhere; }
+.re-fn-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+}
+.re-fn-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(16 24 40 / 0.45);
+  cursor: default;
+}
+.re-fn-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100%);
+  height: 100%;
+  border-left: 1px solid var(--sales-border);
+  background: var(--sales-surface);
+  color: var(--sales-text-primary);
+  animation: re-fn-side 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.re-fn-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+@keyframes re-fn-side { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes re-fn-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .re-fn-layer { align-items: flex-end; }
+  .re-fn-sheet {
+    width: 100%;
+    height: auto;
+    max-height: 92dvh;
+    border-left: 0;
+    border-top: 1px solid var(--sales-border);
+    border-radius: 14px 14px 0 0;
+    animation-name: re-fn-up;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .re-fn-sheet { animation: none; }
+}
+
+.re-fn-status {
+  position: relative;
+  width: 220px;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #042462;
+  color: #fff;
+}
+.re-fn-status-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.re-fn-status-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(3 18 50 / 0.15) 0%, rgb(3 18 50 / 0.2) 38%, rgb(3 18 50 / 0.94) 72%);
+}
+.re-fn-status-logo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 78px;
+  border-radius: 6px;
+  background: #fff;
+  padding: 4px 6px;
+}
+.re-fn-status-copy { position: absolute; right: 14px; bottom: 14px; left: 14px; }
+.re-fn-status-tag {
+  display: inline-block;
+  border-radius: 4px;
+  background: #f78800;
+  color: #042462;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.re-fn-status-name {
+  margin-top: 8px;
+  font-family: Cinzel, Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.re-fn-status-price { margin-top: 4px; font-size: 17px; font-weight: 700; }
+.re-fn-status-meta { margin-top: 2px; font-size: 11px; opacity: 0.85; }
+.re-fn-status-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #042462;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.re-fn-status-cta span {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #042462;
+  color: #fff;
+  font-size: 10px;
+}
+
+.re-fn-page { display: flex; flex: 1; flex-direction: column; min-width: 0; height: 100dvh; }
+.re-fn-page-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--sales-border-subtle);
+  background: var(--sales-surface);
+  padding: 8px 12px;
+}
+.re-fn-page-url { margin-left: auto; max-width: 40%; }
+.re-fn-page iframe { flex: 1; width: 100%; border: 0; background: #fff; }

@@ -119,12 +119,13 @@ export async function PATCH(
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const manager = canApproveListings(session.role);
+  const statusOnly = Object.keys(parsed.data).length === 1 && parsed.data.status != null;
   if (!manager) {
     const own = existing.agent_id === session.userId;
     const open = existing.approval_status === "draft" || existing.approval_status === "pending_approval";
-    if (!own || !open) {
+    if (!own || (!open && !statusOnly)) {
       return NextResponse.json(
-        { error: "Agents can only edit their own draft or pending listings" },
+        { error: own ? "Agents can only edit their own draft or pending listings" : "Agents can only edit their own listings" },
         { status: 403 }
       );
     }
@@ -142,6 +143,14 @@ export async function PATCH(
   }
   if (!manager && (body.approval_status === "approved" || body.approval_status === "rejected")) {
     return NextResponse.json({ error: "Only managers can approve listings" }, { status: 403 });
+  }
+  if (
+    body.approval_status === "pending_approval" &&
+    existing.approval_status !== "draft" &&
+    existing.approval_status !== "pending_approval" &&
+    existing.approval_status !== "rejected"
+  ) {
+    return NextResponse.json({ error: "Only a draft can be submitted for approval" }, { status: 409 });
   }
   if (body.status) {
     const [reserving, activeTxns, completed] = await Promise.all([
@@ -205,6 +214,17 @@ export async function PATCH(
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const submitted =
+    body.approval_status === "pending_approval" &&
+    (existing.approval_status === "draft" || existing.approval_status === "rejected");
+  if (submitted) {
+    const { markAcquisitionSubmittedFromListing } = await import("@/lib/real-estate/acquisition-service");
+    await markAcquisitionSubmittedFromListing({
+      clientId: params.clientId,
+      listingId: params.listingId,
+      actorId: session.userId,
+    });
+  }
   if (body.approval_status === "approved" || body.approval_status === "rejected") {
     const { markAcquisitionConvertedFromListing } = await import("@/lib/real-estate/acquisition-service");
     await markAcquisitionConvertedFromListing({

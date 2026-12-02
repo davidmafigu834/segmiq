@@ -6,6 +6,7 @@ import {
   ATTRIBUTION_WINDOW_DAYS_DEFAULT,
   buildPublicSlug,
   canGenerateOwnShare,
+  cataloguePublishesStatus,
   canReadShareAnalytics,
   canRevokeShare,
   canonicalListingPath,
@@ -31,7 +32,8 @@ import {
   whatsAppLink,
   whatsAppPrefill,
 } from "../lib/real-estate/agent-listing-pages/policy";
-import { dealOutcomeNote, factualInsights, totalsFromCounts, visitSeries } from "../lib/real-estate/agent-listing-pages/analytics";
+import { dealOutcomeNote, factualInsights, fillVisitDays, totalsFromCounts, visitSeries } from "../lib/real-estate/agent-listing-pages/analytics";
+import { buildMarketingDesk } from "../lib/real-estate/agent-listing-pages/desk";
 
 const org = "org-a";
 const approved = {
@@ -53,6 +55,13 @@ test("eligible approved listings can be marketed and drafts cannot", () => {
   assert.equal(listingMarketingGate({ ...approved, listingOrganisationId: "org-b" }).ok, false);
   assert.equal(listingMarketingGate({ ...approved, featureEnabled: false }).ok, false);
   assert.equal(listingMarketingGate({ ...approved, organisationActive: false }).ok, false);
+});
+
+test("the company website keeps a sold listing so its status can change", () => {
+  assert.equal(cataloguePublishesStatus("sold"), true);
+  assert.equal(cataloguePublishesStatus("let"), true);
+  assert.equal(cataloguePublishesStatus("available"), true);
+  assert.equal(cataloguePublishesStatus("archived"), false);
 });
 
 test("sold and withdrawn-like statuses are not advertised as available", () => {
@@ -188,8 +197,18 @@ test("viewing times require a timezone and are not confirmed bookings", () => {
 
 test("preview fetches are not human visits and WhatsApp clicks are not leads", () => {
   assert.equal(classifyUserAgent("WhatsApp/2.1"), "preview");
+  assert.equal(classifyUserAgent("Mozilla/5.0 (compatible; WhatsApp/2.19.81)"), "preview");
   assert.equal(classifyUserAgent("facebookexternalhit/1.1"), "preview");
+  assert.equal(
+    classifyUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 WhatsApp/2.23.24.79"),
+    "human"
+  );
+  assert.equal(
+    classifyUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/2.23.24.79"),
+    "human"
+  );
   assert.equal(classifyUserAgent("curl/8.0"), "automation");
+  assert.equal(classifyUserAgent("Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)"), "automation");
   assert.equal(classifyUserAgent("Mozilla/5.0"), "human");
   const totals = totalsFromCounts([
     { eventType: "page_view", botClass: "preview", count: 40 },
@@ -204,6 +223,12 @@ test("preview fetches are not human visits and WhatsApp clicks are not leads", (
   assert.equal(totals.confirmedWhatsappLeads, 0);
   assert.equal(totals.enquiries, 1);
   assert.deepEqual(visitSeries([{ day: "2026-11-02", eventType: "page_view", botClass: "preview", count: 9 }]), []);
+  const filled = fillVisitDays("2026-11-08T00:00:00.000Z", "2026-11-11T00:00:00.000Z", [{ day: "2026-11-09", visits: 2 }]);
+  assert.deepEqual(filled, [
+    { day: "2026-11-08", visits: 0 },
+    { day: "2026-11-09", visits: 2 },
+    { day: "2026-11-10", visits: 0 },
+  ]);
 });
 
 test("insights are omitted when there is no supporting count", () => {
@@ -254,6 +279,67 @@ test("WhatsApp prefill uses the public slug rather than an internal id", () => {
   assert.equal(text.includes(org), false);
   assert.equal(whatsAppLink("263771234567", text)?.startsWith("https://wa.me/263771234567?text="), true);
   assert.equal(whatsAppLink("077", text), null);
+});
+
+test("the desk names links with visits and no enquiry, and listings with no link", () => {
+  const desk = buildMarketingDesk({
+    shares: [
+      { id: "s1", listingId: "l1", status: "active", address: "14 Kingsmead", suburb: "Borrowdale" },
+      { id: "s2", listingId: "l2", status: "active", address: "8 Stonechat Lane", suburb: "Borrowdale" },
+      { id: "s3", listingId: "l3", status: "revoked", address: "Flat 4B Kensington", suburb: "Avondale" },
+    ],
+    counts: [
+      { shareId: "s1", eventType: "page_view", botClass: "human", count: 6 },
+      { shareId: "s1", eventType: "page_view", botClass: "preview", count: 4 },
+      { shareId: "s2", eventType: "page_view", botClass: "human", count: 8 },
+      { shareId: "s2", eventType: "enquiry_submit", botClass: "human", count: 1 },
+      { shareId: "s2", eventType: "viewing_request", botClass: "human", count: 1 },
+      { shareId: "s3", eventType: "page_view", botClass: "human", count: 9 },
+    ],
+    listings: [
+      { id: "l1", address: "14 Kingsmead", suburb: "Borrowdale" },
+      { id: "l4", address: "2 Baines Avenue", suburb: "Avondale" },
+      { id: "l5", address: null, suburb: "Hillside" },
+    ],
+  });
+  assert.equal(desk.visits, 14);
+  assert.equal(desk.enquiries, 1);
+  assert.equal(desk.viewingRequests, 1);
+  assert.equal(desk.activeLinks, 2);
+  assert.equal(desk.quiet.length, 1);
+  assert.equal(desk.quiet[0]?.title, "14 Kingsmead");
+  assert.equal(desk.quiet[0]?.line, "6 visits. No enquiry yet.");
+  assert.equal(desk.unlinked.length, 2);
+  assert.equal(desk.unlinked[0]?.title, "2 Baines Avenue");
+  assert.equal(desk.unlinked[0]?.line, "No personal link yet.");
+  assert.equal(desk.unlinked[1]?.title, "Hillside");
+  assert.equal(desk.unlinked[1]?.meta, "On the market");
+  assert.equal(desk.quiet[0]?.action, "Analytics");
+  assert.equal(desk.unlinked[0]?.action, "Open property");
+});
+
+test("the desk day line fills quiet days and counts only human visits on active links", () => {
+  const desk = buildMarketingDesk({
+    range: { from: "2026-11-07T00:00:00.000Z", to: "2026-11-10T00:00:00.000Z" },
+    shares: [
+      { id: "s1", listingId: "l1", status: "active", address: "14 Kingsmead", suburb: "Borrowdale" },
+      { id: "s2", listingId: "l2", status: "revoked", address: "8 Stonechat Lane", suburb: "Borrowdale" },
+    ],
+    counts: [
+      { shareId: "s1", eventType: "page_view", botClass: "human", count: 2, day: "2026-11-08" },
+      { shareId: "s1", eventType: "page_view", botClass: "preview", count: 5, day: "2026-11-08" },
+      { shareId: "s1", eventType: "whatsapp_click", botClass: "human", count: 1, day: "2026-11-09" },
+      { shareId: "s2", eventType: "page_view", botClass: "human", count: 7, day: "2026-11-09" },
+    ],
+    listings: [],
+  });
+  assert.deepEqual(desk.series, [
+    { day: "2026-11-07", visits: 0 },
+    { day: "2026-11-08", visits: 2 },
+    { day: "2026-11-09", visits: 0 },
+  ]);
+  assert.equal(desk.whatsappClicks, 1);
+  assert.deepEqual(desk.quiet[0]?.series, [0, 2, 0]);
 });
 
 test("attribution keeps marketing separate from operational ownership", () => {

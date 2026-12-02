@@ -17,6 +17,7 @@ import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
@@ -110,11 +111,12 @@ class SegmiqHttp(
         explicitToken: String? = null,
         reportSessionProblems: Boolean = true,
         idempotencyKey: String? = null,
+        rawBody: RequestBody? = null,
     ): ApiResult<T> {
         require(idempotencyKey == null || (idempotencyKey.length in 8..200 && idempotencyKey.all { it.isLetterOrDigit() || it in "-_.:" }))
         var attempt = 0
         while (true) {
-            val result = once(method, path, deserializer, query, body, authenticated, background, explicitToken, idempotencyKey)
+            val result = once(method, path, deserializer, query, body, authenticated, background, explicitToken, idempotencyKey, rawBody)
             val error = (result as? ApiResult.Failure)?.error
             val retryable = error != null && error.kind in RETRYABLE
             if (!retryable || attempt >= retries) {
@@ -138,6 +140,7 @@ class SegmiqHttp(
         background: Boolean,
         explicitToken: String?,
         idempotencyKey: String?,
+        rawBody: RequestBody?,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         // Headers arrive asynchronously, but ResponseBody.string() may still read the socket.
         // Keep body consumption, decoding and resource closure off the caller's UI thread.
@@ -145,8 +148,9 @@ class SegmiqHttp(
             path.trimStart('/').split('/').forEach { addPathSegment(it) }
             query.forEach { (k, v) -> if (v != null) addQueryParameter(k, v) }
         }.build()
-        val requestBody = when (method) {
-            HttpMethod.GET -> null
+        val requestBody = when {
+            method == HttpMethod.GET -> null
+            rawBody != null -> rawBody
             else -> (body ?: JsonObject(emptyMap())).toString().toRequestBody(JSON_MEDIA)
         }
         val request = Request.Builder().url(url).method(method.name, requestBody).apply {

@@ -67,7 +67,6 @@ export function ContextCompliancePanel({
   const [selected, setSelected] = useState<string[]>([]);
   const [route, setRoute] = useState<"title_deed" | "cession" | "other">("title_deed");
   const [sellerId, setSellerId] = useState(contactId ?? "");
-  const [showForm, setShowForm] = useState(false);
 
   const load = useCallback(async () => {
     if (synthetic) {
@@ -181,7 +180,6 @@ export function ContextCompliancePanel({
   if (denied) return <ReErrorState title="Compliance is hidden for this record" description="You can see the customer or property, but not this compliance file." />;
 
   const summary = data?.summary;
-  const template = (data?.templates ?? []).find((item) => item.key.includes(company ? "company" : "individual")) ?? data?.templates?.[0];
 
   const outstanding = summary?.missing.length ?? 0;
   const readinessLine = !summary
@@ -218,7 +216,7 @@ export function ContextCompliancePanel({
           <select className="mt-1 min-h-11 w-full rounded-[8px] border border-sales-border bg-sales-surface px-3 font-normal" value={route} onChange={(event) => setRoute(event.target.value as typeof route)}>
             <option value="title_deed">Title-deed transfer</option>
             <option value="cession">Cession or transfer of rights</option>
-            <option value="other">Other configured pathway</option>
+            <option value="other">Other</option>
           </select>
         </label>
       ) : null}
@@ -262,27 +260,14 @@ export function ContextCompliancePanel({
         </div>
       ) : (
         <div>
-          <ReEmptyState compact title="No compliance case yet" description="Opening a checklist does not block the sale until a reviewed policy is enforced." />
-          <button type="button" className="re-focus min-h-11 rounded-[8px] bg-sales-brand px-3 text-[13px] font-semibold text-sales-brand-text" disabled={busy} onClick={() => void openCase()}>{busy ? "Opening…" : "Open checklist"}</button>
+          <ReEmptyState compact title="No documents yet" description="Start a request when this person or property needs paperwork." />
+          <button type="button" className="re-focus min-h-11 rounded-[8px] bg-sales-brand px-3 text-[13px] font-semibold text-sales-brand-text" disabled={busy} onClick={() => void openCase()}>{busy ? "Opening…" : "Start document request"}</button>
         </div>
       )}
-      <button type="button" className="re-focus mt-4 min-h-11 text-[13px] font-semibold" aria-expanded={showForm} onClick={() => setShowForm((value) => !value)}>
-        {showForm ? "Hide sample fields" : company ? "Show company sample fields" : "Show individual sample fields"}
-      </button>
-      {showForm && template ? (
-        <ul className="mt-1 divide-y divide-sales-border">
-          {template.requirements.map((item) => (
-            <li key={item.key} className="py-2">
-              <p className="text-[13px] font-medium">{item.label}</p>
-              <p className="text-[12px] text-sales-text-muted">{item.help}</p>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {data?.transaction ? (
         <div className="mt-6">
           <h3 className="font-display text-[15px] font-semibold">Payments</h3>
-          <p className="mt-1 text-[13px] text-sales-text-secondary">{paymentEvidenceLabel(data.transaction.paymentEvidenceStatus)}. An uploaded receipt is not confirmed money.</p>
+          <p className="mt-1 text-[13px] text-sales-text-secondary">{paymentEvidenceLabel(data.transaction.paymentEvidenceStatus)}. A file is not treated as received until it is confirmed.</p>
           <div className="mt-2 flex flex-col gap-3">
             <label className="text-[13px] font-medium">
               Payment file
@@ -295,7 +280,7 @@ export function ContextCompliancePanel({
                 void fetch(`/api/clients/${clientId}/compliance/transactions/${transactionId}/payment-evidence`, { method: "POST", body }).then(async (res) => {
                   const json = (await res.json().catch(() => ({}))) as { error?: string };
                   setBusy(false);
-                  setNotice(res.ok ? "The payment file is stored and not scanned. It is not confirmation that money was received." : json.error ?? "The payment file was not stored.");
+                  setNotice(res.ok ? "The payment file is stored. Confirm it separately before treating the money as received." : json.error ?? "The payment file was not stored.");
                   if (res.ok) await load();
                 });
               }} />
@@ -303,7 +288,7 @@ export function ContextCompliancePanel({
             <button type="button" className="re-focus min-h-11 self-start text-[13px] font-semibold" disabled={busy} onClick={() => void payment("independently_confirmed")}>Record independent confirmation</button>
           </div>
           <h3 className="mt-5 font-display text-[15px] font-semibold">Conveyancing</h3>
-          <p className="mt-1 text-[13px] text-sales-text-muted">Record a milestone only when that step applies. Handover does not register the transfer.</p>
+          <p className="mt-1 text-[13px] text-sales-text-muted">Record a step when it has happened.</p>
           <ul className="mt-1 divide-y divide-sales-border">
             {([
               ["conveyancer_instructed", "Conveyancer instructed"],

@@ -134,7 +134,7 @@ export function MandateActions({
         ) : null}
         {canReview && rawStatus === "approved" ? (
           <button type="button" className={quiet} disabled={busy} onClick={() => void run({ action: "review", mandateId: mandate.id, decision: "approved" })}>
-            Retry draft creation
+            Create the property file
           </button>
         ) : null}
         {renewable ? <button type="button" className={quiet} onClick={() => setMode(mode === "renew" ? null : "renew")}>Renew</button> : null}
@@ -156,7 +156,7 @@ export function MandateActions({
           <p className="mt-1 text-[13px] text-sales-text-secondary">
             {mandateTypeLabel(mandate.mandate_type as string)}
             {mandate.expiry_date ? ` · expires ${String(mandate.expiry_date)}` : ""}
-            {` · evidence ${String(mandate.evidence_status ?? "not provided").replaceAll("_", " ")}. Uploaded evidence is not the same as a legal check.`}
+            {` · evidence ${String(mandate.evidence_status ?? "not provided").replaceAll("_", " ")}.`}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={busy} className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "min-h-11")} onClick={() => void run({ action: "review", mandateId: mandate.id, decision: "approved" })}>
@@ -189,7 +189,7 @@ export function MandateActions({
       {mode === "renew" ? (
         <form className="space-y-3 rounded-[var(--re-radius-card,12px)] border border-sales-border p-3" onSubmit={(event) => void renew(event)}>
           <p className="text-[13px] text-sales-text-secondary">
-            A renewal is a new mandate linked to this one. It needs dates, and a manager&apos;s approval if you submit it. Nothing renews by itself.
+            A renewal is a new mandate. A manager approves it before it replaces the current one.
             {mandate.expiry_date ? ` The current expiry is ${String(mandate.expiry_date)}.` : ""}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">

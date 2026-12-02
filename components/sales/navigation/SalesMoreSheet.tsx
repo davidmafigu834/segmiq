@@ -153,7 +153,7 @@ export function SalesMoreSheet({
   return (
     <PremiumSheet
       title="More"
-      description="Sales pages, tools and account."
+      description={solarGrouped ? "Help and your account." : "Sales pages, tools and account."}
       onClose={close}
       size="md"
     >
@@ -236,6 +236,7 @@ export function SalesMobileQuickActionsSheet({
   onSchedule: () => void;
   realEstate?: boolean;
 }) {
+  const { solarWorkflow } = useCompanyWorkspace();
   if (!open) return null;
 
   const actions = realEstate
@@ -244,17 +245,22 @@ export function SalesMobileQuickActionsSheet({
         { label: "Log call", icon: PhoneCall, run: onLogCall },
         { label: "Schedule follow-up", icon: CalendarClock, run: onSchedule },
       ]
-    : [
-        { label: "Add lead", icon: UserPlus, run: onAddLead },
-        { label: "Log call", icon: PhoneCall, run: onLogCall },
-        { label: "Create quote", icon: FilePlus2, run: onCreateQuote },
-        { label: "Schedule follow-up", icon: CalendarClock, run: onSchedule },
-      ];
+    : solarWorkflow
+      ? [
+          { label: "Add lead", icon: UserPlus, run: onAddLead },
+          { label: "Log call", icon: PhoneCall, run: onLogCall },
+        ]
+      : [
+          { label: "Add lead", icon: UserPlus, run: onAddLead },
+          { label: "Log call", icon: PhoneCall, run: onLogCall },
+          { label: "Create quote", icon: FilePlus2, run: onCreateQuote },
+          { label: "Schedule follow-up", icon: CalendarClock, run: onSchedule },
+        ];
 
   return (
     <PremiumSheet
       title="Quick actions"
-      description="Start the sales actions you use most."
+      description={solarWorkflow ? "Add a lead or log a call." : "Start the sales actions you use most."}
       onClose={onClose}
       size="sm"
     >

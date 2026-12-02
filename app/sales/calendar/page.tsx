@@ -55,7 +55,6 @@ export default async function SalesCalendarRoutePage({
 }) {
   const session = await getOperationalSession();
   if (!session?.userId || !canActAsSalesperson(session)) redirect("/login");
-
   if (session.demoGuest && session.clientId) {
     const { loadDemoDatasetForClient } = await import("@/lib/demo/provider");
     const demo = await loadDemoDatasetForClient(session.clientId);

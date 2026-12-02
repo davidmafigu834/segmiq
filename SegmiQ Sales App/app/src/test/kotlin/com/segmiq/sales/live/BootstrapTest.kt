@@ -58,7 +58,7 @@ class BootstrapTest {
         val nav = buildNavigation(b.withGrantedDestinations())
         assertEquals(listOf("Home", "Properties", "Buyers", "Inbox", "More"), nav.tabs.map { it.label })
         assertEquals(
-            listOf("Inquiries", "Viewings", "Introductions", "Offers", "Transactions", "Tasks", "Activities", "Sales Copilot", "Dialer", "Settings"),
+            listOf("Inquiries", "Viewings", "Introductions", "Offers", "Transactions", "Tasks", "Activities", "Dialer", "Settings"),
             nav.more.map { it.label },
         )
         assertFalse(nav.allows(LiveModule.SOLAR_PIPELINE))

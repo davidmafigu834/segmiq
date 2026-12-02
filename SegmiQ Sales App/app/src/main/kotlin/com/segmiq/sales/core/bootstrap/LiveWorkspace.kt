@@ -96,7 +96,6 @@ private fun tabsFor(experience: Experience): Pair<List<NavItem>, List<NavItem>> 
         NavItem(LiveModule.COMMISSIONS, "Commissions", NavIcon.TRANSACTION, "COMMISSIONS"),
         NavItem(LiveModule.TASKS, "Tasks", NavIcon.TASKS, "TASKS"),
         NavItem(LiveModule.ACTIVITIES, "Activities", NavIcon.VIEWING, destinationIds = listOf("TASKS", "CALENDAR")),
-        NavItem(LiveModule.COPILOT, "Sales Copilot", NavIcon.COPILOT, "TASKS"),
         NavItem(LiveModule.DIALER, "Dialer", NavIcon.DIALER),
         NavItem(LiveModule.SETTINGS, "Settings", NavIcon.MORE),
     )

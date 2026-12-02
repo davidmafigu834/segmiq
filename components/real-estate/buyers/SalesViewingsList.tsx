@@ -197,8 +197,8 @@ export function SalesViewingsList({ clientId, buyersPath = "/sales/buyers" }: { 
   return (
     <div className={shell}>
       <RePageHeader
-        title="Property viewings"
-        description="Manage appointments, property visits and customer feedback."
+        title="Viewings"
+        description="Appointments today, and outcomes still to record."
         actions={<Link href={buyersPath} className={cn(salesMenuTriggerClass({ variant: "secondary", size: "md" }), "min-h-11")}>Schedule from a search</Link>}
       />
       <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Viewing list">
@@ -253,9 +253,14 @@ export function SalesViewingsList({ clientId, buyersPath = "/sales/buyers" }: { 
             return (
               <li key={row.id} className="rounded-[12px] border border-sales-border-subtle bg-sales-surface px-3.5 py-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-display text-[22px] font-semibold leading-none tabular-nums">{time}</p>
-                    <p className="mt-1 text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]">{place}</p>
+                <div className="min-w-0">
+                    <p className="text-[15px] font-semibold leading-snug [overflow-wrap:anywhere]">{row.contact?.name || (row.access === "listing_only" ? "Customer hidden" : "Customer")}</p>
+                    <p className="mt-0.5 text-[13px] text-sales-text-secondary [overflow-wrap:anywhere]">{place}</p>
+                    <p className="mt-1 text-[13px] font-medium tabular-nums text-sales-text-primary">
+                      {whenDate ? whenDate.toLocaleDateString() : "Date open"}
+                      {" · "}
+                      {time}
+                    </p>
                   </div>
                   <ReActionMenu
                     label={`Actions for ${place}`}
@@ -273,11 +278,6 @@ export function SalesViewingsList({ clientId, buyersPath = "/sales/buyers" }: { 
                     ]}
                   />
                 </div>
-                <p className="mt-2 text-[13px] text-sales-text-secondary [overflow-wrap:anywhere]">
-                  {whenDate ? whenDate.toLocaleDateString() : ""}
-                  {" · "}
-                  {row.contact?.name || (row.access === "listing_only" ? "Customer hidden" : "Customer")}
-                </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <ReStatusBadge label={row.status.replaceAll("_", " ")} />
                   {row.confirmation_status ? <ReStatusBadge label={row.confirmation_status.replaceAll("_", " ")} tone="info" /> : null}

@@ -307,11 +307,14 @@ export const SALES_MOBILE_PRIMARY_IDS = ["dashboard", "pipeline", "whatsapp", "t
 
 export function salesMobilePrimaryItems(
   items: SalesNavItemConfig[],
-  businessType?: BusinessType | string | null
+  businessType?: BusinessType | string | null,
+  options?: { solarWorkflow?: boolean }
 ): SalesNavItemConfig[] {
   const order = isRealEstate(businessType)
     ? (["dashboard", "listings", "calendar", "transactions"] as const)
-    : SALES_MOBILE_PRIMARY_IDS;
+    : options?.solarWorkflow
+      ? (["dashboard", "whatsapp", "pipeline", "projects"] as const)
+      : SALES_MOBILE_PRIMARY_IDS;
   return order
     .map((id) => items.find((i) => i.id === id))
     .filter((i): i is SalesNavItemConfig => Boolean(i));
@@ -326,64 +329,52 @@ function withoutSolarDelivery(items: SalesNavItemConfig[], solarWorkflow?: boole
   return items.filter((item) => item.id !== "projects" && item.id !== "myWork");
 }
 
-/** Salesperson destinations that already exist. Not applied to Real Estate. */
-export const SOLAR_SALES_SECTION_ORDER: SalesNavSectionId[] = [
-  "overview",
-  "sales",
-  "field",
-  "intelligence",
-  "tools",
-];
+/** Salesperson menu in the same groups as the solar installation mock. */
+export const SOLAR_SALES_SECTION_ORDER: SalesNavSectionId[] = ["overview", "sales", "field"];
 
-const SOLAR_SALES_ITEM_ORDER = [
-  "dashboard",
-  "whatsapp",
-  "pipeline",
-  "socialInbox",
-  "leads",
-  "quotes",
-  "tasks",
-  "wonLost",
-  "myWork",
-  "projects",
-  "calendar",
-  "command",
-  "reports",
-  "goals",
-  "toolbox",
-] as const;
+const SOLAR_SALES_ITEM_ORDER = ["dashboard", "whatsapp", "pipeline", "leads", "contacts", "quotes", "myWork", "projects", "calendar"] as const;
 
-const SOLAR_SALES_PLACEMENT: Record<string, { section: SalesNavSectionId; label?: string }> = {
-  dashboard: { section: "overview" },
-  whatsapp: { section: "sales" },
-  pipeline: { section: "sales", label: "Solar Pipeline" },
-  socialInbox: { section: "sales" },
-  leads: { section: "sales" },
-  quotes: { section: "sales" },
-  tasks: { section: "sales" },
-  wonLost: { section: "sales" },
-  myWork: { section: "field" },
-  projects: { section: "field" },
-  calendar: { section: "field" },
-  command: { section: "intelligence" },
-  reports: { section: "intelligence" },
-  goals: { section: "tools" },
-  toolbox: { section: "tools" },
+const SOLAR_SALES_PLACEMENT: Record<
+  string,
+  { section: SalesNavSectionId; label: string; mobileLabel: string; mobileSlot: "primary" | "more" }
+> = {
+  dashboard: { section: "overview", label: "Dashboard", mobileLabel: "Dashboard", mobileSlot: "primary" },
+  whatsapp: { section: "sales", label: "WhatsApp Sales Hub", mobileLabel: "WhatsApp", mobileSlot: "primary" },
+  pipeline: { section: "sales", label: "Solar Pipeline", mobileLabel: "Pipeline", mobileSlot: "primary" },
+  leads: { section: "sales", label: "Leads", mobileLabel: "Leads", mobileSlot: "more" },
+  quotes: { section: "sales", label: "Quotations", mobileLabel: "Quotes", mobileSlot: "more" },
+  myWork: { section: "field", label: "My work", mobileLabel: "My work", mobileSlot: "more" },
+  projects: { section: "field", label: "Projects", mobileLabel: "Projects", mobileSlot: "primary" },
+  calendar: { section: "field", label: "Calendar", mobileLabel: "Calendar", mobileSlot: "more" },
 };
 
 function applySolarSalesNavigation(items: SalesNavItemConfig[]): SalesNavItemConfig[] {
   const byId = new Map(items.map((item) => [item.id, item]));
-  const ordered = SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
+  const placed = SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
+    if (id === "contacts") {
+      return [{
+        id: "contacts",
+        label: "Contacts",
+        href: "/sales/contacts",
+        icon: "leads" as const,
+        section: "sales" as const,
+        mobileSlot: "more" as const,
+        mobileLabel: "Contacts",
+        match: (pathname: string) => pathname === "/sales/contacts" || pathname.startsWith("/sales/contacts/"),
+      }];
+    }
     const item = byId.get(id);
     const place = SOLAR_SALES_PLACEMENT[id];
     if (!item || !place) return [];
-    return [{ ...item, section: place.section, label: place.label ?? item.label }];
+    return [{
+      ...item,
+      section: place.section,
+      label: place.label,
+      mobileLabel: place.mobileLabel,
+      mobileSlot: place.mobileSlot,
+    }];
   });
-  const seen = new Set(ordered.map((item) => item.id));
-  const extras = items
-    .filter((item) => !seen.has(item.id))
-    .map((item) => ({ ...item, section: "tools" as const, mobileSlot: item.mobileSlot ?? ("more" as const) }));
-  return [...ordered, ...extras];
+  return placed;
 }
 
 export function salesNavSectionOrder(

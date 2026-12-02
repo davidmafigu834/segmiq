@@ -1,8 +1,11 @@
 package com.segmiq.sales.features.realestate
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -12,132 +15,176 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.segmiq.sales.R
 import com.segmiq.sales.core.bootstrap.*
 import com.segmiq.sales.core.design.*
 import com.segmiq.sales.core.estate.EstateAccess
 import com.segmiq.sales.core.estate.EstateRepository
-import com.segmiq.sales.core.network.ApiResult
 import com.segmiq.sales.core.estate.EstateResource
+import com.segmiq.sales.core.estate.ViewingDto
+import com.segmiq.sales.core.estate.estateQuickActions
+import com.segmiq.sales.core.network.ApiResult
 import com.segmiq.sales.features.live.*
+import com.segmiq.sales.ui.theme.Ink
 import com.segmiq.sales.ui.theme.Lime
+import com.segmiq.sales.ui.theme.WarmWhite
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 val EstateIvory = Color(0xFFF7F4EF)
 private val EstateNight = Color(0xFF0C0C0C)
-private val EstateForest = Color(0xFF163C2C)
 
 @Composable
-fun RealEstateHome(vm: MyDayViewModel, workspace: LiveWorkspace, go: (String) -> Unit, access: EstateAccess? = null, repository: EstateRepository? = null) {
+fun RealEstateHome(vm: MyDayViewModel, workspace: LiveWorkspace, go: (String) -> Unit, access: EstateAccess? = null, repository: EstateRepository? = null, marketing: com.segmiq.sales.core.estate.MarketingRepository? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
-    RealEstateHomeContent(state, workspace, { vm.load() }, go, access, repository)
+    RealEstateHomeContent(state, workspace, { vm.load() }, go, access, repository, marketing)
 }
 
 /** Counts are shown only when that module's own response marks them complete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RealEstateHomeContent(state: MyDayState, workspace: LiveWorkspace, refresh: () -> Unit, go: (String) -> Unit, access: EstateAccess? = null, repository: EstateRepository? = null) {
-    var quickActions by remember { mutableStateOf(false) }
-    var viewingCount by remember { mutableStateOf<Int?>(null) }
-    var offerCount by remember { mutableStateOf<Int?>(null) }
-    var propertyCount by remember { mutableStateOf<Int?>(null) }
+fun RealEstateHomeContent(state: MyDayState, workspace: LiveWorkspace, refresh: () -> Unit, go: (String) -> Unit, access: EstateAccess? = null, repository: EstateRepository? = null, marketing: com.segmiq.sales.core.estate.MarketingRepository? = null) {
+    var todayViewings by remember { mutableStateOf<List<ViewingDto>>(emptyList()) }
+    var viewingsKnown by remember { mutableStateOf(false) }
+    var viewingsPartial by remember { mutableStateOf(false) }
     LaunchedEffect(repository, access) {
         val repo = repository ?: return@LaunchedEffect
-        if (access?.reason(EstateResource.VIEWINGS) == null && access != null) {
-            (repo.viewings() as? ApiResult.Success)?.let { if (!it.value.incomplete) viewingCount = it.value.total }
+        if (access?.reason(EstateResource.VIEWINGS) != null || access == null) return@LaunchedEffect
+        val zone = workspace.zone
+        val start = LocalDate.now(zone).atStartOfDay(zone).toInstant()
+        val end = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant()
+        (repo.viewings(from = start, to = end) as? ApiResult.Success)?.let { result ->
+            viewingsKnown = true
+            viewingsPartial = result.value.incomplete
+            todayViewings = result.value.viewings
         }
-        if (access?.reason(EstateResource.OFFERS) == null && access != null) {
-            (repo.offers() as? ApiResult.Success)?.let { if (it.value.listCompleteness.exhaustive) offerCount = it.value.offers.size }
-        }
-        if (access?.reason(EstateResource.PROPERTIES) == null && access != null) {
-            (repo.properties() as? ApiResult.Success)?.let { propertyCount = it.value.total }
-        }
+    }
+    var marketingSummary by remember { mutableStateOf<com.segmiq.sales.core.estate.MarketingSummaryDto?>(null) }
+    LaunchedEffect(marketing) {
+        val repo = marketing ?: return@LaunchedEffect
+        if (repo.access.readBlock() != null) return@LaunchedEffect
+        marketingSummary = (repo.summary(com.segmiq.sales.core.estate.MarketingRange()) as? ApiResult.Success)?.value
     }
     val allowed: (LiveModule) -> Boolean = workspace.navigation::allows
     val daily = state.workspace
     val metrics = state.dashboard
-    val tasks = state.tasks
     val part = daily.value?.greetingPart ?: when (LocalTime.now(workspace.zone).hour) {
         in 0..11 -> "morning"; in 12..16 -> "afternoon"; else -> "evening"
     }
+    val summary = if (daily.loading && daily.value == null) "Loading your daily priorities"
+        else daily.value?.let { "${it.openCount} open actions in your daily workspace" }
+            ?: "Your daily workspace is temporarily unavailable"
+    val page = MaterialTheme.colorScheme.background
+    val listState = rememberLazyListState()
+    val heroFade = if (listState.firstVisibleItemIndex > 0) 0.2f
+        else (1f - listState.firstVisibleItemScrollOffset / 720f).coerceIn(0.35f, 1f)
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
 
-    PullToRefreshBox(state.refreshing, refresh, Modifier.fillMaxSize()) {
+    PullToRefreshBox(state.refreshing, refresh, Modifier.fillMaxSize().background(page)) {
         LazyColumn(
-            Modifier.widthIn(max = 840.dp).fillMaxSize().align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            state = listState,
+            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().align(Alignment.TopCenter).testTag("home-feed"),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item("identity") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconButton({ go(LiveModule.SETTINGS.route) }, Modifier.size(48.dp)) {
-                        SegmiqAvatar(workspace.userName)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("Good $part, ${workspace.userName.substringBefore(' ')}",
-                            style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                        Text(workspace.organisationName, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    FilledTonalIconButton({ quickActions = true }) { Icon(Icons.Rounded.Add, "Quick actions") }
-                }
-            }
             item("hero") {
-                EstateHero(
-                    if (daily.loading && daily.value == null) "Loading your daily priorities"
-                    else daily.value?.let { "${it.openCount} open actions in your daily workspace" }
-                        ?: "Your daily workspace is temporarily unavailable",
-                    workspace.zone.id,
-                ) {
-                    if (allowed(LiveModule.LEADS)) {
-                        Button({ go(LiveModule.LEADS.route) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = EstateNight),
-                            shape = RoundedCornerShape(14.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Review inquiries")
-                            Spacer(Modifier.width(8.dp))
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
-                        }
-                    }
-                }
+                HomeHero(
+                    name = workspace.userName.substringBefore(' '),
+                    organisation = workspace.organisationName,
+                    part = part,
+                    zone = workspace.zone.id,
+                    summary = summary,
+                    demo = workspace.isDemoWorkspace,
+                    photoAlpha = heroFade,
+                    page = page,
+                    showInquiries = allowed(LiveModule.LEADS),
+                    onProfile = { go(LiveModule.SETTINGS.route) },
+                    onInquiries = { go(LiveModule.LEADS.route) },
+                )
+            }
+            item("quick") {
+                Box(Modifier.padding(horizontal = 20.dp)) { EstateQuickActionGrid(go) }
+            }
+            item("glance") {
+                Text("At a glance", Modifier.padding(horizontal = 20.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium)
             }
             item("metrics") {
-                when {
-                    metrics.value?.commercial != null -> {
-                        val c = metrics.value.commercial!!
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            EstateMetric("New inquiries", c.newEnquiriesToday.toString(), "Today", Icons.Rounded.Forum,
-                                Modifier.weight(1f), allowed(LiveModule.LEADS)) { go(LiveModule.LEADS.route) }
-                            EstateMetric("Follow-ups", c.followUpsDueToday.toString(),
-                                if (c.followUpsOverdue > 0) "${c.followUpsOverdue} overdue" else "Due today",
-                                Icons.Rounded.Schedule, Modifier.weight(1f), allowed(LiveModule.TASKS)) { go(LiveModule.TASKS.route) }
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when {
+                        metrics.value?.commercial != null -> {
+                            val c = metrics.value?.commercial ?: return@Column
+                            val ivory = dark
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                CompactStat("New inquiries", c.newEnquiriesToday.toString(), "Today", Icons.Rounded.Forum,
+                                    Modifier.weight(1f), ivory, allowed(LiveModule.LEADS)) { go(LiveModule.LEADS.route) }
+                                CompactStat("Follow-ups", c.followUpsDueToday.toString(),
+                                    if (c.followUpsOverdue > 0) "${c.followUpsOverdue} overdue" else "Due today",
+                                    Icons.Rounded.Schedule, Modifier.weight(1f), ivory, allowed(LiveModule.TASKS)) { go(LiveModule.TASKS.route) }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                CompactStat("Viewings", if (viewingsKnown && !viewingsPartial) todayViewings.size.toString() else "–",
+                                    if (!viewingsKnown) "Not loaded" else if (viewingsPartial) "Partial schedule" else "Today",
+                                    Icons.Rounded.Event, Modifier.weight(1f), ivory, allowed(LiveModule.VIEWINGS) && viewingsKnown && !viewingsPartial) {
+                                    go(LiveModule.VIEWINGS.route)
+                                }
+                                CompactStat("Open work", daily.value?.openCount?.toString() ?: "–", "In your workspace",
+                                    Icons.Rounded.AssignmentLate, Modifier.weight(1f), ivory, allowed(LiveModule.TASKS)) { go(LiveModule.TASKS.route) }
+                            }
+                        }
+                        metrics.loading -> SegmiqSkeleton(3)
+                        metrics.error != null -> SegmiqErrorCard(metrics.error.message, refresh)
+                        else -> EstateNotice("Metrics not available", "No daily sales metrics were returned for this workspace.", Icons.Rounded.Insights)
+                    }
+                    if (metrics.value != null && metrics.error != null) {
+                        SegmiqErrorCard("Showing previously loaded metrics. ${metrics.error.message}", refresh)
+                    }
+                }
+            }
+            marketingSummary?.let { summary ->
+                val show = summary.activeLinks > 0 || summary.totals.visits > 0 || summary.totals.enquiries > 0
+                if (show) item("marketing") {
+                    Surface(
+                        { go(ROUTE_MARKETING) },
+                        Modifier.padding(horizontal = 20.dp).fillMaxWidth().testTag("marketing-performance"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFF14271E),
+                        contentColor = WarmWhite,
+                    ) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                            Text("Marketing performance", style = MaterialTheme.typography.titleSmall)
+                            Text("${summary.totals.visits} human visits · ${summary.totals.enquiries} enquiries · ${summary.activeLinks} active links",
+                                style = MaterialTheme.typography.bodySmall, color = Lime, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("Past 30 days. Visits are human page views.", style = MaterialTheme.typography.labelSmall, color = WarmWhite.copy(alpha = 0.7f))
                         }
                     }
-                    metrics.loading -> SegmiqSkeleton(3)
-                    metrics.error != null -> SegmiqErrorCard(metrics.error.message, refresh)
-                    else -> EstateNotice("Metrics not available", "No daily sales metrics were returned for this workspace.", Icons.Rounded.Insights)
-                }
-                if (metrics.value != null && metrics.error != null) {
-                    Spacer(Modifier.height(12.dp))
-                    SegmiqErrorCard("Showing previously loaded metrics. ${metrics.error.message}", refresh)
                 }
             }
             item("today") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle("Today's priorities", if (allowed(LiveModule.TASKS)) "All tasks" else null) { go(LiveModule.TASKS.route) }
                     when {
                         daily.value != null -> {
                             val actions = daily.value.actions
                             if (actions.isEmpty()) EstateNotice("A little breathing room", "No open actions need your attention right now.", Icons.Rounded.CheckCircleOutline)
                             actions.take(4).forEach { task ->
-                                // A task may link to a lead only when the module is available in bootstrap.
                                 if (allowed(LiveModule.LEADS)) TaskSummaryRow(task, workspace) { go("live/lead/${task.leadId}") }
                                 else SegmiqCard { Text(task.title, style = MaterialTheme.typography.titleMedium) }
                             }
@@ -149,147 +196,191 @@ fun RealEstateHomeContent(state: MyDayState, workspace: LiveWorkspace, refresh: 
                 }
             }
             if (allowed(LiveModule.VIEWINGS)) item("viewings") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Your viewings")
-                    EstateModuleRow("Viewing schedule",
-                        if (access?.reason(EstateResource.VIEWINGS) == null && access != null)
-                            viewingCount?.let { "$it viewings in the completed feed" } ?: "Your authorised viewing schedule. New appointments stay off until write acceptance."
-                        else "Your live viewing schedule is not connected on Android yet.",
-                        Icons.Rounded.EventAvailable) { go(LiveModule.VIEWINGS.route) }
-                    offerCount?.let { EstateModuleRow("Offers", "$it in the completed offer feed", Icons.Rounded.RequestQuote) { go(LiveModule.OFFERS.route) } }
-                    propertyCount?.let { EstateModuleRow("Properties", "$it listings in the server count", Icons.Rounded.HomeWork) { go(LiveModule.PROPERTIES.route) } }
-                }
-            }
-            if (access != null && access.reason(EstateResource.CALENDAR) == null && allowed(LiveModule.ACTIVITIES)) item("calendar") {
-                EstateModuleRow("Calendar",
-                    "Partial day coverage: viewings, follow-ups and tasks. Standalone meetings are not in this feed.",
-                    Icons.Rounded.CalendarMonth) { go(LiveModule.ACTIVITIES.route) }
-            }
-            if (allowed(LiveModule.PROPERTIES)) item("properties") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Property workspace")
-                    EstateModuleRow("Properties & listings",
-                        if (access != null && access.reason(EstateResource.PROPERTIES) == null) "Your authorised listings. Photographs stay hidden until private storage is verified."
-                        else "Listing access is being verified. No sample listings are shown.",
-                        Icons.Rounded.HomeWork) { go(LiveModule.PROPERTIES.route) }
-                }
-            }
-            if (allowed(LiveModule.COPILOT)) item("copilot") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Sales Copilot")
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle("Today's viewings", "Schedule") { go(LiveModule.VIEWINGS.route) }
                     when {
-                        tasks.value?.meta?.copilotUnavailable == true ->
-                            EstateNotice("Copilot is unavailable", "Your tasks remain available. Try refreshing for recommendations.", Icons.Rounded.AutoAwesome)
-                        tasks.value != null -> {
-                            val pending = tasks.value.tasks.count { !it.completed && it.copilot?.queue == "needs_review" }
-                            EstateModuleRow("Your next best actions",
-                                if (pending == 0) "No recommendations need your review."
-                                else "$pending recommendations ready for your review.",
-                                Icons.Rounded.AutoAwesome) { go(LiveModule.COPILOT.route) }
+                        access?.reason(EstateResource.VIEWINGS) != null ->
+                            Text("Your viewing schedule is not connected on this phone yet.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        todayViewings.isEmpty() ->
+                            Text(if (viewingsPartial) "Today's schedule is still incomplete." else "No viewings are booked for today.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else -> todayViewings.take(3).forEach { viewing ->
+                            ViewingTimelineCard(viewing, workspace.zone) { go(estateServerRoute(EstateLink(EstateResource.VIEWINGS, viewing.id))) }
                         }
-                        tasks.loading -> SegmiqSkeleton(2)
-                        tasks.error != null -> SegmiqErrorCard(tasks.error.message, refresh)
                     }
                 }
             }
-            if (allowed(LiveModule.INTRODUCTIONS)) item("collaboration") {
-                EstateModuleRow("Agent collaboration",
-                    if (access != null && access.reason(EstateResource.INTRODUCTIONS) == null) "Received and sent introductions. Decisions stay off until write acceptance."
-                    else "Introduction requests are available on SegmiQ web.",
-                    Icons.Rounded.Handshake) { go(LiveModule.INTRODUCTIONS.route) }
-            }
             item("freshness") {
                 Text(
-                    listOfNotNull(updatedLabel(state.updatedAt, workspace.zone), workspace.zone.id).joinToString(" · "),
+                    listOfNotNull(updatedLabel(state.updatedAt, workspace.zone), zoneCaption(workspace.zone)).joinToString(" · "),
+                    Modifier.padding(horizontal = 20.dp),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
-    if (quickActions) ModalBottomSheet(onDismissRequest = { quickActions = false }) {
-        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Make your next move", style = MaterialTheme.typography.headlineSmall)
-            if (allowed(LiveModule.LEADS) && workspace.canModifyLeads) {
-                EstateModuleRow("Add inquiry", "Capture a new customer enquiry", Icons.Rounded.PersonAddAlt) {
-                    quickActions = false; go(ROUTE_ADD_LEAD)
-                }
-            }
-            EstateModuleRow("Make a call", "Open the supported phone dialer", Icons.Rounded.Call) {
-                quickActions = false; go(LiveModule.DIALER.route)
-            }
-            if (allowed(LiveModule.TASKS)) {
-                EstateModuleRow("Review follow-ups", "Prioritise your customer conversations", Icons.Rounded.TaskAlt) {
-                    quickActions = false; go(LiveModule.TASKS.route)
-                }
-            }
-        }
-    }
 }
 
 @Composable
-fun EstateHero(context: String, zone: String, actions: @Composable ColumnScope.() -> Unit = {}) {
-    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
-    Surface(shape = RoundedCornerShape(24.dp), contentColor = Color.White) {
-        Box {
-        SegmiqArtwork(com.segmiq.sales.R.drawable.estate_home_feature, Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(SegmiqGradients.PhotoScrim))
+private fun HomeHero(
+    name: String,
+    organisation: String,
+    part: String,
+    zone: String,
+    summary: String,
+    demo: Boolean,
+    photoAlpha: Float,
+    page: Color,
+    showInquiries: Boolean,
+    onProfile: () -> Unit,
+    onInquiries: () -> Unit,
+) {
+    val short = LocalConfiguration.current.screenHeightDp < 700
+    val date = java.time.LocalDate.now(java.time.ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("EEEE, d MMM"))
+    Box(Modifier.fillMaxWidth().height(if (short) 360.dp else 430.dp).testTag("home-hero")) {
+        SegmiqArtwork(R.drawable.estate_home_feature, Modifier.matchParentSize().graphicsLayer { alpha = photoAlpha }, "Decorative architecture")
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.18f),
+            0.42f to Color(0xCC07140E),
+            0.78f to Color(0xF207140E),
+            0.94f to page,
+            1f to page,
+        )))
         Column(
-            Modifier.fillMaxWidth().padding(if (short) 12.dp else 18.dp),
-            verticalArrangement = Arrangement.spacedBy(if (short) 6.dp else 10.dp),
+            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Key, null, Modifier.size(18.dp), tint = Lime)
-                Text(java.time.LocalDate.now(java.time.ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("EEEE, d MMM")).uppercase(), style = MaterialTheme.typography.labelSmall,
-                    color = Lime, letterSpacing = 1.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SegmiqBrandLogo(Modifier.width(108.dp).height(32.dp), description = "SegmiQ Sales")
+                Spacer(Modifier.weight(1f))
+                if (demo) SegmiqLabel("DEMO", lime = true)
+                IconButton(onProfile, Modifier.size(48.dp)) { SegmiqAvatar(name) }
             }
-            Text("Your property day",
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (short) 20.sp else 24.sp, lineHeight = if (short) 24.sp else 30.sp),
-                modifier = Modifier.semantics { heading() })
-            if (!short) Text(context, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD2DDD5))
-            actions()
-            if (!short) Text("Decorative architecture", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBDCCBF))
-        }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(date.uppercase(), style = MaterialTheme.typography.labelSmall, color = Lime, letterSpacing = 1.sp)
+                Text("Good $part, $name", style = MaterialTheme.typography.headlineSmall, color = Color.White,
+                    modifier = Modifier.semantics { heading() })
+                Text(organisation, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f))
+                Text("Your property day", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (showInquiries) {
+                    Button(onInquiries,
+                        colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = EstateNight),
+                        shape = RoundedCornerShape(14.dp), modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Review inquiries", fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun EstateMetric(title: String, value: String, caption: String, icon: ImageVector,
-                         modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    Surface(onClick, modifier, enabled = enabled, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Text(value, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp))
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun EstateQuickActionGrid(go: (String) -> Unit) {
+    val view = LocalView.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Quick actions", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        estateQuickActions().chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { action ->
+                    val interaction = remember(action.title) { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, androidx.compose.animation.core.tween(SegmiqMotion.Press), label = "Quick action")
+                    Surface(
+                        onClick = {
+                            view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                            go(action.route)
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 72.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        interactionSource = interaction,
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(quickActionIcon(action.title), null, tint = Lime, modifier = Modifier.size(22.dp))
+                            Text(action.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+private fun quickActionIcon(title: String): ImageVector = when (title) {
+    "Add Buyer" -> Icons.Rounded.PersonAddAlt
+    "Add Property" -> Icons.Rounded.AddHome
+    "Schedule Viewing" -> Icons.Rounded.EventAvailable
+    "Add Inquiry" -> Icons.Rounded.EditNote
+    "Record Meeting" -> Icons.Rounded.Mic
+    "Call Customer" -> Icons.Rounded.Call
+    else -> Icons.Rounded.ChevronRight
+}
+
+@Composable
+private fun CompactStat(title: String, value: String, caption: String, icon: ImageVector,
+                        modifier: Modifier, ivory: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val container = if (ivory) WarmWhite else MaterialTheme.colorScheme.surface
+    val content = if (ivory) Ink else MaterialTheme.colorScheme.onSurface
+    val muted = if (ivory) Color(0xFF5C675F) else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(onClick, modifier, enabled = enabled, shape = RoundedCornerShape(16.dp), color = container, contentColor = content) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(icon, null, tint = if (ivory) Color(0xFF3D5C2E) else Lime, modifier = Modifier.size(18.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(caption, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun ViewingTimelineCard(viewing: ViewingDto, zone: java.time.ZoneId, onClick: () -> Unit) {
+    val whenText = runCatching {
+        Instant.parse(viewing.scheduled_at).atZone(zone).format(DateTimeFormatter.ofPattern("HH:mm"))
+    }.getOrDefault("Time unavailable")
+    Surface(onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(whenText, style = MaterialTheme.typography.titleMedium, color = Lime)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(viewing.listing?.address ?: "Property viewing", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val buyer = if (viewing.access == "full") viewing.contact?.name else null
+                Text(listOfNotNull(buyer, viewing.status.replace('_', ' ')).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick) { Text("Details") }
         }
     }
 }
 
 @Composable
 fun EstateModuleRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
-    Surface(onClick, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                if (icon == Icons.Rounded.AutoAwesome) SegmiqBrandLogo(Modifier.padding(8.dp).size(32.dp), qOnly = true)
-                else Icon(icon, null, Modifier.padding(12.dp).size(24.dp), tint = MaterialTheme.colorScheme.primary)
+    Surface(onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null, Modifier.size(22.dp), tint = Lime)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 fun EstateNotice(title: String, message: String, icon: ImageVector) {
-    SegmiqCard {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null, tint = Lime, modifier = Modifier.size(22.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

@@ -2,19 +2,15 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, CircleHelp, Home, Lightbulb, LogOut, Moon, MoreHorizontal, Plus, Search, Sun, TriangleAlert, Users, X } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, Home, Lightbulb, LogOut, Moon, MoreHorizontal, Plus, Search, Settings, Sun, TriangleAlert, UserRound, Users, X } from "lucide-react";
+import type { WorkspacePlanBadge } from "@/lib/billing/workspace-plan-badge";
+import { sidebarDangerNote } from "@/lib/real-estate/sidebar-note";
+import { AbstractMark, PixelPortrait } from "@/components/real-estate/navigation/workspace-marks";
 import { NotificationBell } from "@/components/NotificationBell";
 import { secureSignOut } from "@/components/auth/SessionLifecycle";
 import { useCrmThemeOptional } from "@/components/CrmThemeProvider";
 import type { UserRole } from "@/types";
 import "./real-estate-sidebar.css";
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "·";
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
-}
 
 function handleFrom(name: string) {
   return (name.trim().split(/\s+/)[0] ?? "account").toLowerCase();
@@ -74,6 +70,9 @@ function workspaceTips(homeHref: string): SidebarTip[] {
 
 export function RealEstateSidebarChrome({
   name,
+  personName,
+  userId,
+  planBadge = null,
   role,
   homeHref,
   helpHref,
@@ -84,9 +83,15 @@ export function RealEstateSidebarChrome({
   onClose,
   query,
   onQuery,
+  guide,
+  attentionBody,
+  status = "All systems normal",
   children,
 }: {
   name: string;
+  personName?: string;
+  userId?: string | null;
+  planBadge?: WorkspacePlanBadge | null;
   role: string;
   homeHref: string;
   helpHref: string;
@@ -97,11 +102,14 @@ export function RealEstateSidebarChrome({
   onClose?: () => void;
   query: string;
   onQuery: (value: string) => void;
+  guide?: SidebarTip[];
+  attentionBody?: string;
+  status?: string;
   children: ReactNode;
 }) {
   const theme = useCrmThemeOptional();
   const dark = theme?.theme === "dark";
-  const [panel, setPanel] = useState<"teams" | "account" | null>(null);
+  const [panel, setPanel] = useState<"teams" | "account" | "notices" | null>(null);
   const [teamQuery, setTeamQuery] = useState("");
   const [covered, setCovered] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -109,9 +117,25 @@ export function RealEstateSidebarChrome({
   const teamsId = useId();
   const accountId = useId();
   const teamVisible = name.toLowerCase().includes(teamQuery.trim().toLowerCase());
-  const tips = workspaceTips(homeHref);
+  const person = personName?.trim() || name;
+  const portraitSeed = userId?.trim() || person;
+  const tips = guide ?? workspaceTips(homeHref);
   const [tipIndex, setTipIndex] = useState(() => Math.floor(Date.now() / (3 * 60 * 60 * 1000)) % tips.length);
   const tip = tips[tipIndex % tips.length] ?? tips[0]!;
+  const baseDanger = sidebarDangerNote({ overdue: planBadge?.overdue === true, attention, homeHref });
+  const danger = baseDanger && attentionBody && !planBadge?.overdue
+    ? { ...baseDanger, body: attentionBody, action: "Open Today", href: homeHref }
+    : baseDanger;
+  const manager = homeHref.startsWith("/client");
+  const accountLinks = manager
+    ? [
+        { href: "/client/settings", label: "Settings", icon: Settings },
+        { href: "/client/settings/profile", label: "Profile", icon: UserRound },
+      ]
+    : [
+        { href: "/sales/profile", label: "My profile", icon: UserRound },
+        { href: helpHref, label: "Help & Support", icon: CircleHelp },
+      ];
 
   useEffect(() => {
     const windowMs = 3 * 60 * 60 * 1000;
@@ -188,11 +212,9 @@ export function RealEstateSidebarChrome({
           aria-controls={teamsId}
           onClick={() => setPanel((current) => (current === "teams" ? null : "teams"))}
         >
-          <span className="re-sb-mark" aria-hidden>
-            <Home size={14} strokeWidth={2} />
-          </span>
+          <AbstractMark seed={name} />
           <span className="re-sb-switch-name">{name}</span>
-          {attention > 0 ? <span className="re-sb-pill">Overdue</span> : null}
+          {planBadge ? <span className={planBadge.overdue ? "re-sb-pill" : "re-sb-pill is-plan"}>{planBadge.label}</span> : null}
           <ChevronDown size={16} strokeWidth={2} aria-hidden className={panel === "teams" ? "re-sb-chev is-open" : "re-sb-chev"} />
         </button>
         <button type="button" className="re-sb-close" aria-label="Close menu" onClick={onClose}>
@@ -207,13 +229,11 @@ export function RealEstateSidebarChrome({
             </label>
             {teamVisible ? (
               <button type="button" className="re-sb-team" aria-current="page">
-                <span className="re-sb-mark" aria-hidden>
-                  <Home size={14} strokeWidth={2} />
-                </span>
+                <AbstractMark seed={name} />
                 <span className="re-sb-team-copy">
                   <span className="re-sb-team-name">{name}</span>
                 </span>
-                {attention > 0 ? <span className="re-sb-pill">Overdue</span> : null}
+                {planBadge ? <span className={planBadge.overdue ? "re-sb-pill" : "re-sb-pill is-plan"}>{planBadge.label}</span> : null}
                 <Check size={14} strokeWidth={2} aria-hidden />
               </button>
             ) : (
@@ -263,18 +283,20 @@ export function RealEstateSidebarChrome({
       </nav>
 
       <div className={covered ? "re-sb-foot is-covered" : "re-sb-foot"}>
-        {attention > 0 ? (
-          <section className="re-sb-note" data-tone="danger" aria-label="Action required">
+        {danger ? (
+          <section className="re-sb-note" data-tone="danger" aria-label={danger.title}>
             <div className="re-sb-note-head">
               <span className="re-sb-note-icon" aria-hidden>
                 <TriangleAlert size={13} strokeWidth={1.8} />
               </span>
-              <p className="re-sb-note-title">Action required</p>
+              <p className="re-sb-note-title">{danger.title}</p>
             </div>
-            <p className="re-sb-note-body">{homeHref.startsWith("/client") ? "A message is waiting for a reply." : "A viewing follow-up was due yesterday."}</p>
-            <Link href={homeHref} className="re-sb-note-action" onClick={onClose}>
-              Review today
-            </Link>
+            <p className="re-sb-note-body">{danger.body}</p>
+            {danger.href && danger.action ? (
+              <Link href={danger.href} className="re-sb-note-action" onClick={onClose}>
+                {danger.action}
+              </Link>
+            ) : null}
           </section>
         ) : (
           <section className="re-sb-note" data-tone="tip" aria-label={tip.title}>
@@ -304,11 +326,9 @@ export function RealEstateSidebarChrome({
           </section>
         )}
         <div className="re-sb-user">
-          <span className="re-sb-avatar" aria-hidden>
-            {initials(name)}
-          </span>
-          <span className="re-sb-handle" title={handleFrom(name)}>
-            {handleFrom(name)}
+          <PixelPortrait seed={portraitSeed} />
+          <span className="re-sb-handle" title={handleFrom(person)}>
+            {handleFrom(person)}
           </span>
           <button
             type="button"
@@ -321,7 +341,13 @@ export function RealEstateSidebarChrome({
           >
             <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden />
           </button>
-          <NotificationBell initialUnread={unread} role={notificationRole} variant="sidebar" />
+          <NotificationBell
+            initialUnread={unread}
+            role={notificationRole}
+            variant="sidebar"
+            open={panel === "notices"}
+            onOpenChange={(next) => setPanel(next ? "notices" : null)}
+          />
           {panel === "account" ? (
             <div id={accountId} role="dialog" aria-label="Account" data-panel="account" className="re-sb-pop re-sb-account">
               <div className="re-sb-menu-id">
@@ -343,10 +369,15 @@ export function RealEstateSidebarChrome({
                 <Home size={15} strokeWidth={1.7} aria-hidden />
                 <span className="re-sb-label">Home</span>
               </Link>
-              <Link href={helpHref} className="re-sb-menu-row" onClick={() => { setPanel(null); onClose?.(); }}>
-                <CircleHelp size={15} strokeWidth={1.7} aria-hidden />
-                <span className="re-sb-label">Help</span>
-              </Link>
+              {accountLinks.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link key={item.href} href={item.href} className="re-sb-menu-row" onClick={() => { setPanel(null); onClose?.(); }}>
+                    <Icon size={15} strokeWidth={1.7} aria-hidden />
+                    <span className="re-sb-label">{item.label}</span>
+                  </Link>
+                );
+              })}
               <button
                 type="button"
                 className="re-sb-menu-row"
@@ -360,7 +391,7 @@ export function RealEstateSidebarChrome({
               </button>
               <div className="re-sb-status">
                 <span className="re-sb-status-dot" aria-hidden />
-                All systems normal
+                {status}
               </div>
             </div>
           ) : null}

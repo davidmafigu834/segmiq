@@ -33,6 +33,7 @@ import {
   ReSkeletonRows,
   ReStatusBadge,
 } from "@/components/real-estate/ui";
+import { CreateOfferSheet, type CreateOfferPrefill } from "@/components/real-estate/offers/CreateOfferSheet";
 import { acqFieldClass, acqLabelClass, asIsoTimestamp, formatWhen } from "@/components/real-estate/acquisition/acquisition-ui";
 
 type Bundle = {
@@ -211,6 +212,7 @@ export function BuyerSearchDetail({
   const [outcome, setOutcome] = useState("");
   const [outcomeNote, setOutcomeNote] = useState("");
   const [savedOutcome, setSavedOutcome] = useState<string | null>(null);
+  const [offerPrefill, setOfferPrefill] = useState<CreateOfferPrefill | null>(null);
   const [overlap, setOverlap] = useState<{ body: Record<string, unknown>; warning: string } | null>(null);
   const [requirements, setRequirements] = useState({
     budgetMax: "",
@@ -303,7 +305,18 @@ export function BuyerSearchDetail({
     }
     setOverlap(null);
     setPanel(null);
-    if (body.action === "viewing_outcome") setSavedOutcome(String(body.outcome));
+    if (body.action === "viewing_outcome") {
+      setSavedOutcome(String(body.outcome));
+      if (body.outcome === "wants_offer") {
+        const viewing = bundle?.viewings.find((row) => String(row.id) === String(body.viewingId));
+        const listingId = viewing ? String(viewing.listing_id ?? "") : "";
+        setOfferPrefill({
+          ...(listingId ? { listingId } : {}),
+          contactId: bundle?.contact?.id ?? null,
+          contactName: bundle?.contact?.name ?? null,
+        });
+      }
+    }
     await load();
     return true;
   }
@@ -423,7 +436,7 @@ export function BuyerSearchDetail({
             </ReSection>
           ) : null}
 
-          <ReSection id="matches" title="Matching properties" count={matches.length} description="Explanations come from the matcher. A match score is not a chance of closing.">
+          <ReSection id="matches" title="Matching properties" count={matches.length} description="Properties that fit the requirements on this search.">
             {matchNotice ? <p className="mb-3 rounded-[8px] border border-sales-warning/30 bg-sales-warning-soft px-3 py-2 text-[12px] text-sales-warning-fg">{matchNotice}</p> : null}
             {matches.length === 0 ? (
               <ReEmptyState
@@ -471,7 +484,7 @@ export function BuyerSearchDetail({
                             sheetTitle={place(match.listing)}
                             actions={[
                               { id: "details", label: "View match explanation", onSelect: () => setPanel({ kind: "match", listingId: match.listingId }) },
-                              { id: "property", label: "View property", onSelect: () => { window.location.href = listingsPath; } },
+                              { id: "property", label: "View property", onSelect: () => { window.location.href = `${listingsPath}/${match.listingId}`; } },
                               { id: "yes", label: "Mark interested", onSelect: () => void act({ action: "interest", searchId, listingId: match.listingId, state: "interested" }) },
                               { id: "no", label: "Mark not interested", onSelect: () => { setRejectReason(""); setPanel({ kind: "reject", listingId: match.listingId }); } },
                               { id: "view", label: "Schedule viewing", onSelect: () => setPanel({ kind: "viewing" }) },
@@ -497,7 +510,7 @@ export function BuyerSearchDetail({
                         {interest.interest_state === "not_interested"
                           ? REJECTION_LABEL[(interest.rejection_reason as RejectionReason) || "other"]
                           : "Still in play on this search"}
-                        {interest.interest_state === "sent" ? "" : interest.interest_state === "recommended" ? " · Recorded here. This is not a sent message." : ""}
+                        {interest.interest_state === "sent" ? "" : interest.interest_state === "recommended" ? " · Saved on this search" : ""}
                       </p>
                     </div>
                     {interest.interest_state !== "not_interested" ? (
@@ -523,8 +536,8 @@ export function BuyerSearchDetail({
                   <li key={String(viewing.id)} className="rounded-[10px] border border-sales-border-subtle px-3 py-2.5">
                     <p className="text-[14px] font-semibold">{viewing.scheduled_at ? new Date(String(viewing.scheduled_at)).toLocaleString() : "Time not recorded"}</p>
                     <p className="mt-0.5 text-[12px] text-sales-text-secondary">
-                      Status {String(viewing.status || "scheduled")}
-                      {viewing.confirmation_status ? ` · Confirmation ${String(viewing.confirmation_status).replaceAll("_", " ")}` : ""}
+                      {String(viewing.status || "scheduled").replaceAll("_", " ")}
+                      {viewing.confirmation_status ? ` · ${String(viewing.confirmation_status).replaceAll("_", " ")}` : ""}
                     </p>
                     {viewing.outcome ? <p className="mt-1 text-[13px]">{OUTCOME_LABEL[String(viewing.outcome)] ?? String(viewing.outcome)}</p> : null}
                     {viewing.status === "scheduled" ? (
@@ -538,15 +551,21 @@ export function BuyerSearchDetail({
               </ul>
             )}
             {savedOutcome ? (
-              <p className="mt-3 text-[13px] text-sales-text-secondary">
-                Outcome saved as {OUTCOME_LABEL[savedOutcome] ?? savedOutcome}.
-                {savedOutcome === "wants_offer" ? " Create the offer from Offers when you are ready. Nothing was created automatically." : ""}
-                {savedOutcome === "second_viewing" ? " Book the next visit when you have a time." : ""}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="text-[13px] text-sales-text-secondary">
+                  Outcome saved as {OUTCOME_LABEL[savedOutcome] ?? savedOutcome}.
+                  {savedOutcome === "second_viewing" ? " Book the next visit when you have a time." : ""}
+                </p>
+                {savedOutcome === "wants_offer" ? (
+                  <button type="button" className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "min-h-11")} onClick={() => setOfferPrefill((current) => current ?? { contactId: bundle.contact?.id ?? null, contactName: bundle.contact?.name ?? null })}>
+                    Create offer
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </ReSection>
 
-          <ReSection id="offers" title={rental ? "Applications" : "Offers"} description={rental ? "An accepted application is not a completed tenancy." : "An accepted offer is not a completed sale."}>
+          <ReSection id="offers" title={rental ? "Applications" : "Offers"} description={rental ? "An accepted application continues into the tenancy file." : "An accepted offer continues in Sales."}>
             {bundle.offers.length === 0 && !rental ? <ReEmptyState compact title="No offers yet" description="Offers are prepared from the offers workspace." /> : null}
             <ul className="space-y-2 text-[14px]">
               {bundle.offers.map((offer) => (
@@ -569,7 +588,7 @@ export function BuyerSearchDetail({
                           <ReStatusBadge label={APPLICATION_LABEL[String(row.status)] ?? String(row.status)} tone={row.status === "declined" ? "danger" : row.status === "accepted" ? "success" : "neutral"} />
                           <ReStatusBadge label={DEPOSIT_LABEL[deposit] ?? deposit} tone={deposit === "verified" ? "success" : deposit === "reported" ? "warning" : "neutral"} />
                         </div>
-                        <p className="mt-1 text-[12px] text-sales-text-secondary">A reported deposit is not verified cash. Accepting an application does not mark the property let.</p>
+                        <p className="mt-1 text-[12px] text-sales-text-secondary">A reported deposit still needs confirmation. Accepting an application does not mark the property let.</p>
                         <div className="mt-2 flex flex-wrap gap-3">
                           {deposit === "expected" ? (
                             <button type="button" className="re-focus min-h-11 text-[13px] font-semibold" disabled={busy} onClick={() => void act({ action: "deposit", applicationId: row.id, depositAction: "report" })}>Report deposit</button>
@@ -587,7 +606,7 @@ export function BuyerSearchDetail({
           </ReSection>
 
           {bundle.contact?.id ? (
-            <ContextCompliancePanel clientId={clientId} context="buyer" title="Buyer verification" contactId={bundle.contact.id} />
+            <ContextCompliancePanel clientId={clientId} context="buyer" title="Documents" contactId={bundle.contact.id} />
           ) : null}
 
           <ReSection id="activity" title="Activity" count={bundle.events.length}>
@@ -639,7 +658,7 @@ export function BuyerSearchDetail({
           <ReSection id="stage" title="Search progress" action={<button type="button" className="re-focus min-h-11 text-[13px] font-semibold" onClick={() => setPanel({ kind: "stage" })}>Change stage</button>}>
             <p className="text-[12px] text-sales-text-muted">Current stage</p>
             <p className="mt-1 text-[16px] font-semibold">{STAGE_LABEL[stage] ?? stage}</p>
-            <p className="mt-2 text-[12px] text-sales-text-secondary">Changing stage does not book a viewing, create an offer, or close another search.</p>
+            <p className="mt-2 text-[12px] text-sales-text-secondary">Changing the stage records where this search stands.</p>
           </ReSection>
 
           <ReSection id="summary" title="Activity summary">
@@ -734,8 +753,8 @@ export function BuyerSearchDetail({
             </fieldset>
             <label className={acqLabelClass} htmlFor="req-budget">{rental ? "Monthly budget" : "Maximum budget"}</label>
             <input id="req-budget" className={acqFieldClass} inputMode="decimal" value={requirements.budgetMax} onChange={(event) => setRequirements({ ...requirements, budgetMax: event.target.value })} />
-            <label className={acqLabelClass} htmlFor="req-places">Locations, separated by commas</label>
-            <input id="req-places" className={acqFieldClass} value={requirements.locations} onChange={(event) => setRequirements({ ...requirements, locations: event.target.value })} />
+            <label className={acqLabelClass} htmlFor="req-places">Suburbs</label>
+            <input id="req-places" className={acqFieldClass} placeholder="Borrowdale, Mount Pleasant" value={requirements.locations} onChange={(event) => setRequirements({ ...requirements, locations: event.target.value })} />
             <label className={acqLabelClass} htmlFor="req-beds">Bedrooms</label>
             <input id="req-beds" className={acqFieldClass} inputMode="numeric" value={requirements.bedrooms} onChange={(event) => setRequirements({ ...requirements, bedrooms: event.target.value })} />
             <label className={acqLabelClass} htmlFor="req-baths">Bathrooms</label>
@@ -758,12 +777,12 @@ export function BuyerSearchDetail({
       ) : null}
 
       {panel?.kind === "recommend" && activeMatch ? (
-        <ReSheet title="Recommend this property" description="This records a recommendation on the search. It does not send a WhatsApp message." onClose={() => setPanel(null)} footer={
+        <ReSheet title="Recommend this property" description="Save this property on the buyer's search." onClose={() => setPanel(null)} footer={
           <div className="flex flex-col items-end gap-2">
             {error ? <p className="text-[13px] text-sales-danger-fg" role="alert">{error}</p> : null}
             <div className="flex justify-end gap-2">
             <button type="button" className="re-focus min-h-11 px-3 text-[14px] font-semibold" onClick={() => setPanel(null)}>Cancel</button>
-            <Button type="button" variant="primary" size="md" loading={busy} onClick={() => void act({ action: "interest", searchId, listingId: activeMatch.listingId, state: "recommended" })}>{busy ? "Saving…" : "Record recommendation"}</Button>
+            <Button type="button" variant="primary" size="md" loading={busy} onClick={() => void act({ action: "interest", searchId, listingId: activeMatch.listingId, state: "recommended" })}>{busy ? "Saving…" : "Save to this buyer"}</Button>
             </div>
           </div>
         }>
@@ -781,15 +800,15 @@ export function BuyerSearchDetail({
           ) : <div className="mb-3 flex aspect-[4/3] items-center justify-center rounded-[10px] bg-sales-surface-subtle text-[13px] text-sales-text-muted">No photograph</div>}
           <h3 className="text-[13px] font-semibold">Why it matches</h3>
           <ul className="mt-1 space-y-1 text-[13px] text-sales-text-secondary">
-            {activeMatch.reasons.length ? activeMatch.reasons.map((reason) => <li key={reason}>{reason}</li>) : <li>The matcher did not return an explanation.</li>}
+            {activeMatch.reasons.length ? activeMatch.reasons.map((reason) => <li key={reason}>{reason}</li>) : <li>No explanation was returned for this property.</li>}
           </ul>
-          {typeof activeMatch.score === "number" ? <p className="mt-2 text-[12px] text-sales-text-muted">Match score {activeMatch.score}. This is not a chance of closing.</p> : null}
+          {typeof activeMatch.score === "number" ? <p className="mt-2 text-[12px] text-sales-text-muted">Match score {activeMatch.score}</p> : null}
           <p className="mt-3 text-[13px]">Interest: {INTEREST_LABEL[String(interestByListing.get(activeMatch.listingId)?.interest_state ?? "")] || "Not recorded"}</p>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "min-h-11")} onClick={() => setPanel({ kind: "recommend", listingId: activeMatch.listingId })}>Recommend property</button>
             <button type="button" className={cn(salesMenuTriggerClass({ variant: "secondary", size: "md" }), "min-h-11")} disabled={busy} onClick={() => void act({ action: "interest", searchId, listingId: activeMatch.listingId, state: "interested" })}>Mark interested</button>
             <button type="button" className="re-focus min-h-11 text-[13px] font-semibold" onClick={() => { setRejectReason(""); setPanel({ kind: "reject", listingId: activeMatch.listingId }); }}>Not interested</button>
-            <Link href={listingsPath} className="re-focus inline-flex min-h-11 items-center text-[13px] font-semibold">Open property</Link>
+            <Link href={`${listingsPath}/${activeMatch.listingId}`} className="re-focus inline-flex min-h-11 items-center text-[13px] font-semibold">Open property</Link>
           </div>
         </ReSheet>
       ) : null}
@@ -816,7 +835,7 @@ export function BuyerSearchDetail({
       ) : null}
 
       {panel?.kind === "viewing" || panel?.kind === "reschedule" ? (
-        <ReSheet title={panel.kind === "reschedule" ? "Reschedule viewing" : "Schedule viewing"} description="This updates the appointment. It does not message the customer." onClose={() => { setPanel(null); setOverlap(null); }}>
+        <ReSheet title={panel.kind === "reschedule" ? "Reschedule viewing" : "Schedule viewing"} description="Book the visit. Share the time with the customer when it is confirmed." onClose={() => { setPanel(null); setOverlap(null); }}>
           <form
             className="grid gap-3"
             onSubmit={(event) => {
@@ -902,7 +921,7 @@ export function BuyerSearchDetail({
       ) : null}
 
       {panel?.kind === "application" ? (
-        <ReSheet title="Submit rental application" description="Submitting an application does not mark the property let." onClose={() => setPanel(null)}>
+        <ReSheet title="Submit rental application" description="Record the application for this tenant." onClose={() => setPanel(null)}>
           <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void act({ action: "rental_application", searchId, listingId: String(data.get("listingId") || ""), notes: String(data.get("notes") || "") }); }}>
             <label className={acqLabelClass} htmlFor="app-listing">Property</label>
             <select id="app-listing" required name="listingId" className={acqFieldClass} defaultValue="">
@@ -915,6 +934,15 @@ export function BuyerSearchDetail({
             <Button variant="primary" size="md" type="submit" loading={busy}>{busy ? "Saving…" : "Submit application"}</Button>
           </form>
         </ReSheet>
+      ) : null}
+
+      {offerPrefill ? (
+        <CreateOfferSheet
+          clientId={clientId}
+          prefill={offerPrefill}
+          onClose={() => setOfferPrefill(null)}
+          onCreated={() => setOfferPrefill(null)}
+        />
       ) : null}
     </div>
   );

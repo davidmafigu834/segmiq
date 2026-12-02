@@ -6,6 +6,14 @@ import {
   getQuoteStatusTone,
 } from "@/lib/sales/quotes/format";
 import type { QuotationStatus } from "@/types";
+import { SOLAR_SALES_STAGE_LABEL, type SolarSalesStage } from "@/lib/sales/solar-workflow";
+import {
+  WORK_PROJECT_STATUS_LABEL,
+  WORK_PROJECT_VISIT_STATUS_LABEL,
+  type WorkProjectStatus,
+  type WorkProjectVisitStatus,
+} from "@/lib/work-projects/constants";
+import { SALES_SITE_VISIT_STATUSES } from "@/lib/sales/solar-workflow/types";
 
 export type BadgeTone =
   | "neutral"
@@ -283,5 +291,224 @@ export function MetaPill({
       ) : null}
       {children}
     </span>
+  );
+}
+
+/* ─── Operational status badges ──────────────────────────────────────────── */
+/* The label is the meaning. Tone is a second cue from existing semantic colours. */
+
+const SOLAR_STAGE_TONE: Record<SolarSalesStage, BadgeTone> = {
+  NEW_LEAD: "info",
+  CONTACTED: "info",
+  QUALIFIED: "brand",
+  SITE_VISIT_REQUIRED: "warning",
+  SITE_VISIT_COMPLETED: "brand",
+  PROPOSAL_PREPARED: "purple",
+  QUOTE_SENT: "purple",
+  NEGOTIATION: "warning",
+  WON: "success",
+  LOST: "danger",
+};
+
+const PROJECT_STATUS_TONE: Record<WorkProjectStatus, BadgeTone> = {
+  PLANNING: "info",
+  SITE_ASSESSMENT: "brand",
+  AWAITING_CUSTOMER: "warning",
+  READY_TO_SCHEDULE: "info",
+  SCHEDULED: "info",
+  IN_PROGRESS: "brand",
+  QUALITY_CHECK: "warning",
+  HANDOVER: "teal",
+  COMPLETED: "success",
+  ON_HOLD: "warning",
+  CANCELLED: "danger",
+};
+
+const VISIT_TONE: Record<string, BadgeTone> = {
+  DRAFT: "neutral",
+  SCHEDULED: "info",
+  ON_SITE: "brand",
+  COMPLETED: "success",
+  CANCELLED: "danger",
+  RESCHEDULED: "warning",
+  NO_ACCESS: "danger",
+};
+
+const SALES_VISIT_LABEL: Record<(typeof SALES_SITE_VISIT_STATUSES)[number], string> = {
+  SCHEDULED: "Scheduled",
+  ON_SITE: "On site",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  RESCHEDULED: "Rescheduled",
+  NO_ACCESS: "No access",
+};
+
+const ASSESSMENT_LABEL: Record<string, string> = {
+  DRAFT: "Draft",
+  COMPLETED: "Completed",
+};
+
+const ASSESSMENT_TONE: Record<string, BadgeTone> = {
+  DRAFT: "warning",
+  COMPLETED: "success",
+};
+
+const INSTALLATION_LABEL: Record<string, string> = {
+  PLANNED: "Planned",
+  SCHEDULED: "Scheduled",
+  IN_PROGRESS: "In progress",
+  PAUSED: "Paused",
+  WORK_COMPLETED: "Work complete",
+  QA_PENDING: "Quality check",
+  COMMISSIONING_PENDING: "Commissioning",
+  HANDOVER_PENDING: "Handover",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+const INSTALLATION_TONE: Record<string, BadgeTone> = {
+  PLANNED: "neutral",
+  SCHEDULED: "info",
+  IN_PROGRESS: "brand",
+  PAUSED: "warning",
+  WORK_COMPLETED: "info",
+  QA_PENDING: "warning",
+  COMMISSIONING_PENDING: "teal",
+  HANDOVER_PENDING: "teal",
+  COMPLETED: "success",
+  CANCELLED: "danger",
+};
+
+const QA_LABEL: Record<string, string> = {
+  PASS: "Passed",
+  PASS_WITH_NOTES: "Passed with notes",
+  REQUIRES_REWORK: "Needs rework",
+  QA_PENDING: "Quality check",
+  QA_COMPLETED: "Quality check completed",
+  QA_FAILED: "Quality check needs rework",
+};
+
+const QA_TONE: Record<string, BadgeTone> = {
+  PASS: "success",
+  PASS_WITH_NOTES: "warning",
+  REQUIRES_REWORK: "danger",
+  QA_PENDING: "warning",
+  QA_COMPLETED: "success",
+  QA_FAILED: "danger",
+};
+
+const COMMISSIONING_LABEL: Record<string, string> = {
+  PASSED: "Commissioned",
+  FAILED: "Commissioning failed",
+  COMMISSIONING_PENDING: "Commissioning",
+  COMPLETED: "Commissioned",
+};
+
+const COMMISSIONING_TONE: Record<string, BadgeTone> = {
+  PASSED: "success",
+  FAILED: "danger",
+  COMMISSIONING_PENDING: "warning",
+  COMPLETED: "success",
+};
+
+function StatusBadge({
+  label,
+  tone,
+  className,
+}: {
+  label: string;
+  tone: BadgeTone;
+  className?: string;
+}) {
+  return (
+    <Badge tone={tone} appearance="soft" size="md" className={className}>
+      {label}
+    </Badge>
+  );
+}
+
+export function SolarSalesStageBadge({
+  status,
+  className,
+}: {
+  status: SolarSalesStage | string;
+  className?: string;
+}) {
+  const known = status in SOLAR_STAGE_TONE;
+  return (
+    <StatusBadge
+      label={known ? SOLAR_SALES_STAGE_LABEL[status as SolarSalesStage] : status.replaceAll("_", " ")}
+      tone={known ? SOLAR_STAGE_TONE[status as SolarSalesStage] : "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function WorkProjectStatusBadge({
+  status,
+  className,
+}: {
+  status: WorkProjectStatus | string;
+  className?: string;
+}) {
+  const known = status in PROJECT_STATUS_TONE;
+  return (
+    <StatusBadge
+      label={known ? WORK_PROJECT_STATUS_LABEL[status as WorkProjectStatus] : status.replaceAll("_", " ")}
+      tone={known ? PROJECT_STATUS_TONE[status as WorkProjectStatus] : "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function SiteVisitStatusBadge({ status, className }: { status: string; className?: string }) {
+  const workLabel = WORK_PROJECT_VISIT_STATUS_LABEL[status as WorkProjectVisitStatus];
+  const salesLabel = SALES_VISIT_LABEL[status as (typeof SALES_SITE_VISIT_STATUSES)[number]];
+  return (
+    <StatusBadge
+      label={workLabel ?? salesLabel ?? status.replaceAll("_", " ")}
+      tone={VISIT_TONE[status] ?? "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function AssessmentStatusBadge({ status, className }: { status: string; className?: string }) {
+  return (
+    <StatusBadge
+      label={ASSESSMENT_LABEL[status] ?? status.replaceAll("_", " ")}
+      tone={ASSESSMENT_TONE[status] ?? "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function InstallationStatusBadge({ status, className }: { status: string; className?: string }) {
+  return (
+    <StatusBadge
+      label={INSTALLATION_LABEL[status] ?? status.replaceAll("_", " ")}
+      tone={INSTALLATION_TONE[status] ?? "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function QaStatusBadge({ status, className }: { status: string; className?: string }) {
+  return (
+    <StatusBadge
+      label={QA_LABEL[status] ?? status.replaceAll("_", " ")}
+      tone={QA_TONE[status] ?? "neutral"}
+      className={className}
+    />
+  );
+}
+
+export function CommissioningStatusBadge({ status, className }: { status: string; className?: string }) {
+  return (
+    <StatusBadge
+      label={COMMISSIONING_LABEL[status] ?? status.replaceAll("_", " ")}
+      tone={COMMISSIONING_TONE[status] ?? "neutral"}
+      className={className}
+    />
   );
 }

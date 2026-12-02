@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Button, SiteVisitStatusBadge } from "@/components/sales/ui";
 import {
   VISIT_CANCEL_REASONS,
   WORK_PROJECT_ASSIGNABLE_ROLES,
@@ -11,7 +12,6 @@ import {
   workProjectMemberRoleLabel,
   workProjectTaskStatusLabel,
   workProjectTaskTypeLabel,
-  workProjectVisitStatusLabel,
   workProjectVisitTypeLabel,
 } from "@/lib/work-projects/constants";
 import type { ProjectFieldSnapshot } from "@/lib/work-projects/field-service";
@@ -100,7 +100,7 @@ export function ProjectTasksPanel({
             <option value="">Unassigned</option>
             {members.map((member) => <option key={member.userId} value={member.userId}>{member.name || "Team member"}</option>)}
           </select>
-          <button className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary" type="submit">Add task</button>
+          <Button variant="primary" type="submit">Add task</Button>
         </form>
       ) : null}
       {error ? <p className="text-[14px] text-sales-danger-fg">{error}</p> : null}
@@ -123,7 +123,7 @@ export function ProjectTasksPanel({
                     </p>
                   </div>
                   {status !== "COMPLETED" ? (
-                    <button type="button" className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary" onClick={() => void setStatus(task.id, "COMPLETED")}>Complete</button>
+                    <Button type="button" variant="primary" onClick={() => void setStatus(task.id, "COMPLETED")}>Complete</Button>
                   ) : null}
                 </li>
               ))}
@@ -195,9 +195,9 @@ export function ProjectVisitsPanel({
   return (
     <div className="space-y-5">
       {field.canManageTeam ? (
-        <button type="button" className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary" onClick={() => setOpen((value) => !value)}>
+        <Button type="button" variant="primary" onClick={() => setOpen((value) => !value)}>
           {suggestAssessment ? "Schedule site assessment" : "Schedule visit"}
-        </button>
+        </Button>
       ) : null}
       {open ? (
         <form onSubmit={(event) => void schedule(event)} className="max-w-lg space-y-3 border-t border-sales-border pt-4">
@@ -229,7 +229,7 @@ export function ProjectVisitsPanel({
             Notify customer on WhatsApp
           </label>
           {error ? <p className="text-[13px] text-sales-danger-fg">{error}</p> : null}
-          <button type="submit" className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Schedule visit</button>
+          <Button type="submit" variant="primary">Schedule visit</Button>
         </form>
       ) : null}
       {notice ? <p className="text-[13px] text-sales-text-secondary">{notice}</p> : null}
@@ -245,7 +245,10 @@ export function ProjectVisitsPanel({
                 <p className="text-[16px] font-semibold">{workProjectVisitTypeLabel(visit.visitType)}</p>
                 <p className="mt-1 text-[15px]">{when(visit.scheduledStartAt)}</p>
                 <p className="text-[14px] text-sales-text-secondary">{visit.siteAddress || "Site not set"} · {visit.assigneeNames.join(", ") || "Unassigned"}</p>
-                <p className="mt-1 text-[14px] text-sales-text-secondary">{workProjectVisitStatusLabel(visit.status)}{visit.overdue ? " · Overdue" : ""}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-sales-text-secondary">
+                  <SiteVisitStatusBadge status={visit.status} />
+                  {visit.overdue ? <span>Overdue</span> : null}
+                </p>
                 {visit.outcomeSummary ? <p className="mt-1 text-[15px]">{visit.outcomeSummary}</p> : null}
                 {visit.visitType === "SITE_ASSESSMENT" ? (
                   <Link href={`${basePath}/${projectId}/visits/${visit.id}`} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold">
@@ -298,7 +301,7 @@ function VisitReschedule({
       </select>
       <input required type="datetime-local" value={startAt} onChange={(event) => setStartAt(event.target.value)} className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px]" />
       <input type="number" min={15} max={1440} value={duration} onChange={(event) => setDuration(Number(event.target.value))} className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px]" />
-      <button type="submit" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">Save new time</button>
+      <Button type="submit" variant="secondary">Save new time</Button>
     </form>
   );
 }
@@ -338,7 +341,7 @@ function VisitCancel({
         <option value="">Reason</option>
         {VISIT_CANCEL_REASONS.map((item) => <option key={item} value={item}>{item}</option>)}
       </select>
-      <button type="submit" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">Cancel visit</button>
+      <Button type="submit" variant="danger">Cancel visit</Button>
     </form>
   );
 }
@@ -364,15 +367,15 @@ export function ProjectTeamPanel({
           <li key={member.id} className="flex items-center justify-between gap-2">
             <span>{member.name || "Team member"} · {workProjectMemberRoleLabel(member.role)}</span>
             {field.canManageTeam ? (
-              <button
+              <Button
                 type="button"
-                className="min-h-11 px-2 text-[12px] font-semibold text-sales-text-secondary"
+                variant="ghost"
                 onClick={() => {
                   void fetch(`/api/work-projects/${projectId}/members?userId=${member.userId}`, { method: "DELETE" }).then(() => router.refresh());
                 }}
               >
                 Remove
-              </button>
+              </Button>
             ) : null}
           </li>
         ))}
@@ -396,7 +399,7 @@ export function ProjectTeamPanel({
           <select value={role} onChange={(event) => setRole(event.target.value)} className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px]">
             {WORK_PROJECT_ASSIGNABLE_ROLES.map((item) => <option key={item} value={item}>{workProjectMemberRoleLabel(item)}</option>)}
           </select>
-          <button type="submit" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">Add</button>
+          <Button type="submit" variant="secondary">Add</Button>
         </form>
       ) : null}
     </section>

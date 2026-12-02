@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,28 +31,25 @@ internal fun estateWorkspaceIcon(resource: EstateResource): ImageVector = when (
     EstateResource.COMPLIANCE -> Icons.Rounded.VerifiedUser
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EstateFactRows(facts: List<Pair<String, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        facts.forEachIndexed { index, (label, value) ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val icon = when {
-                    label.contains("price", true) || label == "Budget" -> Icons.Rounded.Payments
-                    label.contains("location", true) -> Icons.Rounded.LocationOn
-                    label.contains("agent", true) || label == "Customer" -> Icons.Rounded.PersonOutline
-                    label.contains("bedroom", true) -> Icons.Rounded.Bed
-                    label.contains("bathroom", true) -> Icons.Rounded.Bathtub
-                    label == "Size" -> Icons.Rounded.SquareFoot
-                    label.contains("updated", true) || label.contains("action", true) -> Icons.Rounded.Schedule
-                    else -> Icons.Rounded.Info
-                }
-                Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (label == "Status") EstateStatusBadge(value)
-                    else Text(value, style = if (label == "Budget" || label.startsWith("Price"))
-                        MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
+    val emphasis = facts.filter { it.first == "Budget" || it.first.startsWith("Price") || it.first == "Budget check" }
+    val rest = facts.filter { it !in emphasis }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        emphasis.forEach { (label, value) ->
+            val problem = label == "Budget check" || value == "Budget needs a correction"
+            Text(label, style = MaterialTheme.typography.labelMedium, color = if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = if (problem) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineSmall,
+                color = if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rest.forEach { (label, value) ->
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(Modifier.widthIn(min = 108.dp).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (label == "Status") EstateStatusBadge(value) else Text(value, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
@@ -67,11 +66,14 @@ internal fun EstateRecordIdentity(card: EstateServerCard) {
                     tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(card.title, style = MaterialTheme.typography.titleMedium)
-            Text(card.subtitle, style = if (card.link.resource in setOf(EstateResource.OFFERS, EstateResource.TRANSACTIONS))
-                MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val lead = card.subtitle.substringBefore(" · ")
+            val rest = card.subtitle.substringAfter(" · ", "")
+            Text(lead, style = if (card.link.resource in setOf(EstateResource.BUYERS, EstateResource.OFFERS, EstateResource.TRANSACTIONS))
+                MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface)
+            if (rest.isNotBlank()) Text(rest, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             card.status?.let { EstateStatusBadge(it) }
         }
         Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

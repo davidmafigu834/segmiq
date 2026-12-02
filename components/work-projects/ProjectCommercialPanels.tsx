@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadCompanyDocument } from "@/lib/documents/client-upload";
+import { Button } from "@/components/sales/ui";
 import { PAYMENT_METHODS } from "@/lib/work-projects/commercial-rules";
 import type { ProjectCommercialSnapshot } from "@/lib/work-projects/commercial-service";
 
@@ -80,8 +81,8 @@ export function ProjectPaymentsPanel({
       <p className="text-[15px] text-sales-text-secondary">{paymentWord(commercial.paymentStatus)}</p>
       {commercial.canManage ? (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold" onClick={() => void post(`/api/work-projects/${projectId}/payment-terms`, { action: "import" })}>Import payment schedule</button>
-          <button type="button" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold" onClick={() => void post(`/api/work-projects/${projectId}/payment-terms`, { action: "requirement", required: !commercial.paymentRequired })}>{commercial.paymentRequired ? "Mark payment not required" : "Require payment"}</button>
+          <Button type="button" variant="secondary" onClick={() => void post(`/api/work-projects/${projectId}/payment-terms`, { action: "import" })}>Import payment schedule</Button>
+          <Button type="button" variant="secondary" onClick={() => void post(`/api/work-projects/${projectId}/payment-terms`, { action: "requirement", required: !commercial.paymentRequired })}>{commercial.paymentRequired ? "Mark payment not required" : "Require payment"}</Button>
         </div>
       ) : null}
       <section>
@@ -134,7 +135,7 @@ export function ProjectPaymentsPanel({
         <label className="text-[13px] text-sales-text-secondary">Notes
           <input value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-1 block min-h-11 w-full rounded-sales-md border border-sales-border px-3 text-[15px] text-sales-text-primary" />
         </label>
-        <button type="submit" className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary sm:col-span-2 sm:w-fit">Record payment</button>
+        <Button type="submit" variant="primary" className="sm:col-span-2 sm:w-fit">Record payment</Button>
         <p className="text-[13px] text-sales-text-secondary sm:col-span-2">Recorded payments stay pending until a manager confirms them.</p>
       </form>
       <section>
@@ -146,23 +147,23 @@ export function ProjectPaymentsPanel({
               <p className="mt-1 text-sales-text-secondary">{paymentWord(payment.status)} · {payment.payment_method.replaceAll("_", " ")}</p>
               <p className="text-sales-text-secondary">{new Date(payment.paid_at).toLocaleString()} {payment.reference ? `· ${payment.reference}` : ""} {payment.proofCount ? "· Proof attached" : ""}</p>
               {commercial.canManage && payment.status === "PENDING" && confirming !== payment.id ? (
-                <button type="button" className="mt-3 min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary" onClick={() => setConfirming(payment.id)}>Review payment</button>
+                <Button type="button" variant="primary" className="mt-3" onClick={() => setConfirming(payment.id)}>Review payment</Button>
               ) : null}
               {confirming === payment.id ? (
                 <div className="mt-3 max-w-md">
                   <p className="text-[16px] font-semibold">Confirm {money(Number(payment.amount), payment.currency)}?</p>
                   <p className="mt-1 text-sales-text-secondary">This will count the payment toward {customerName || "this customer"}&apos;s project balance.</p>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary" onClick={() => { setConfirming(null); void post(`/api/work-projects/${projectId}/payments/${payment.id}`, { action: "confirm" }); }}>Confirm payment</button>
-                    <button type="button" className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[14px]" onClick={() => setConfirming(null)}>Cancel</button>
+                    <Button type="button" variant="primary" onClick={() => { setConfirming(null); void post(`/api/work-projects/${projectId}/payments/${payment.id}`, { action: "confirm" }); }}>Confirm payment</Button>
+                    <Button type="button" variant="secondary" onClick={() => setConfirming(null)}>Cancel</Button>
                   </div>
                 </div>
               ) : null}
               {commercial.canManage && payment.status === "CONFIRMED" ? (
-                <button type="button" className="mt-2 min-h-11 font-semibold underline" onClick={() => {
+                <Button type="button" variant="danger" className="mt-2" onClick={() => {
                   const reason = window.prompt("Reason for reversing this payment");
                   if (reason) void post(`/api/work-projects/${projectId}/payments/${payment.id}`, { action: "reverse", reason });
-                }}>Reverse payment</button>
+                }}>Reverse payment</Button>
               ) : null}
               {documentsEnabled ? (
                 <label className="mt-3 flex min-h-16 cursor-pointer items-center justify-center rounded-sales-md border border-dashed border-sales-border text-[15px] font-semibold">
@@ -243,13 +244,13 @@ export function ProjectEquipmentPanel({
       ) : null}
       {commercial.canManage ? (
         <div className="flex flex-wrap items-end gap-2">
-          <button type="button" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold" onClick={() => void post({ action: "import" })}>Create equipment list from quotation</button>
+          <Button type="button" variant="secondary" onClick={() => void post({ action: "import" })}>Create equipment list from quotation</Button>
           <select value={locationId} onChange={(event) => setLocationId(event.target.value)} className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px]">
             <option value="">Stock location</option>
             {commercial.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
           </select>
-          <button type="button" className="min-h-11 rounded-sales-md bg-segmiq-lime px-3 text-[14px] font-semibold text-sales-text-primary" onClick={() => void post({ action: "reserve", locationId })}>Reserve available equipment</button>
-          <button type="button" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold" onClick={() => void post({ action: "release", equipmentId: null })}>Release reservation</button>
+          <Button type="button" variant="primary" onClick={() => void post({ action: "reserve", locationId })}>Reserve available equipment</Button>
+          <Button type="button" variant="secondary" onClick={() => void post({ action: "release", equipmentId: null })}>Release reservation</Button>
         </div>
       ) : null}
       {commercial.equipment.length === 0 ? <p className="text-[15px] text-sales-text-secondary">No equipment list yet.</p> : null}
@@ -275,7 +276,7 @@ export function ProjectEquipmentPanel({
         }}>
           <input required value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Item" className="min-h-11 flex-1 rounded-sales-md border border-sales-border px-3 text-[13px]" />
           <input required type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} className="min-h-11 w-24 rounded-sales-md border border-sales-border px-3 text-[13px]" />
-          <button type="submit" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">Add item</button>
+          <Button type="submit" variant="secondary">Add item</Button>
         </form>
       ) : null}
       {error ? <p className="text-[14px] text-sales-danger-fg">{error}</p> : null}

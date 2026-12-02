@@ -84,13 +84,13 @@ function emptyCopy(tab: StatusTab): { title: string; description: string } {
   if (tab === "active") {
     return {
       title: "No active transactions",
-      description: "Accepted offers start a transaction here once compliance and progress begin.",
+      description: "Accepted offers appear here once a sale is opened.",
     };
   }
   if (tab === "in_progress") {
     return {
       title: "Nothing in progress",
-      description: "Transactions moved past compliance show here until completion.",
+      description: "Sales that are past the document check show here until completion.",
     };
   }
   return {
@@ -335,7 +335,7 @@ export function TransactionsWorkspace({
             id: "active",
             label: "Active",
             value: String(counts.active ?? 0),
-            supporting: "Open deals",
+            supporting: "Still moving",
             icon: "deals",
           }}
         />
@@ -344,7 +344,7 @@ export function TransactionsWorkspace({
             id: "in_progress",
             label: "In progress",
             value: String(counts.in_progress ?? 0),
-            supporting: "Past compliance",
+            supporting: "Past the document check",
             icon: "pipeline",
           }}
         />

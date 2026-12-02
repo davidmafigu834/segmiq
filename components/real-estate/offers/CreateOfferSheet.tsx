@@ -137,7 +137,7 @@ export function CreateOfferSheet({
   return (
     <PremiumSheet
       title="Create offer"
-      description="Record a structured offer. Drafts are not presented to the seller."
+      description="Save a draft, or submit it for the seller to review."
       onClose={onClose}
       size="md"
       footer={
@@ -149,7 +149,7 @@ export function CreateOfferSheet({
             {saving === "draft" ? "Saving…" : "Save draft"}
           </Button>
           <Button variant="primary" onClick={() => void save(true)} loading={saving === "submit"} disabled={saving != null}>
-            {saving === "submit" ? "Submitting…" : "Submit offer"}
+            {saving === "submit" ? "Submitting…" : "Submit to seller"}
           </Button>
         </div>
       }
@@ -160,7 +160,7 @@ export function CreateOfferSheet({
         <Field label="Property">
           {prefill?.listingId ? (
             <p className="text-[14px] font-medium text-sales-text-primary">
-              {listing ? listingLabel(listing) : "Selected listing"}
+              {listing ? listingLabel(listing) : "This property"}
             </p>
           ) : (
             <select
@@ -168,7 +168,7 @@ export function CreateOfferSheet({
               value={listingId}
               onChange={(e) => setListingId(e.target.value)}
             >
-              <option value="">Select listing</option>
+              <option value="">Select a property</option>
               {listings.map((l) => (
                 <option key={l.id} value={l.id}>
                   {listingLabel(l)}
@@ -178,11 +178,11 @@ export function CreateOfferSheet({
             </select>
           )}
           {listing && !listingOpen ? (
-            <p className="mt-1 text-[12px] text-sales-danger">This listing is not open to offers.</p>
+            <p className="mt-1 text-[12px] text-sales-danger">This property is not open to offers.</p>
           ) : null}
         </Field>
 
-        <Field label="Listing price">
+        <Field label="Asking price">
           <p className="text-[18px] font-semibold tabular-nums text-sales-text-primary">
             {listing?.price != null ? formatOfferMoney(Number(listing.price), currency) : "—"}
           </p>

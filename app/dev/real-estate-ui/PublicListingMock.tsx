@@ -128,10 +128,12 @@ export function PublicListingMock({
   listingId,
   onBack,
   onOpen,
+  onRequestViewing,
 }: {
   listingId: string;
   onBack: () => void;
   onOpen: (listingId: string) => void;
+  onRequestViewing: () => void;
 }) {
   const links = useMarketingLinks();
   const listing = listingById(listingId) ?? listingById("baines");
@@ -311,7 +313,7 @@ export function PublicListingMock({
             {home.note ? <p className="re-pub-note">{home.note}</p> : null}
             <div className="re-pub-actions">
               <button type="button" className="re-pub-go" onClick={() => openSheet("enquire")}>Enquire</button>
-              <button type="button" className="re-pub-line" onClick={() => openSheet("viewing")}>Request viewing</button>
+              <button type="button" className="re-pub-line" onClick={onRequestViewing}>Request viewing</button>
               <button
                 type="button"
                 className="re-pub-line"

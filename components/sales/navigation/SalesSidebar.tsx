@@ -54,7 +54,7 @@ export function SalesSidebar({
   unreadNotifications?: number;
   notificationRole?: UserRole;
 }) {
-  const { businessType, solarWorkflow } = useCompanyWorkspace();
+  const { businessType, solarWorkflow, userId, planBadge } = useCompanyWorkspace();
   const pathname = usePathname();
   const crmTheme = useCrmThemeOptional();
   const wordmarkSrc =
@@ -69,6 +69,13 @@ export function SalesSidebar({
       items: salesNavItemsBySection(items, id),
     })).filter((group) => group.items.length > 0);
   const dashboardHref = isSolo ? "/solo/dashboard" : "/sales/dashboard";
+  const studio = realEstate || solarGrouped;
+  const solarGuide = [
+    { title: "Find a screen", body: "Press F, then type the page you need.", action: "Try Find", focusSearch: true },
+    { title: "Today", body: "Overdue reminders, then reminders due today.", action: "Open Today", href: dashboardHref },
+    { title: "Solar Pipeline", body: "The stage comes from the visit, the quotation, and the deal.", action: "Open pipeline", href: "/sales/pipeline" },
+    { title: "WhatsApp", body: "A conversation opens the same lead.", action: "Open WhatsApp", href: "/sales/inbox" },
+  ];
 
   const badges: Partial<Record<SalesNavBadgeKey, number>> = {
     whatsapp: whatsappBadge,
@@ -76,7 +83,7 @@ export function SalesSidebar({
   };
   const [find, setFind] = useState("");
   const findQuery = find.trim().toLowerCase();
-  const visibleGroups = realEstate && findQuery
+  const visibleGroups = studio && findQuery
     ? groups
         .map((group) => ({
           ...group,
@@ -87,10 +94,13 @@ export function SalesSidebar({
 
   function body(opts: { drawer: boolean; collapsedMode: boolean }) {
     const { drawer, collapsedMode } = opts;
-    if (realEstate) {
+    if (studio) {
       return (
         <RealEstateSidebarChrome
           name={userName}
+          personName={userName}
+          userId={userId}
+          planBadge={planBadge ?? (solarGrouped ? { label: "Solar", overdue: false } : null)}
           role={userRoleLabel}
           homeHref={dashboardHref}
           helpHref="/sales/training"
@@ -101,6 +111,9 @@ export function SalesSidebar({
           onClose={onCloseMobile}
           query={find}
           onQuery={setFind}
+          guide={solarGrouped ? solarGuide : undefined}
+          attentionBody={solarGrouped ? "A reminder is waiting on Today." : undefined}
+          status={solarGrouped ? "Solar installation" : undefined}
         >
           {visibleGroups.length === 0 ? <p className="re-sb-soon-block">No matches.</p> : (
             <ReSidebarSections
@@ -293,7 +306,7 @@ export function SalesSidebar({
                     onNavigate={onCloseMobile}
                   />
                 ))}
-                {index === groups.length - 1 ? (
+                {index === groups.length - 1 && !solarGrouped ? (
                   collapsedMode ? (
                     <Link
                       href="/sales/training"
@@ -329,6 +342,34 @@ export function SalesSidebar({
         </nav>
         )}
 
+        {solarGrouped ? (
+          <div className={cn("shrink-0 border-t border-[var(--sales-sidebar-border)]", collapsedMode ? "px-1 py-2" : "px-3 py-2")}>
+            {collapsedMode ? (
+              <Link
+                href="/sales/training"
+                title="Help & Support"
+                aria-label="Help & Support"
+                data-course-target="sales-nav-training"
+                className="mx-auto flex h-10 w-10 items-center justify-center rounded-[8px] text-[var(--sales-sidebar-icon)] transition-colors duration-150 hover:bg-[var(--sales-sidebar-hover)] hover:text-[var(--sales-sidebar-text-hover)]"
+                onClick={onCloseMobile}
+              >
+                <CircleHelp size={17} strokeWidth={1.75} aria-hidden />
+              </Link>
+            ) : (
+              <Link
+                href="/sales/training"
+                data-course-target="sales-nav-training"
+                className="flex h-10 items-center gap-2.5 rounded-[8px] px-3 text-[13px] font-medium text-[var(--sales-sidebar-text)] transition-colors duration-150 hover:bg-[var(--sales-sidebar-hover)] hover:text-[var(--sales-sidebar-text-hover)] focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]"
+                onClick={onCloseMobile}
+              >
+                <CircleHelp size={17} strokeWidth={1.75} className="shrink-0 text-current" aria-hidden />
+                Help & Support
+                <span className="sr-only"> — Training</span>
+              </Link>
+            )}
+          </div>
+        ) : null}
+
         {drawer ? null : (
           <div className={cn("mt-auto shrink-0 border-t border-[var(--sales-sidebar-border)] py-2", collapsedMode ? "px-1" : "px-3")}>
             <ImportantMessagesTrigger collapsed={collapsedMode} />
@@ -361,12 +402,12 @@ export function SalesSidebar({
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden border-r border-[var(--sales-sidebar-border)] bg-[var(--sales-sidebar-bg)] transition-[width] duration-200 ease-out layout:block",
-          realEstate && "re-sb-frame",
-          collapsed && !realEstate ? "w-[68px]" : realEstate ? "w-[272px]" : "w-[228px]"
+          studio && "re-sb-frame",
+          collapsed && !studio ? "w-[68px]" : studio ? "w-[272px]" : "w-[228px]"
         )}
         data-collapsed={collapsed ? "true" : "false"}
       >
-        {body({ drawer: false, collapsedMode: realEstate ? false : collapsed })}
+        {body({ drawer: false, collapsedMode: studio ? false : collapsed })}
       </aside>
 
       {mobileOpen ? (
@@ -377,7 +418,7 @@ export function SalesSidebar({
             aria-label="Close menu"
             onClick={onCloseMobile}
           />
-          <aside className={cn("fixed inset-y-0 left-0 z-50 w-[min(88vw,280px)] border-r border-[var(--sales-sidebar-border)] bg-[var(--sales-sidebar-bg)] shadow-[0_8px_30px_rgba(17,19,24,0.12)] layout:hidden", realEstate && "re-sb-frame w-[272px]")}>
+          <aside className={cn("fixed inset-y-0 left-0 z-50 w-[min(88vw,280px)] border-r border-[var(--sales-sidebar-border)] bg-[var(--sales-sidebar-bg)] shadow-[0_8px_30px_rgba(17,19,24,0.12)] layout:hidden", studio && "re-sb-frame w-[272px]")}>
             {body({ drawer: true, collapsedMode: false })}
           </aside>
         </>

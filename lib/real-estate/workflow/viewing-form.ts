@@ -56,6 +56,31 @@ export function viewingPhotoKeys(photos: unknown, clientId: string, listingId: s
   return keys;
 }
 
+export const VIEWING_SLOT_LIMIT = 8;
+
+/** A clock time the agent can offer. Empty and unreadable values are left out. */
+export function viewingSlotIso(value: string): string | null {
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return null;
+  return new Date(time).toISOString();
+}
+
+/** Times already added, plus the field the agent has not added yet. */
+export function proposedViewingSlots(saved: readonly string[], draft = ""): { slots: string[]; error: string | null } {
+  const pending = draft.trim();
+  if (pending && !viewingSlotIso(pending)) return { slots: [], error: "Choose at least one proposed time." };
+  const slots: string[] = [];
+  for (const value of pending ? [...saved, pending] : saved) {
+    const iso = viewingSlotIso(value);
+    if (!iso || slots.includes(iso)) continue;
+    slots.push(iso);
+  }
+  if (!slots.length) return { slots: [], error: "Choose at least one proposed time." };
+  if (slots.length > VIEWING_SLOT_LIMIT) return { slots: [], error: "Eight times is the most this form can offer." };
+  slots.sort((left, right) => Date.parse(left) - Date.parse(right));
+  return { slots, error: null };
+}
+
 export function formatViewingSlot(value: string): { day: string; time: string; label: string } {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return { day: value, time: "", label: value };

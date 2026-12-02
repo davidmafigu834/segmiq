@@ -25,6 +25,21 @@ data class InboxConversationDto(
     val lastMessageAt: String = "",
     val unread: Int = 0,
     val conversationStatus: String = "",
+    /** Server qualification label: Hot, Warm or Cold. Not a probability of sale. */
+    val score: Double? = null,
+    val scoreLabel: String? = null,
+    val stageLabel: String? = null,
+    val projectType: String? = null,
+    val leadBudget: String? = null,
+    val leadTimeline: String? = null,
+    val location: String? = null,
+    val leadSummary: String? = null,
+    val followUpDate: String? = null,
+    val company: String? = null,
+    val dealName: String? = null,
+    val dealStage: String? = null,
+    val sourceLabel: String? = null,
+    val lastMessageDirection: String? = null,
 )
 
 @Serializable
@@ -47,6 +62,10 @@ data class InboxMessageDto(
     val mediaUrl: String? = null,
     val mediaMimeType: String? = null,
     val systemTitle: String? = null,
+    val messageType: String? = null,
+    val href: String? = null,
+    val hrefLabel: String? = null,
+    val actorName: String? = null,
 )
 
 @Serializable

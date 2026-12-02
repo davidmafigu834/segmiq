@@ -37,8 +37,10 @@ typealias Decimal = @Serializable(with = DecimalSerializer::class) BigDecimal
     val contact_name: String? = null, val phone: String? = null, val assigned_agent_id: String? = null,
     val agent_name: String? = null, val intent: String? = null, val property_type: String? = null,
     val budget_min: Decimal? = null, val budget_max: Decimal? = null, val currency: String? = null,
-    val locations: List<String> = emptyList(), val bedrooms: Int? = null, val bathrooms: Int? = null,
+    val locations: List<String> = emptyList(), val property_categories: List<String> = emptyList(),
+    val bedrooms: Int? = null, val bathrooms: Int? = null,
     val pipeline_stage: String? = null, val status: String? = null,
+    val permittedActions: List<String> = emptyList(),
     @SerialName("other_requirements") val notes: String? = null, val features: String? = null,
     val next_action_at: String? = null, val next_action_note: String? = null, val updated_at: String? = null,
 )
@@ -49,6 +51,29 @@ data class BuyerRequirementDetails(val propertyType: String?, val bathrooms: Int
     val reasons: List<String> = emptyList(), val strength: String? = null)
 @Serializable data class MatchesDto(val matches: List<PropertyMatchDto>, val incomplete: Boolean = false,
     val truncated: Boolean = false, val notice: String? = null)
+/** Listing-to-buyer card. Private fields stay hidden unless the server grants an action. */
+@Serializable data class ListingBuyerMatchDto(
+    val searchId: String, val listingId: String, val strength: String? = null, val score: Int? = null,
+    val scoreMeaning: String? = null, val reasons: List<String> = emptyList(), val hardPassed: List<String> = emptyList(),
+    val budgetCompatible: Boolean? = null, val locationCompatible: Boolean? = null, val requirementsCompatible: Boolean? = null,
+    val searchStatus: String? = null, val relationship: String? = null, val managedBy: String? = null,
+    val contactName: String? = null, val phone: String? = null, val introductionStatus: String? = null,
+    val canRequestIntroduction: Boolean = false, val permittedActions: List<String> = emptyList(),
+    val introductionNote: String? = null,
+)
+@Serializable data class ListingMatchesDto(val ok: Boolean = false, val matches: List<ListingBuyerMatchDto> = emptyList(),
+    val incomplete: Boolean = false, val notice: String? = null)
+@Serializable data class BuyerDuplicateDto(val id: String, val name: String? = null)
+@Serializable data class BuyerCreatedDto(val search: BuyerSearchDto)
+@Serializable data class PhotoUploadImageDto(val index: Int, val cover: Boolean = false, val endpoint: String)
+@Serializable data class PhotoUploadDto(val listing: ListingDto, val image: PhotoUploadImageDto, val idempotent: Boolean = false)
+@Serializable data class InquiryListingCardDto(val id: String, val label: String? = null, val address: String? = null)
+@Serializable data class InquiryViewingCardDto(val id: String, val listingId: String? = null, val listingLabel: String? = null)
+@Serializable data class InquiryWorkspaceDto(
+    val leadId: String? = null, val buyerSearchId: String? = null, val offerStatus: String? = null,
+    val linkedListing: InquiryListingCardDto? = null, val viewings: List<InquiryViewingCardDto> = emptyList(),
+    val interested: List<InquiryListingCardDto> = emptyList(),
+)
 @Serializable data class ViewingDto(
     val id: String, val listing_id: String, val agent_id: String? = null, val scheduled_at: String,
     val status: String, val access: String, val buyer_search_id: String? = null, val contact_id: String? = null,
@@ -116,7 +141,7 @@ data class BuyerRequirementDetails(val propertyType: String?, val bathrooms: Int
 /** Creation acknowledgement is not the permission-filtered GET projection. */
 @Serializable data class CreatedViewingReceiptDto(val id: String)
 @Serializable data class CreatedRecordDto(val id: String)
-@Serializable data class ListingCreatedDto(val listing: CreatedRecordDto)
+@Serializable data class ListingCreatedDto(val listing: ListingDto)
 @Serializable data class OfferCreatedDto(val offer: CreatedRecordDto)
 @Serializable data class IntroductionCreatedDto(val ok: Boolean = false, val introduction: CreatedRecordDto)
 @Serializable data class ConfirmedActionDto(val ok: Boolean = false, val status: String? = null,

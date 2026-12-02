@@ -15,13 +15,10 @@ import {
 import { RealEstatePipelineBoard } from "@/components/real-estate/RealEstatePipelineBoard";
 import { getRealEstatePipelineData } from "@/lib/sales/get-real-estate-pipeline-data";
 import { isRealEstate } from "@/lib/terminology";
-import { SolarSalesBoard } from "@/components/sales/solar/SolarSalesBoard";
-import {
-  SOLAR_SALES_PAGE_DESCRIPTION,
-  SOLAR_SALES_PAGE_NOTE,
-  SOLAR_SALES_PAGE_TITLE,
-} from "@/components/sales/solar/SolarWorkflowNavigator";
 import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
+import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
+import { SolarPipelineDesk } from "@/components/sales/solar/SolarPipelineDesk";
+import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import type { DealRow, QuotationRow } from "@/types";
 import { demoStageLabels } from "@/lib/demo/stage-labels";
 
@@ -56,6 +53,23 @@ function PipelineSkeleton() {
 export default async function SalesPipelinePage() {
   const session = await getOperationalSession();
   if (!session?.userId || !canActAsSalesperson(session)) redirect("/login");
+
+  if (session.clientId && (await readSalesWorkflowPreset(session.clientId)) === "SOLAR_INSTALLATION") {
+    const shell = await loadSalesShellProps(session);
+    return (
+      <SalesLayout breadcrumb="Sales / SOLAR PIPELINE" pageTitle="Solar Pipeline" hideShellHeader hideShellSidebar contentFlush>
+        <SalesAppShell
+          {...shell}
+          breadcrumb="Sales / Solar Pipeline"
+          title="Solar Pipeline"
+          showDefaultHeader={false}
+          searchPlaceholder="Search leads, customers, quotes..."
+        >
+          <SolarPipelineDesk />
+        </SalesAppShell>
+      </SalesLayout>
+    );
+  }
 
   const supabase = createAdminClient();
   const { data: clientRow } = session.demoGuest
@@ -112,34 +126,6 @@ export default async function SalesPipelinePage() {
             embedded
             inquiryBaseHref="/sales/leads"
           />
-        </PipelinePageShell>
-      </SalesLayout>
-    );
-  }
-
-  if (!session.demoGuest && session.clientId && (await readSalesWorkflowPreset(session.clientId)) === "SOLAR_INSTALLATION") {
-    const navBadges = await fetchSalesNavBadges(session.userId, session.clientId);
-    const [unreadRes, userRes] = await Promise.all([
-      supabase.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", session.userId).eq("read", false),
-      supabase.from("users").select("avatar_url").eq("id", session.userId).maybeSingle(),
-    ]);
-    const whatsappBadge = (navBadges.hotLeads || 0) + (navBadges.needsReply || 0) + (navBadges.followUpDue || 0);
-    return (
-      <SalesLayout breadcrumb="Sales / PIPELINE" pageTitle={SOLAR_SALES_PAGE_TITLE} hideShellHeader hideShellSidebar contentFlush>
-        <PipelinePageShell
-          userName={session.user?.name ?? "Sales"}
-          avatarUrl={(userRes.data as { avatar_url?: string | null } | null)?.avatar_url ?? null}
-          unreadNotifications={unreadRes.count ?? 0}
-          notificationRole={session.role}
-          whatsappBadge={whatsappBadge}
-          tasksBadge={navBadges.followUpsToday || navBadges.callNow || 0}
-          isSolo={session.clientMode === "solo"}
-          title={SOLAR_SALES_PAGE_TITLE}
-          description={SOLAR_SALES_PAGE_DESCRIPTION}
-          note={SOLAR_SALES_PAGE_NOTE}
-          shellClassName="solar-sales-canvas"
-        >
-          <SolarSalesBoard scope="mine" quotesHref="/sales/quotes" visitHref="/sales/site-visits" projectsHref="/sales/projects" />
         </PipelinePageShell>
       </SalesLayout>
     );

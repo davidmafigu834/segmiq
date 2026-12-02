@@ -458,7 +458,7 @@ export function OfferDetailPanel({
                 <h3 className="text-[13px] font-semibold">Property</h3>
                 {data.listing ? (
                   <Link
-                    href={`/client/listings/${data.listing.id}`}
+                    href={`${complianceHref?.includes("/client/") ? "/client/listings" : "/sales/listings"}/${data.listing.id}`}
                     className="mt-1 inline-block text-[14px] font-medium hover:underline"
                   >
                     {listingLabel(data.listing)}
@@ -489,7 +489,7 @@ export function OfferDetailPanel({
               ) : null}
               {actions.includes("revise") ? (
                 <Button variant="secondary" size="sm" onClick={() => setAction("revise")}>
-                  Buyer revised offer
+                  Revise offer
                 </Button>
               ) : null}
               {actions.includes("accept") ? (
@@ -519,7 +519,7 @@ export function OfferDetailPanel({
             </Button>
             {isOfferEditable(status) ? null : (
               <p className="mt-1 text-[11px] text-sales-text-muted">
-                Amount changes are recorded as negotiation events. Direct edits are locked.
+                To change the amount, record a revised offer.
               </p>
             )}
           </div>

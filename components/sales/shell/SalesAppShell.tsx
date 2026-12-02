@@ -10,6 +10,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { BrandIcon } from "@/components/sales/ui/BrandIcon";
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { NotificationBell } from "@/components/NotificationBell";
 import { DemoWorkspaceChip } from "@/components/demo/DemoWorkspaceChip";
 import { GlobalSearch } from "@/components/shell/GlobalSearch";
@@ -37,8 +38,11 @@ import { ImportantMessagesProvider, ImportantMessagesTrigger } from "@/component
 import { SegmiQDotWave } from "@/components/dashboard/company/SegmiQDotWave";
 import { useSalesSidebarCollapsed } from "@/lib/sales/navigation/use-sales-sidebar-collapsed";
 import { cn } from "@/lib/ui/cn";
-import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
+import { RealEstateTopBar } from "@/components/real-estate/navigation/RealEstateTopBar";
 import { RealEstateWorkspaceLinks } from "@/components/real-estate/navigation/RealEstateWorkspaceLinks";
+import { SolarWorkspaceBar } from "@/components/sales/solar/SolarWorkspaceBar";
+import { Head } from "@/components/sales/solar/desk";
+import "@/components/sales/solar/solar-workspace.css";
 import type { UserRole } from "@/types";
 
 export function SalesPageHeader({
@@ -102,6 +106,7 @@ export function SalesQuickActions({
   realEstate?: boolean;
 }) {
   const router = useRouter();
+  const { solarWorkflow } = useCompanyWorkspace();
   const items = [
     onAddLead
       ? {
@@ -121,26 +126,34 @@ export function SalesQuickActions({
       : null,
     {
       key: "sales-hub",
-      label: "Open Sales Hub",
+      label: solarWorkflow ? "WhatsApp" : "Open Sales Hub",
       icon: <BrandIcon brand="whatsapp" size={16} />,
       onSelect: () => router.push("/sales/inbox"),
     },
-    {
-      key: "quotes",
-      label: realEstate ? "View listings" : "View quotations",
-      icon: realEstate ? (
-        <Building2 size={16} strokeWidth={1.8} aria-hidden />
-      ) : (
-        <FileText size={16} strokeWidth={1.8} aria-hidden />
-      ),
-      onSelect: () => router.push(realEstate ? "/sales/listings" : "/sales/quotes"),
-    },
-    {
-      key: "calendar",
-      label: "View calendar",
-      icon: <CalendarDays size={16} strokeWidth={1.8} aria-hidden />,
-      onSelect: () => router.push("/sales/calendar"),
-    },
+    solarWorkflow || realEstate
+      ? null
+      : {
+          key: "quotes",
+          label: "View quotations",
+          icon: <FileText size={16} strokeWidth={1.8} aria-hidden />,
+          onSelect: () => router.push("/sales/quotes"),
+        },
+    realEstate
+      ? {
+          key: "quotes",
+          label: "View listings",
+          icon: <Building2 size={16} strokeWidth={1.8} aria-hidden />,
+          onSelect: () => router.push("/sales/listings"),
+        }
+      : null,
+    solarWorkflow
+      ? null
+      : {
+          key: "calendar",
+          label: "View calendar",
+          icon: <CalendarDays size={16} strokeWidth={1.8} aria-hidden />,
+          onSelect: () => router.push("/sales/calendar"),
+        },
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   return (
@@ -226,7 +239,9 @@ function SalesAppShellInner({
   const { quickActionsOpen, setQuickActionsOpen, hideBottomNav } = useSalesMobileChrome();
   const workspace = useCompanyWorkspace();
   const realEstateWorkspace = realEstate || workspace.isRealEstate;
-  const sidebarWidth = realEstateWorkspace ? 272 : width;
+  const solarWorkspace = Boolean(workspace.solarWorkflow) && !realEstateWorkspace;
+  const studioWorkspace = realEstateWorkspace || solarWorkspace;
+  const sidebarWidth = studioWorkspace ? 272 : width;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -269,12 +284,13 @@ function SalesAppShellInner({
       ref={shellRef}
       className={cn(
         "sales-dashboard-premium dashboard-shell flex h-[100dvh] max-h-[100dvh] min-h-0 w-full min-w-0 max-w-[100vw] flex-col overflow-hidden bg-sales-bg text-sales-text-primary",
+        solarWorkspace && "solar-workspace",
         className
       )}
       data-sidebar-collapsed={collapsed ? "true" : "false"}
       data-hide-mobile-nav={hideBottomNav ? "true" : "false"}
       data-content-flush={contentFlush ? "true" : "false"}
-      data-mobile-full-bleed={mobileFullBleed || realEstateWorkspace ? "true" : "false"}
+      data-mobile-full-bleed={mobileFullBleed || studioWorkspace ? "true" : "false"}
       data-sales-portal="true"
       data-re-workspace={realEstateWorkspace ? "true" : undefined}
       style={{ ["--sales-sidebar-current-width" as string]: `${sidebarWidth}px` } as CSSProperties}
@@ -294,16 +310,16 @@ function SalesAppShellInner({
           isSolo={isSolo}
           whatsappBadge={whatsappBadge}
           tasksBadge={tasksBadge}
-          collapsed={realEstateWorkspace ? false : collapsed}
+          collapsed={studioWorkspace ? false : collapsed}
           onToggleCollapsed={toggleCollapsed}
-          mobileOpen={realEstateWorkspace && mobileNavOpen}
+          mobileOpen={studioWorkspace && mobileNavOpen}
           onCloseMobile={() => setMobileNavOpen(false)}
           unreadNotifications={unreadNotifications}
           notificationRole={notificationRole}
         />
       </div>
 
-      {!hideMobileChrome && !hideBottomNav ? (
+      {!hideMobileChrome && !hideBottomNav && !studioWorkspace ? (
         <SalesMobileTopBar
           isSolo={isSolo}
           userName={userName}
@@ -317,6 +333,19 @@ function SalesAppShellInner({
       ) : null}
 
       <div className="dashboard-canvas flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-[padding] duration-200 ease-out layout:pl-[var(--sales-sidebar-current-width)]">
+        {realEstateWorkspace ? (
+          <RealEstateTopBar
+            scope="agent"
+            unreadNotifications={unreadNotifications}
+            notificationRole={notificationRole}
+          />
+        ) : solarWorkspace ? (
+          <SolarWorkspaceBar
+            name={userName}
+            unreadNotifications={unreadNotifications}
+            notificationRole={notificationRole}
+          />
+        ) : null}
         <main
           id="sales-main-content"
           tabIndex={-1}
@@ -328,7 +357,7 @@ function SalesAppShellInner({
             !contentFlush && dense && "sales-page-content--dense"
           )}
         >
-          <SegmiQDotWave />
+          {solarWorkspace ? null : <SegmiQDotWave />}
           <div
             className={
               contentFlush
@@ -338,7 +367,9 @@ function SalesAppShellInner({
                   : "sales-page-stack relative space-y-4 layout:space-y-5"
             }
           >
-            {showDefaultHeader && title && !realEstateWorkspace ? (
+            {solarWorkspace && showDefaultHeader && title ? (
+              <Head kicker="Solar installation" title={title} detail={description ?? ""} />
+            ) : showDefaultHeader && title && !realEstateWorkspace ? (
               <SalesPageHeader
                 breadcrumb={breadcrumb}
                 title={title}
@@ -355,14 +386,14 @@ function SalesAppShellInner({
         </main>
       </div>
 
-      {!hideMobileChrome && !hideBottomNav && !realEstateWorkspace ? <ImportantMessagesTrigger floating /> : null}
+      {!hideMobileChrome && !hideBottomNav && !studioWorkspace ? <ImportantMessagesTrigger floating /> : null}
       {!hideMobileChrome ? (
         <>
           <SalesBottomNav
             isSolo={isSolo}
             whatsappBadge={whatsappBadge}
             tasksBadge={tasksBadge}
-            onOpenMenu={realEstateWorkspace ? () => setMobileNavOpen(true) : undefined}
+            onOpenMenu={studioWorkspace ? () => setMobileNavOpen(true) : undefined}
             menuOpen={mobileNavOpen}
           />
           <SalesMoreSheet

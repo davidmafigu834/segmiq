@@ -7,6 +7,7 @@ import { EntityDocumentsPanel } from "@/components/dashboard/company/documents/E
 import { PortalAccessPanel } from "@/components/portal/PortalAccessPanel";
 import { AskSegmiq } from "@/components/intelligence/AskSegmiq";
 import { ProjectInsight } from "@/components/intelligence/ProjectInsight";
+import { Button, WorkProjectStatusBadge } from "@/components/sales/ui";
 import { DeliveryMilestones, ReadinessList, SectionSwitch, type Milestone } from "@/components/work-projects/ops-ui";
 import { ProjectCommercialSummary, ProjectEquipmentPanel, ProjectPaymentsPanel } from "@/components/work-projects/ProjectCommercialPanels";
 import { ProjectAssetsPanel, ProjectInstallationPanel } from "@/components/work-projects/ProjectInstallationPanels";
@@ -263,7 +264,7 @@ export function ProjectWorkspaceClient({
           <p className="text-[13px] font-medium text-sales-text-muted">{project.project_number}</p>
           <h1 className="mt-1 text-[2rem] font-semibold leading-tight text-sales-text-primary">{customer}</h1>
           <p className="mt-1 text-[1.25rem] leading-snug text-sales-text-primary">{project.title}</p>
-          <p className="mt-4 text-[1.5rem] font-semibold leading-tight text-sales-text-primary">{workProjectStatusLabel(project.status)}</p>
+          <div className="mt-4"><WorkProjectStatusBadge status={project.status} /></div>
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
           <div><dt className="text-sales-text-muted">Site</dt><dd className="font-medium">{site || "Not set"}</dd></div>
@@ -483,9 +484,9 @@ export function ProjectWorkspaceClient({
             <div>
               <label className="block text-[12px] font-medium">Add a note</label>
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="mt-1 w-full rounded-sales-md border border-sales-border px-3 py-2 text-[13px]" />
-              <button type="button" disabled={busy || !note.trim()} onClick={() => void saveNote()} className="mt-2 min-h-11 rounded-sales-md bg-sales-text-primary px-4 text-[13px] font-semibold text-white disabled:opacity-50">
+              <Button type="button" variant="primary" className="mt-2" disabled={busy || !note.trim()} onClick={() => void saveNote()}>
                 Save note
-              </button>
+              </Button>
             </div>
           </aside>
         </div>

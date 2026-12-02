@@ -44,6 +44,12 @@ fun friendlyWhen(value: String?, zone: ZoneId, now: Instant = Instant.now()): St
 
 fun updatedLabel(at: Instant?, zone: ZoneId): String? = at?.let { "Updated ${it.atZone(zone).format(TIME)}" }
 
+/** City name plus the real zone id. Does not replace the organisation's configured zone. */
+fun zoneCaption(zone: ZoneId): String {
+    val city = zone.id.substringAfter('/').replace('_', ' ')
+    return if (city.isBlank() || city == zone.id) zone.id else "$city · ${zone.id}"
+}
+
 /** Money with the organisation's configured currency only; otherwise a plain number, flagged as such. */
 fun formatAmount(value: Double, currencyCode: String?): String {
     if (currencyCode != null) {

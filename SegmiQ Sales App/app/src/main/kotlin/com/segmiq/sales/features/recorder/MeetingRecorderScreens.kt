@@ -48,6 +48,7 @@ fun LiveRecorderScreen(userId: String, orgId: String, customerId: String?, custo
     var property by rememberSaveable { mutableStateOf("") }
     var propertyId by rememberSaveable { mutableStateOf<String?>(null) }
     var listings by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var propertyQuery by rememberSaveable { mutableStateOf("") }
     var consent by rememberSaveable { mutableStateOf(false) }
     val active = phase.phase == CapturePhase.RECORDING || phase.phase == CapturePhase.PAUSED || phase.phase == CapturePhase.STOPPING
     LaunchedEffect(repository) {
@@ -67,16 +68,17 @@ fun LiveRecorderScreen(userId: String, orgId: String, customerId: String?, custo
                 frozen = phase.phase == CapturePhase.PAUSED,
             )
             if (!active) {
-                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
-                OutlinedTextField(property, { property = it; propertyId = null }, Modifier.fillMaxWidth(),
-                    label = { Text(if (propertyId == null) "Property label (not a listing link)" else "Property label") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Meeting title") }, singleLine = true)
                 if (listings.isNotEmpty()) {
-                    Text("First page of authorised listings. Choosing one stores that listing id.", style = MaterialTheme.typography.bodySmall, color = Warmish)
-                    listings.take(8).forEach { (id, label) ->
+                    Text("Property", style = MaterialTheme.typography.titleSmall)
+                    SegmiqSearchField(propertyQuery, { propertyQuery = it }, "Search properties")
+                    listings.filter { propertyQuery.isBlank() || it.second.contains(propertyQuery, true) }.take(8).forEach { (id, label) ->
                         FilterChip(propertyId == id, { propertyId = id; property = label }, label = { Text(label, maxLines = 1) })
                     }
-                } else if (repository == null) {
-                    Text("No authorised property list is available. A typed name is a label only.", style = MaterialTheme.typography.bodySmall, color = Warmish)
+                } else {
+                    OutlinedTextField(property, { property = it; propertyId = null }, Modifier.fillMaxWidth(),
+                        label = { Text("Meeting subject") }, singleLine = true,
+                        supportingText = { Text("Optional note. This does not link a listing.") })
                 }
                 customerLabel?.let { Text("Linked customer: $it", color = Lime) }
                 Row(Modifier.fillMaxWidth().clickable { consent = !consent }, verticalAlignment = Alignment.CenterVertically) {
@@ -116,8 +118,8 @@ fun LiveRecorderScreen(userId: String, orgId: String, customerId: String?, custo
                     TextButton({ MeetingRecordingService.command(context, MeetingRecordingService.ACTION_DISCARD) }) { Text("Discard") }
                 }
             }
-            Text("Audio stays on this phone. SegmiQ has no meeting-upload service, so nothing is transcribed or sent.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Audio stays on this phone. Nothing is uploaded or transcribed.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val saved = RecordingSessionBus.savedId
             if (saved != null && phase.phase == CapturePhase.READY) {
                 SegmiqPrimaryButton("Open saved recording", { onSaved(saved) }, Modifier.fillMaxWidth())
@@ -237,9 +239,16 @@ fun LiveRecordingDetail(userId: String, orgId: String, id: String, onDeleted: ()
 
 @Composable
 private fun AmplitudeWave(levels: List<Int>, live: Boolean, frozen: Boolean) {
-    Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-        if (!live && !frozen) return@Canvas
+    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
         val count = 40
+        if (!live && !frozen) {
+            val gap = size.width / count
+            repeat(count) { index ->
+                drawLine(Lime.copy(alpha = 0.25f), Offset(gap * index + gap / 2, size.height / 2 - 3f),
+                    Offset(gap * index + gap / 2, size.height / 2 + 3f), strokeWidth = 4f, cap = StrokeCap.Round)
+            }
+            return@Canvas
+        }
         val samples = if (levels.isEmpty()) List(count) { 0 } else List(count) { index -> levels.getOrElse(index * levels.size / count) { 0 } }
         val gap = size.width / count
         samples.forEachIndexed { index, sample ->

@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { CompanyWorkspaceShell } from "@/components/dashboard/company/CompanyWorkspaceShell";
 import { CompanyDashboardHeader } from "@/components/dashboard/company/CompanyDashboardHeader";
 import { CompanyWorkspaceProvider } from "@/components/company/CompanyWorkspaceContext";
+import { loadWorkspacePlanBadge } from "@/lib/billing/workspace-plan";
 import { getTerminology, isRealEstate, normalizeBusinessType } from "@/lib/terminology";
 import { isSalesWorkflowPreset } from "@/lib/sales/solar-workflow/types";
 
@@ -25,6 +26,8 @@ export async function ClientManagerLayout({
   navClientId,
   workspaceTitle,
   workspaceDescription,
+  workspaceNote,
+  workspaceTitleActions,
   workspaceCanAddLead = false,
 }: {
   children: React.ReactNode;
@@ -41,6 +44,10 @@ export async function ClientManagerLayout({
   /** Company dashboard title block (same chrome as Team / Leads). */
   workspaceTitle?: string;
   workspaceDescription?: string;
+  /** Muted context line under the description. Not a second title. */
+  workspaceNote?: string;
+  /** Secondary actions beside the title. The shell does not repeat the title in the page body. */
+  workspaceTitleActions?: React.ReactNode;
   workspaceCanAddLead?: boolean;
 }) {
   const session = await getServerSession(authOptions);
@@ -178,8 +185,9 @@ export async function ClientManagerLayout({
     { href: "/client/settings", label: "Settings", icon: "settings" as const },
   ];
 
+  const planBadge = await loadWorkspacePlanBadge(session?.clientId ?? navClientId ?? null);
   const pageContent = workspaceShell ? (
-    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow}>
+    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} clientId={session?.clientId ?? navClientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
       <CompanyWorkspaceShell
       companyName={clientName ?? undefined}
       companyLogoUrl={logoUrl}
@@ -201,6 +209,8 @@ export async function ClientManagerLayout({
           breadcrumb={`Company / ${workspaceTitle}`}
           title={workspaceTitle}
           description={workspaceDescription}
+          note={workspaceNote}
+          titleActions={workspaceTitleActions}
           primaryAction={null}
         />
       ) : null}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PropertyRegisterEntry } from "@/lib/real-estate/property-register";
+import { formatViewingSlot, proposedViewingSlots, VIEWING_SLOT_LIMIT } from "@/lib/real-estate/workflow/viewing-form";
 
 type Payload = {
   entries: PropertyRegisterEntry[];
@@ -222,10 +223,44 @@ function ViewingFormLink({ clientId, address, listingId }: { clientId: string; a
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [slots, setSlots] = useState<string[]>([]);
+
+  function forgetLink() {
+    setLink("");
+    setCopied(false);
+  }
+
+  function addTime() {
+    if (!draft.trim()) {
+      setError(slots.length ? null : "Choose at least one proposed time.");
+      return;
+    }
+    const next = proposedViewingSlots(slots, draft);
+    if (next.error) {
+      setError(next.error);
+      return;
+    }
+    setSlots(next.slots);
+    setDraft("");
+    setError(null);
+    forgetLink();
+  }
+
+  function removeTime(iso: string) {
+    setSlots((current) => current.filter((slot) => slot !== iso));
+    setError(null);
+    forgetLink();
+  }
 
   async function generate() {
     if (!listingId) {
       setError("This property is still in preparation. A viewing form needs a listing.");
+      return;
+    }
+    const offered = proposedViewingSlots(slots, slots.length >= VIEWING_SLOT_LIMIT ? "" : draft);
+    if (offered.error) {
+      setError(offered.error);
       return;
     }
     setError(null);
@@ -235,13 +270,15 @@ function ViewingFormLink({ clientId, address, listingId }: { clientId: string; a
       const response = await fetch(`/api/clients/${clientId}/workflow/viewing-links`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId, slots: [], templateKey: "synthetic-viewing-acknowledgement" }),
+        body: JSON.stringify({ listingId, slots: offered.slots, templateKey: "synthetic-viewing-acknowledgement" }),
       });
       const json = await response.json().catch(() => ({})) as { path?: string; error?: string };
       if (!response.ok || !json.path) {
         setError(json.error ?? "The viewing form was not created.");
         return;
       }
+      setSlots(offered.slots);
+      setDraft("");
       setLink(`${window.location.origin}${json.path}`);
     } catch {
       setError("The viewing form was not created.");
@@ -267,9 +304,56 @@ function ViewingFormLink({ clientId, address, listingId }: { clientId: string; a
       <h2 className="font-display text-[22px] font-semibold leading-none tracking-[-0.03em] text-sales-text-primary">Viewing form</h2>
       <p className="mt-2 max-w-[52ch] text-[14px] text-sales-text-secondary">For {address}. The buyer chooses a time and signs. A signed form opens the buyer.</p>
       {listingId ? (
-        <button type="button" disabled={generating} onClick={() => void generate()} className="mt-4 inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60">
-          {generating ? "Generating" : "Generate link"}
-        </button>
+        <>
+          <div className="mt-4">
+            <label className="block text-[13px] font-medium text-sales-text-primary" htmlFor="viewing-proposed-time">
+              Proposed time
+            </label>
+            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+              <input
+                id="viewing-proposed-time"
+                type="datetime-local"
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError(null);
+                  forgetLink();
+                }}
+                className="h-11 min-w-0 flex-1 rounded-[10px] border border-sales-border bg-sales-bg px-3 text-[14px] text-sales-text-primary focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]"
+              />
+              <button
+                type="button"
+                onClick={addTime}
+                disabled={slots.length >= VIEWING_SLOT_LIMIT}
+                className="inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-bg px-4 text-[14px] font-semibold text-sales-text-primary transition-colors hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-40"
+              >
+                Add time
+              </button>
+            </div>
+          </div>
+          {slots.length ? (
+            <ul className="mt-3 divide-y divide-sales-border-subtle border-y border-sales-border-subtle" aria-label="Proposed times">
+              {slots.map((slot) => (
+                <li key={slot} className="flex items-center justify-between gap-3 py-2">
+                  <span className="text-[14px] text-sales-text-primary">{formatViewingSlot(slot).label}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${formatViewingSlot(slot).label}`}
+                    onClick={() => removeTime(slot)}
+                    className="inline-flex h-11 items-center justify-center rounded-[10px] px-2 text-[13px] font-semibold text-sales-text-primary underline focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-[13px] text-sales-text-secondary">Choose a time. Add time to offer more than one.</p>
+          )}
+          <button type="button" disabled={generating} onClick={() => void generate()} className="mt-4 inline-flex h-11 items-center justify-center rounded-[10px] bg-sales-brand px-4 text-[14px] font-semibold text-sales-brand-text transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)] disabled:opacity-60">
+            {generating ? "Generating" : "Generate link"}
+          </button>
+        </>
       ) : (
         <p className="mt-4 text-[13px] font-medium text-sales-text-secondary">This property is still in preparation. A viewing form is available once it is a listing.</p>
       )}

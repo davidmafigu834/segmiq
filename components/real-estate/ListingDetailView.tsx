@@ -11,7 +11,9 @@ import { ListingOffersSection, OfferDetailPanel } from "@/components/real-estate
 import { ListingMarketingSection } from "@/components/real-estate/marketing/ListingMarketingSection";
 import { MarketThisProperty } from "@/components/real-estate/listing-pages/MarketThisProperty";
 import { ContextCompliancePanel } from "@/components/real-estate/compliance/ContextCompliancePanel";
+import { ListingCollaboration } from "@/components/real-estate/properties/ListingCollaboration";
 import { PropertyFileLinks } from "@/components/real-estate/properties/PropertyFileLinks";
+import { PropertyStatusControl } from "@/components/real-estate/properties/PropertyStatusControl";
 import { JourneySharePanel } from "@/components/real-estate/workflow/JourneySharePanel";
 
 type MatchContact = {
@@ -30,11 +32,13 @@ export function ListingDetailView({
   listingId,
   analyticsBase = "/client/listing-pages",
   surface = "client",
+  canApprove = false,
 }: {
   clientId: string;
   listingId: string;
   analyticsBase?: string;
   surface?: "sales" | "client";
+  canApprove?: boolean;
 }) {
   const [listing, setListing] = useState<ListingRow | null>(null);
   const [matches, setMatches] = useState<MatchContact[]>([]);
@@ -45,6 +49,7 @@ export function ListingDetailView({
   const [openOfferId, setOpenOfferId] = useState<string | null>(null);
   const [offersKey, setOffersKey] = useState(0);
   const [photo, setPhoto] = useState(0);
+  const [deciding, setDeciding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +68,27 @@ export function ListingDetailView({
       cancelled = true;
     };
   }, [clientId, listingId]);
+
+  async function setApproval(approvalStatus: "pending_approval" | "approved") {
+    setDeciding(true);
+    try {
+      const res = await fetch(`/api/clients/${clientId}/listings/${listingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approval_status: approvalStatus }),
+      });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        setToast(j.error ?? (approvalStatus === "approved" ? "Approval failed" : "Could not submit this draft"));
+        return;
+      }
+      const j = (await res.json()) as { listing?: ListingRow };
+      if (j.listing) setListing(j.listing);
+      setToast(approvalStatus === "approved" ? "Listing approved" : "Submitted for approval");
+    } finally {
+      setDeciding(false);
+    }
+  }
 
   async function sendMatch(contactId: string) {
     setSendingId(contactId);
@@ -108,6 +134,15 @@ export function ListingDetailView({
       <header>
         <h1 className="font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-sales-text-primary">{listing.address?.trim() || listingLabel(listing)}</h1>
         <p className="mt-2 text-[14px] text-sales-text-secondary">{[place, category ? PROPERTY_CATEGORY_LABEL[category] : null, deal].filter(Boolean).join(" · ")}</p>
+        <div className="mt-3 max-w-xs">
+          <PropertyStatusControl
+            clientId={clientId}
+            listingId={listingId}
+            status={listing.status}
+            transactionType={listing.transaction_type}
+            onChanged={(status) => setListing((current) => (current ? { ...current, status } : current))}
+          />
+        </div>
         <p className="mt-1 text-[13px] text-sales-text-muted">
           {[
             statusLabel,
@@ -118,28 +153,28 @@ export function ListingDetailView({
             listing.size_sqm != null ? `${listing.size_sqm} m²` : null,
           ].filter(Boolean).join(" · ")}
         </p>
-        {listing.approval_status === "pending_approval" ? (
+        {listing.approval_status === "draft" ? (
           <button
             type="button"
-            className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-sales-brand px-4 text-[13px] font-semibold text-sales-brand-text"
-            onClick={async () => {
-              const res = await fetch(`/api/clients/${clientId}/listings/${listingId}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ approval_status: "approved" }),
-              });
-              if (!res.ok) {
-                const j = (await res.json().catch(() => ({}))) as { error?: string };
-                setToast(j.error ?? "Approval failed");
-                return;
-              }
-              const j = (await res.json()) as { listing?: ListingRow };
-              if (j.listing) setListing(j.listing);
-              setToast("Listing approved");
-            }}
+            disabled={deciding}
+            className="mt-3 inline-flex h-11 items-center rounded-[10px] bg-sales-brand px-4 text-[13px] font-semibold text-sales-brand-text disabled:opacity-60"
+            onClick={() => void setApproval("pending_approval")}
           >
-            Approve listing
+            {deciding ? "Submitting…" : "Submit for approval"}
           </button>
+        ) : null}
+        {listing.approval_status === "pending_approval" && canApprove ? (
+          <button
+            type="button"
+            disabled={deciding}
+            className="mt-3 inline-flex h-11 items-center rounded-[10px] bg-sales-brand px-4 text-[13px] font-semibold text-sales-brand-text disabled:opacity-60"
+            onClick={() => void setApproval("approved")}
+          >
+            {deciding ? "Approving…" : "Approve listing"}
+          </button>
+        ) : null}
+        {listing.approval_status === "pending_approval" && !canApprove ? (
+          <p className="mt-3 text-[13px] text-sales-text-secondary">Waiting for a manager to approve this listing.</p>
         ) : null}
       </header>
 
@@ -173,6 +208,8 @@ export function ListingDetailView({
       <JourneySharePanel clientId={clientId} listingId={listingId} />
 
       <PropertyFileLinks clientId={clientId} surface={surface} listingId={listingId} />
+
+      <ListingCollaboration clientId={clientId} listingId={listingId} />
 
       <div id="property-offers" className="rounded-[12px] border border-sales-border bg-sales-surface px-4 py-4">
       <ListingOffersSection

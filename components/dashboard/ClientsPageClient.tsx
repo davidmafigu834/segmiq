@@ -1,21 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, MoreHorizontal, Search } from "lucide-react";
-import { ClientAvatar } from "@/components/ClientAvatar";
-import { PlatformStatusBadge } from "@/components/platform/PlatformStatusBadge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/Table";
+import { WorkbenchMenu } from "@/components/platform/WorkbenchMenu";
+import { EmptyNote, Fact, Panel, WorkRow } from "@/components/platform/workbench";
 
 export type ClientsPageListRow = {
   id: string;
@@ -42,9 +32,10 @@ export function ClientsPageClient({
   clients: ClientsPageListRow[];
   loadError?: string | null;
 }) {
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const [menuId, setMenuId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -63,11 +54,21 @@ export function ClientsPageClient({
   const managedCount = clients.filter((c) => c.agency_managed).length;
   const selfServeCount = clients.length - managedCount;
 
+  const waiting = clients.find((c) => c.is_active === false) ?? clients.find((c) => c.name.trim().toLowerCase() === "pending setup");
+
   return (
-    <>
-      <p className="mb-5 max-w-2xl text-[13px] text-[var(--text-secondary)]">
-        Manage every organisation using SegmiQ.
+    <div className="space-y-8">
+      <p className="max-w-[62ch] text-[14px] text-[var(--text-secondary)]">
+        Open an organisation, then work through its record. Plan and billing stay on that record.
       </p>
+      {waiting ? (
+        <Fact
+          name={waiting.is_active === false ? `${waiting.name} is inactive.` : `${waiting.name} is still pending setup.`}
+          detail={waiting.is_active === false ? "Reactivate it from the row menu, or open the record and finish settings." : "The organisation exists. Finish setup from its record."}
+          action="Open organisation"
+          href={`/dashboard/clients/${waiting.id}`}
+        />
+      ) : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(
@@ -110,177 +111,66 @@ export function ClientsPageClient({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-[var(--border)]">
-          <EmptyState
-            icon={Building2}
-            title={query ? `No results for “${query}”` : "No organisations found"}
-            description={
-              query
-                ? "Try another organisation name, ID or industry."
-                : "No organisations match your current filters."
-            }
-            action={
-              query || filter !== "all" ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setQuery("");
-                    setFilter("all");
-                  }}
-                >
-                  Clear filters
-                </Button>
-              ) : null
-            }
+      <Panel title="Organisations" count={filtered.length}>
+        {filtered.length === 0 ? (
+          <EmptyNote
+            title={query ? `No results for “${query}”` : "No organisations"}
+            detail={query || filter !== "all" ? "Clear the search or the filter." : "Create an organisation from the top bar."}
           />
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
-          <Table>
-            <TableHeader>
-              <TableRow isHeader>
-                <TableHead>Organisation</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Industry</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((c) => (
-                <TableRow key={c.id} className="group">
-                  <TableCell>
-                    <Link href={`/dashboard/clients/${c.id}`} className="flex items-center gap-3">
-                      <ClientAvatar name={c.name} size="sm" />
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-[var(--text-primary)]">{c.name}</span>
-                        <span className="block truncate font-mono text-[11px] text-[var(--text-tertiary)]">
-                          {c.id.slice(0, 8)}
-                        </span>
-                      </span>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <PlatformStatusBadge
-                      kind={c.is_active === false ? "suspended" : "active"}
-                      label={c.is_active === false ? "Inactive" : "Active"}
-                    />
-                  </TableCell>
-                  <TableCell className="text-[13px] text-[var(--text-secondary)]">
-                    {c.agency_managed ? "Managed" : "Self-serve"}
-                  </TableCell>
-                  <TableCell className="text-[13px] text-[var(--text-secondary)]">
-                    {c.industry || "—"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px] text-[var(--text-secondary)]">
-                    {formatDate(c.created_at)}
-                  </TableCell>
-                  <TableCell>
-                    <RowMenu
-                      row={c}
-                      open={menuId === c.id}
-                      onToggle={() => setMenuId(menuId === c.id ? null : c.id)}
-                      onClose={() => setMenuId(null)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-    </>
-  );
-}
-
-function RowMenu({
-  row,
-  open,
-  onToggle,
-  onClose,
-}: {
-  row: ClientsPageListRow;
-  open: boolean;
-  onToggle: () => void;
-  onClose: () => void;
-}) {
-  const router = useRouter();
-  const ref = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    function onDoc(e: MouseEvent) {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    }
-    if (open) document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open, onClose]);
-
-  async function toggleActive() {
-    setBusy(true);
-    try {
-      await fetch(`/api/clients/${row.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: !(row.is_active !== false) }),
-      });
-      onClose();
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"
-        aria-label={`Actions for ${row.name}`}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onToggle();
-        }}
-      >
-        <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
-      </button>
-      {open ? (
-        <div className="absolute right-0 z-20 mt-1 w-48 rounded-md border border-[var(--border)] bg-[var(--surface-dropdown)] py-1 shadow-[var(--shadow-md)]">
-          <Link
-            href={`/dashboard/clients/${row.id}`}
-            className="block px-3 py-1.5 text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-            onClick={onClose}
-          >
-            Open organisation
-          </Link>
-          <Link
-            href={`/dashboard/clients/${row.id}/team`}
-            className="block px-3 py-1.5 text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-            onClick={onClose}
-          >
-            Manage users
-          </Link>
-          <Link
-            href={`/dashboard/clients/${row.id}/settings`}
-            className="block px-3 py-1.5 text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-            onClick={onClose}
-          >
-            Settings
-          </Link>
-          <div className="my-1 h-px bg-[var(--border)]" />
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void toggleActive()}
-            className="block w-full px-3 py-1.5 text-left text-[13px] text-[var(--error)] hover:bg-[var(--bg-tertiary)] disabled:opacity-50"
-          >
-            {row.is_active === false ? "Reactivate organisation" : "Suspend organisation"}
-          </button>
-        </div>
+        ) : (
+          <ul>
+            {filtered.map((c) => (
+              <WorkRow
+                key={c.id}
+                name={c.name}
+                meta={[c.industry || "No industry", c.agency_managed ? "Managed" : "Self-serve"].join(" · ")}
+                detail={`${c.is_active === false ? "Inactive" : "Active"} · created ${formatDate(c.created_at)}`}
+                mark={c.is_active === false ? "overdue" : c.name.trim().toLowerCase() === "pending setup" ? "today" : "waiting"}
+                action="Open"
+                href={`/dashboard/clients/${c.id}`}
+                extra={
+                  <WorkbenchMenu
+                    label={`Actions for ${c.name}`}
+                    items={[
+                      { id: "open", label: "Open organisation", href: `/dashboard/clients/${c.id}` },
+                      { id: "users", label: "Manage users", href: `/dashboard/clients/${c.id}/team` },
+                      { id: "settings", label: "Settings", href: `/dashboard/clients/${c.id}/settings` },
+                      {
+                        id: "active",
+                        label: c.is_active === false ? "Reactivate organisation" : "Suspend organisation",
+                        destructive: c.is_active !== false,
+                        disabled: busyId === c.id,
+                        onSelect: () => {
+                          setBusyId(c.id);
+                          void fetch(`/api/clients/${c.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ is_active: c.is_active === false }),
+                          }).finally(() => {
+                            setBusyId(null);
+                            router.refresh();
+                          });
+                        },
+                      },
+                    ]}
+                  />
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </Panel>
+      {query || filter !== "all" ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setQuery("");
+            setFilter("all");
+          }}
+        >
+          Clear filters
+        </Button>
       ) : null}
     </div>
   );

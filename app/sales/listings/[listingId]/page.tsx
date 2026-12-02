@@ -8,6 +8,7 @@ import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { ListingDetailView } from "@/components/real-estate/ListingDetailView";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import { shouldRedirectFromRealEstateRoute } from "@/lib/real-estate/gating";
+import { canApproveListings } from "@/lib/real-estate/listings";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function SalesListingDetailPage({ params }: { params: { lis
   return (
     <SalesLayout breadcrumb="Sales / PROPERTY" pageTitle="Property" hideShellHeader hideShellSidebar contentFlush>
       <SalesAppShell {...shell} breadcrumb="Sales / Properties" title="Property" description="The seller, the viewing form, and the offers on this property.">
-        <ListingDetailView clientId={session.clientId} listingId={params.listingId} analyticsBase="/sales/shared-listings" surface="sales" />
+        <ListingDetailView clientId={session.clientId} listingId={params.listingId} analyticsBase="/sales/shared-listings" surface="sales" canApprove={canApproveListings(session.role)} />
       </SalesAppShell>
     </SalesLayout>
   );

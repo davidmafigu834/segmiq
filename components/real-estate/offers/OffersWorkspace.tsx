@@ -194,7 +194,7 @@ export function OffersWorkspace({
             );
           })}
         </div>
-        <p className="text-[12px] leading-snug text-sales-text-secondary">An accepted offer is not a completed sale. Open the linked transaction when the offer has one.</p>
+        <p className="text-[12px] leading-snug text-sales-text-secondary">Accepted offers continue in Sales.</p>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <SearchInput
             value={q}
@@ -278,7 +278,7 @@ export function OffersWorkspace({
                   className="inline-flex h-8 items-center rounded-[8px] px-3 text-[12px] font-semibold text-sales-text-secondary hover:text-sales-text-primary"
                   onClick={() => router.push(inquiriesHref)}
                 >
-                  View inquiries
+                  View {variant === "agent" ? "buyers" : "inquiries"}
                 </button>
               </div>
             }
@@ -359,6 +359,7 @@ export function OffersWorkspace({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {variant === "manager" ? (
       <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
         <CompanyKpiCard
           item={{
@@ -397,6 +398,7 @@ export function OffersWorkspace({
           }}
         />
       </div>
+      ) : null}
 
       {openId && !overlayPanel ? (
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">

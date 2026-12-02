@@ -89,8 +89,11 @@ export function OwnerList({ clientId, basePath, framed = false }: { clientId: st
   }, [load]);
 
   useEffect(() => {
-    const id = new URL(window.location.href).searchParams.get("contactId");
+    const params = new URL(window.location.href).searchParams;
+    const id = params.get("contactId");
     if (id) setSelected(id);
+    const search = params.get("q");
+    if (search) setQ(search);
   }, []);
 
   const visible = owners.filter((owner) => {

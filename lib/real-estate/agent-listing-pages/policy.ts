@@ -63,6 +63,13 @@ export const DEFAULT_LISTING_PAGE_SETTINGS: AgencyListingPageSettings = {
 
 const PUBLIC_STATUSES = new Set(["available", "under_offer", "reserved", "sold", "let", "rented", "under_management"]);
 
+/** Stock the company website keeps, including a sale or letting so its status can change. */
+export const CATALOGUE_STATUSES = ["available", "under_offer", "reserved", "sold", "let", "rented"] as const;
+
+export function cataloguePublishesStatus(status: string | null | undefined): boolean {
+  return (CATALOGUE_STATUSES as readonly string[]).includes(String(status ?? ""));
+}
+
 export type ListingGateInput = {
   organisationId: string;
   listingOrganisationId: string;
@@ -414,10 +421,17 @@ const AUTOMATION_AGENTS = [
 
 export type BotClass = "human" | "preview" | "automation" | "unknown";
 
+/** A real browser, including WhatsApp and Instagram in-app browsers. Link-preview crawlers are not this. */
+function isBrowserShell(userAgent: string): boolean {
+  return /Mozilla\//i.test(userAgent) && /AppleWebKit|Chrome\/|Safari\//i.test(userAgent);
+}
+
 export function classifyUserAgent(userAgent: string | null | undefined): BotClass {
   const ua = userAgent?.trim() ?? "";
   if (!ua) return "unknown";
-  if (PREVIEW_AGENTS.some((pattern) => pattern.test(ua))) return "preview";
+  // WhatsApp's in-app browser includes "WhatsApp" in a normal browser UA. Only the crawler,
+  // which identifies itself as WhatsApp without a browser shell, is a preview fetch.
+  if (!isBrowserShell(ua) && PREVIEW_AGENTS.some((pattern) => pattern.test(ua))) return "preview";
   if (AUTOMATION_AGENTS.some((pattern) => pattern.test(ua))) return "automation";
   return "human";
 }

@@ -44,6 +44,7 @@ import {
 
 type Bundle = {
   opportunity: Record<string, unknown>;
+  listingApproval?: string | null;
   contact: { id: string; name: string | null; phone: string | null; email: string | null } | null;
   events: Array<Record<string, unknown>>;
   inspections: Array<Record<string, unknown>>;
@@ -131,6 +132,24 @@ export function AcquisitionDetail({
     return json;
   }
 
+  async function submitListing(id: string | null) {
+    if (!id) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/clients/${clientId}/listings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approval_status: "pending_approval" }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setError((json as { error?: string }).error ?? "Could not submit this draft");
+      return;
+    }
+    await load();
+  }
+
   const evidence = useMemo(
     () =>
       bundle
@@ -138,6 +157,7 @@ export function AcquisitionDetail({
             inspections: bundle.inspections,
             mandates: bundle.mandates,
             listingId: (bundle.opportunity.converted_listing_id as string | null) ?? null,
+            listingApproval: bundle.listingApproval ?? null,
           })
         : null,
     [bundle]
@@ -331,12 +351,15 @@ export function AcquisitionDetail({
           <ListingBlock
             status={String(opp.status)}
             listingHref={listingHref}
+            listingId={listingId}
+            listingApproval={(bundle.listingApproval as string | null) ?? null}
             canReview={canReview}
             hasValidMandate={evidence.hasValidMandate}
             decisionOk={listingDecision.ok}
             decisionError={listingDecision.ok ? null : listingDecision.error}
             busy={busy}
             onPrepare={() => void act({ action: "prepare_listing", managerOverride: canReview })}
+            onSubmit={() => void submitListing(listingId)}
           />
 
           <ReSection id="acq-history" title="Activity" flush>
@@ -387,7 +410,7 @@ export function AcquisitionDetail({
               <li key={choice.stage}>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || choice.blocked}
                   onClick={() => {
                     setStageOpen(false);
                     void act({ action: "stage", stage: choice.stage });
@@ -571,7 +594,7 @@ function InspectionForm({
         });
       }}
     >
-      <ReSection id="acq-inspection-card" title="Inspection" description="Saving adds an inspection on this opportunity. It is not a buyer viewing.">
+      <ReSection id="acq-inspection-card" title="Inspection" description="Notes from the property visit.">
         <nav className="-mx-1 mb-3 flex gap-2 overflow-x-auto" aria-label="Inspection sections">
           {INSPECTION_JUMPS.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="re-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-sales-border px-3 text-[13px] font-semibold text-sales-text-secondary">
@@ -882,21 +905,27 @@ function MandateForm({
 function ListingBlock({
   status,
   listingHref,
+  listingId,
+  listingApproval,
   canReview,
   hasValidMandate,
   decisionOk,
   decisionError,
   busy,
   onPrepare,
+  onSubmit,
 }: {
   status: string;
   listingHref: string | null;
+  listingId: string | null;
+  listingApproval: string | null;
   canReview: boolean;
   hasValidMandate: boolean;
   decisionOk: boolean;
   decisionError: string | null;
   busy: boolean;
   onPrepare: () => void;
+  onSubmit: () => void;
 }) {
   return (
     <ReSection id="acq-listing" title="Listing preparation" className="scroll-mt-4">
@@ -906,10 +935,30 @@ function ListingBlock({
           <p className="mt-1 text-[13px] text-sales-text-secondary">This opportunity was converted when the listing was approved. Whether buyers can see it still depends on the listing itself.</p>
           <Link href={listingHref} className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "mt-3 inline-flex min-h-11")}>Open listing</Link>
         </>
+      ) : listingId && listingApproval === "draft" ? (
+        <>
+          <p className="text-[14px] font-medium">This listing is still a draft.</p>
+          <p className="mt-1 text-[13px] text-sales-text-secondary">Submit it for approval. A manager can approve it after that, and the property can then be marketed.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "min-h-11")} onClick={onSubmit}>
+              {busy ? "Submitting…" : "Submit for approval"}
+            </button>
+            {listingHref ? (
+              <Link href={listingHref} className={cn(salesMenuTriggerClass({ variant: "secondary", size: "md" }), "inline-flex min-h-11")}>Open listing draft</Link>
+            ) : null}
+          </div>
+        </>
+      ) : listingId && listingApproval === "pending_approval" ? (
+        <>
+          <p className="text-[14px] font-medium">Waiting for a manager to approve this listing.</p>
+          {listingHref ? (
+            <Link href={listingHref} className={cn(salesMenuTriggerClass({ variant: "primary", size: "md" }), "mt-3 inline-flex min-h-11")}>Open listing</Link>
+          ) : null}
+        </>
       ) : listingHref ? (
         <>
-          <p className="text-[14px] font-medium">A listing draft already exists.</p>
-          <Link href={listingHref} className={cn(salesMenuTriggerClass({ variant: "secondary", size: "md" }), "mt-3 inline-flex min-h-11")}>Open listing draft</Link>
+          <p className="text-[14px] font-medium">A listing has been prepared.</p>
+          <Link href={listingHref} className={cn(salesMenuTriggerClass({ variant: "secondary", size: "md" }), "mt-3 inline-flex min-h-11")}>Open listing</Link>
         </>
       ) : decisionOk ? (
         <>

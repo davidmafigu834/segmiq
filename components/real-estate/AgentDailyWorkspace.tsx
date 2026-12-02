@@ -7,12 +7,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
+  CalendarClock,
+  CircleCheck,
   ClipboardList,
   FileCheck2,
   Handshake,
   Landmark,
   MessageSquareText,
-  Plus,
   ScrollText,
   Search,
   ShieldCheck,
@@ -22,6 +23,9 @@ import { DealSideBadge } from "@/components/real-estate/DealSideBadge";
 import { RealEstateInquiryWorkspace } from "@/components/real-estate/RealEstateInquiryWorkspace";
 import { OfferDetailPanel } from "@/components/real-estate/offers/OfferDetailPanel";
 import { ComplianceCasePanel } from "@/components/real-estate/compliance/ComplianceCasePanel";
+import { MarketingDeskCard } from "@/components/real-estate/MarketingDeskCard";
+import { TodayCommandBar, useTodayView } from "@/components/real-estate/TodayCommandBar";
+import { marketingDeskHasContent } from "@/lib/real-estate/agent-listing-pages/desk";
 import type { AgentReDashboard } from "@/lib/sales/get-agent-real-estate-dashboard";
 import type { TransactionListRow } from "@/lib/real-estate/transaction-service";
 import type { OfferAttentionReason } from "@/lib/real-estate/offers";
@@ -38,7 +42,6 @@ import {
   ReList,
   ReMetricGrid,
   ReMetricOverview,
-  RePageHeader,
   RePartialNotice,
   ReRowAction,
   ReSection,
@@ -133,10 +136,6 @@ function followUpTime(dueAt: string): string | null {
   return timeLabel(dueAt);
 }
 
-function todayLabel(): string {
-  return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-}
-
 function ActiveWorkTile({ title, detail, href }: { title: string; detail: string; href: string }) {
   return (
     <article className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--re-radius-card,12px)] border border-[var(--sales-card-border,var(--sales-border-subtle))] bg-sales-surface px-3 py-3">
@@ -191,6 +190,7 @@ export function AgentDailyWorkspace({
   const [openCaseId, setOpenCaseId] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [showAllAttention, setShowAllAttention] = useState(false);
+  const [view, setView] = useTodayView();
 
   const buyerReports = useReFetch<{ priorities?: BuyerPriority[] }>(`/api/clients/${clientId}/buyer-reports`);
   const buyerMetrics = useReFetch<BuyerMetrics>(`/api/clients/${clientId}/buyer-searches?metrics=1`);
@@ -405,12 +405,6 @@ export function AgentDailyWorkspace({
   const txnTotal = transactions.status === "ready" ? transactions.data.counts?.active ?? txnRows.length : null;
 
   const attentionCount = attention.length;
-  const daySummary =
-    attentionCount > 0
-      ? `${attentionCount} ${attentionCount === 1 ? "item needs" : "items need"} your next action`
-      : buyerReports.status === "loading"
-        ? "Checking what needs your next action"
-        : "Nothing needs your next action right now";
 
   let mobileSeen = 0;
   const attentionBlocks = GROUP_ORDER.flatMap((group) => {
@@ -425,55 +419,16 @@ export function AgentDailyWorkspace({
   });
 
   return (
-    <div className="space-y-3 layout:space-y-[var(--re-section-gap,16px)]">
-      <header className="layout:hidden">
-        <p className="text-[12px] font-medium leading-4 text-sales-text-muted">{todayLabel()}</p>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <h1 className="min-w-0 font-display text-[24px] font-semibold leading-none tracking-[-0.02em] text-sales-text-primary">Today</h1>
-          <div className="flex shrink-0 gap-2">
-            <button type="button" onClick={() => router.push("/sales/listings/viewing")} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-surface px-4 text-[14px] font-medium text-sales-text-primary hover:bg-sales-surface-hover">
-              Add buyer
-            </button>
-            <button type="button" onClick={() => router.push("/sales/listings/mandate")} className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-sales-brand px-4 text-[14px] font-medium text-sales-brand-text">
-              <Plus size={16} strokeWidth={1.75} aria-hidden />
-              New seller form
-            </button>
-          </div>
-        </div>
-        <p className="mt-1 text-[13px] leading-snug text-sales-text-secondary">{daySummary}</p>
-      </header>
-      <RePageHeader
-        className="hidden layout:flex"
-        context={todayLabel()}
-        title="Today"
-        description={
-          attentionCount > 0
-            ? `${attentionCount} ${attentionCount === 1 ? "item needs" : "items need"} your next action.`
-            : buyerReports.status === "loading"
-              ? "Checking what needs your next action."
-              : "Nothing needs your next action right now."
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => router.push("/sales/listings/viewing")} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-sales-border bg-sales-surface px-4 text-[14px] font-medium text-sales-text-primary hover:bg-sales-surface-hover">
-              Add buyer
-            </button>
-            <button type="button" onClick={() => router.push("/sales/listings/mandate")} className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-sales-brand px-4 text-[14px] font-medium text-sales-brand-text">
-              <Plus size={16} strokeWidth={1.75} aria-hidden />
-              New seller form
-            </button>
-          </div>
-        }
-      />
+    <div className="space-y-6 layout:space-y-8">
+      <TodayCommandBar clientId={clientId} view={view} onViewChange={setView} />
 
-      <div className="grid grid-cols-1 items-start gap-3 layout:grid-cols-12 layout:gap-[var(--re-section-gap,16px)]">
+      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-7 layout:grid-cols-12 layout:gap-y-8">
         <ReSection
           id="re-agent-attention"
           title="Needs your attention"
-          description="Important customers, properties and deals that need your next action."
-          hideMobileDescription
+          titleOutside
           count={attentionCount}
-          className="order-1 layout:order-none layout:col-span-8"
+          className={cn("order-1 layout:order-none", view === "stacked" ? "layout:col-span-12" : "layout:col-span-8")}
           flush
           action={<ReViewAll href="/sales/pipeline" label="Pipeline" />}
         >
@@ -490,8 +445,9 @@ export function AgentDailyWorkspace({
               <ReSkeletonRows rows={3} label="Loading your priorities" />
             ) : (
               <ReEmptyState
-                title="Nothing needs your attention right now"
-                description="New inquiries, offers waiting on you and overdue follow-ups will show here as they come in."
+                icon={<CircleCheck />}
+                title="You're all caught up"
+                description="New inquiries, offers waiting on you and overdue follow-ups show here as they come in."
               />
             )
           ) : (
@@ -551,16 +507,17 @@ export function AgentDailyWorkspace({
         <ReSection
           id="re-agent-schedule"
           title="Today's schedule"
+          titleOutside
           count={schedule.length}
-          className="order-2 layout:order-none layout:col-span-4"
+          className={cn("order-2 layout:order-none", view === "stacked" ? "layout:col-span-12" : "layout:col-span-4")}
           flush
           action={<ReViewAll href="/sales/calendar" label="Calendar" />}
         >
           {schedule.length === 0 ? (
             <ReEmptyState
-              title="Nothing scheduled today"
-              description="Viewings and follow-ups due today appear here in time order. Overdue follow-ups stay in Needs your attention."
-              compact
+              icon={<CalendarClock />}
+              title="Your day is clear"
+              description="Viewings and follow-ups due today show here in time order."
             />
           ) : (
             <ul aria-label="Today's schedule" className="divide-y divide-sales-border-subtle">
@@ -595,8 +552,14 @@ export function AgentDailyWorkspace({
           )}
         </ReSection>
 
+        {marketingDeskHasContent(data.marketing) ? (
+          <div className="order-2 min-w-0 layout:order-none layout:col-span-12">
+            <MarketingDeskCard desk={data.marketing} />
+          </div>
+        ) : null}
+
         <div className="order-2 min-w-0 layout:order-none layout:col-span-12">
-          <h2 className="mb-2 text-[15px] font-semibold tracking-[-0.01em] text-sales-text-primary layout:mb-3">My active work</h2>
+          <h2 className="mb-3 font-display text-[18px] font-semibold leading-tight tracking-[-0.02em] text-sales-text-primary">My active work</h2>
           <div className="grid grid-cols-1 gap-2 layout:hidden">
             <ActiveWorkTile
               title="Buyers and tenants"
@@ -630,10 +593,12 @@ export function AgentDailyWorkspace({
               href="/sales/transactions"
             />
           </div>
-          <div className="hidden items-start gap-[var(--re-section-gap,16px)] layout:grid layout:grid-cols-2 xl:grid-cols-3">
+          <div className={cn("hidden items-start gap-x-4 gap-y-6 layout:grid", view === "stacked" ? "layout:grid-cols-1" : "layout:grid-cols-2 xl:grid-cols-3")}>
             <ReSection
               id="re-agent-buyers"
               title="Buyers & tenants"
+              titleOutside
+              headingLevel={3}
               action={<ReViewAll href="/sales/buyers" />}
             >
               {buyerMetrics.status === "loading" ? (
@@ -667,6 +632,8 @@ export function AgentDailyWorkspace({
             <ReSection
               id="re-agent-sellers"
               title="Seller mandates"
+              titleOutside
+              headingLevel={3}
               flush
               action={<ReViewAll href="/sales/mandates" />}
             >
@@ -695,9 +662,11 @@ export function AgentDailyWorkspace({
             <ReSection
               id="re-agent-transactions"
               title="Transactions in progress"
+              titleOutside
+              headingLevel={3}
               count={txnTotal}
               flush
-              className="md:col-span-2 xl:col-span-1"
+              className={view === "stacked" ? undefined : "md:col-span-2 xl:col-span-1"}
               action={<ReViewAll href="/sales/transactions" />}
             >
               {transactions.status === "loading" ? (
@@ -705,7 +674,7 @@ export function AgentDailyWorkspace({
               ) : transactions.status === "error" ? (
                 <ReErrorState onRetry={transactions.reload} />
               ) : txnRows.length === 0 ? (
-                <ReEmptyState compact title="No transactions in progress" description="Accepted offers move here once a transaction is opened." />
+                <ReEmptyState icon={<Landmark />} title="No transactions in progress" description="Accepted offers move here once a transaction is opened." />
               ) : (
                 <ReList label="Transactions in progress">
                   {txnRows.slice(0, 4).map((row) => (

@@ -101,7 +101,6 @@ export function BuyerSalesWorkspace({ clientId, basePath, framed = false }: { cl
   const [listTotal, setListTotal] = useState<number | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [metricsState, setMetricsState] = useState<"loading" | "ready" | "error">("loading");
-  const [team, setTeam] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [dialCode, setDialCode] = useState("263");
@@ -158,8 +157,6 @@ export function BuyerSalesWorkspace({ clientId, basePath, framed = false }: { cl
       setMetrics(metricJson.metrics ?? null);
       setMetricsState("ready");
     } else setMetricsState("error");
-    const teamRes = await fetch(`/api/clients/${clientId}/buyer-reports?report=operations`);
-    if (teamRes.ok) setTeam(await teamRes.json());
     setLoading(false);
   }
 
@@ -293,7 +290,7 @@ export function BuyerSalesWorkspace({ clientId, basePath, framed = false }: { cl
     <div className={framed ? reEmbeddedShell : shell}>
       <RePageHeader
         title="Buyers & tenants"
-        description="Manage property searches, customer relationships and active buying journeys."
+        description="People who want to buy or rent, and the searches you are working."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex h-11 items-center rounded-[var(--re-radius-control,8px)] border border-sales-border p-0.5" role="group" aria-label="Directory view">
@@ -330,13 +327,6 @@ export function BuyerSalesWorkspace({ clientId, basePath, framed = false }: { cl
       </ReMetricGrid>
       </ReMetricOverview>
       </div>
-
-      {team ? (
-        <p className="hidden text-[13px] text-sales-text-secondary md:block">
-          Team view: {String(team.buyers ?? "—")} buyers and {String(team.tenants ?? "—")} tenants, counted as people. {String(team.activeSearches)} active searches, {String(team.pausedSearches)} paused, {String(team.searchesWithoutNextAction)} with no next action.
-          {team.incomplete ? " This team count is incomplete." : ""} An accepted offer is not a completed sale.
-        </p>
-      ) : null}
 
       <div className="flex min-w-0 items-center gap-2">
         <label className="min-w-0 flex-1">
@@ -552,7 +542,7 @@ export function BuyerSalesWorkspace({ clientId, basePath, framed = false }: { cl
               <div className="flex justify-end gap-2">
                 <button type="button" className="re-focus min-h-11 px-3 text-[14px] font-semibold text-sales-text-secondary" onClick={closeCreate} disabled={busy}>Cancel</button>
                 <Button type="submit" form="new-search" variant="primary" size="md" loading={busy}>
-                  {busy ? "Saving…" : "Create search"}
+                  {busy ? "Saving…" : form.intent === "rental" ? "Save tenant" : "Save buyer"}
                 </Button>
               </div>
             </div>

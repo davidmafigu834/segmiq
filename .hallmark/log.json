@@ -1,5 +1,27 @@
 [
   {
+    "date": "2026-11-17",
+    "scope": "mock",
+    "macrostructure": "bespoke project issue",
+    "theme": "custom",
+    "theme_axes": "light / roman-serif / warm",
+    "vibe": "cold paper, graphite ink, conduit orange",
+    "enrichment": "stand-in job photography",
+    "nav": "masthead",
+    "footer": "statement",
+    "brief": "Rafter Solar magazine mock: Orchard House project issue, original, not the SegmiQ solar UI."
+  },
+  {
+    "date": "2026-11-15",
+    "scope": "app",
+    "macrostructure": "Workbench",
+    "theme": "SegmiQ operations",
+    "design_system": "design.md",
+    "enrichment": "none",
+    "nav": "side rail",
+    "brief": "Superadmin UI studio: one decision, the next record, then the register. Real-estate shell, live platform navigation. Production pages untouched."
+  },
+  {
     "date": "2026-11-12",
     "scope": "app",
     "macrostructure": "Listing",

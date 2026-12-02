@@ -240,7 +240,11 @@ test("real estate, solar and general organisations resolve to their experiences"
   assert.equal(solar.capabilities.featureFlags.solarWorkflow, true);
   assert.equal(solar.capabilities.featureFlags.demoWorkspace, true);
   assert.equal(solar.organisation.workspaceMode, "demo");
-  assert.ok(solar.navigation.destinations.some((d) => d.id === "PROJECTS"));
+  assert.deepEqual(solar.navigation.destinations.map((d) => d.id), ["DASHBOARD", "WHATSAPP", "PIPELINE", "LEADS", "QUOTES", "MY_WORK", "PROJECTS", "CALENDAR"]);
+  assert.equal(solar.navigation.destinations.find((d) => d.id === "DASHBOARD")?.label, "Dashboard");
+  assert.equal(solar.navigation.destinations.find((d) => d.id === "PIPELINE")?.label, "Solar Pipeline");
+  assert.deepEqual(solar.navigation.primary, ["DASHBOARD", "WHATSAPP", "PIPELINE", "PROJECTS"]);
+  assert.equal(solar.navigation.destinations.some((d) => d.id === "PROJECTS"), true);
   assert.equal(solar.navigation.destinations.some((d) => d.id === "LISTINGS"), false);
 
   const general = (await bootstrapAs(data, ok(authFor(userRow(data, "sp-a"))))).body as unknown as SalesAppBootstrapV1;
@@ -265,11 +269,12 @@ test("solo salesperson keeps the solo home variant and solo dashboard", async ()
 
 test("currency and time zone are null/default when not configured, real values when set", async () => {
   const data = seed();
+  data.agency_settings.push({ id: "singleton", default_timezone: "America/New_York" });
   const bare = (await bootstrapAs(data, ok(authFor(userRow(data, "sp-a"))))).body as unknown as SalesAppBootstrapV1;
   assert.deepEqual(bare.salesConfiguration.currency, { quotationDefault: null, supported: [], source: "NOT_CONFIGURED" });
   assert.equal(bare.salesConfiguration.timeZone.configured, null);
   assert.equal(bare.salesConfiguration.timeZone.source, "PLATFORM_DEFAULT");
-  assert.equal(typeof bare.salesConfiguration.timeZone.effective, "string");
+  assert.equal(bare.salesConfiguration.timeZone.effective, "Africa/Harare");
   assert.equal(bare.capabilities.restrictions.quotationMarginVisibleToSalespeople, null);
 
   data.client_marketing_settings.push({ client_id: "org-a", timezone: "Africa/Johannesburg" });

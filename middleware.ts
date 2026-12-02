@@ -88,6 +88,11 @@ export async function middleware(req: NextRequest) {
       return NextResponse.next();
     }
 
+    // UI experiments. The pages themselves 404 in production.
+    if (path === "/dev" || path.startsWith("/dev/")) {
+      return NextResponse.next();
+    }
+
     const cloudEntryRedirect = await redirectIfAuthenticatedCloudEntry(req, path, true);
     if (cloudEntryRedirect) return cloudEntryRedirect;
 
@@ -229,11 +234,11 @@ export async function middleware(req: NextRequest) {
     path.startsWith("/d/") ||
     path.startsWith("/p/") ||
     path.startsWith("/property/") ||
+    path.startsWith("/journey/") ||
     path.startsWith("/verify/") ||
     path.startsWith("/api/public/compliance") ||
-    path.startsWith("/dev/listing-preview") ||
-    path.startsWith("/dev/compliance-preview") ||
-    path.startsWith("/dev/real-estate-ui") ||
+    path === "/dev" ||
+    path.startsWith("/dev/") ||
     path.startsWith("/f/") ||
     path === "/cloud" ||
     path === "/cloud/login" ||
@@ -254,7 +259,7 @@ export async function middleware(req: NextRequest) {
       return releaseDemoSession(req);
     }
     const response = withListingVisitor(req);
-    if (path.startsWith("/verify/") || path.startsWith("/api/public/compliance")) {
+    if (path.startsWith("/verify/") || path.startsWith("/journey/") || path.startsWith("/api/public/compliance")) {
       response.headers.set("Referrer-Policy", "no-referrer");
       response.headers.set("Cache-Control", "no-store");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -384,6 +389,7 @@ const CLOUD_RESERVED_SEGMENTS = new Set([
   "forgot-password",
   "reset-password",
   "dashboard",
+  "dev",
   "share",
   "help",
   "cloud",

@@ -1,5 +1,6 @@
 package com.segmiq.sales
 
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -11,10 +12,23 @@ import androidx.test.platform.app.InstrumentationRegistry
 internal fun savePremiumCapture(context: Context, name: String, bitmap: Bitmap) {
     check(Build.VERSION.SDK_INT >= 29) { "Premium capture suite requires an API 29+ emulator" }
     val resolver = context.contentResolver
+    val folder = InstrumentationRegistry.getArguments().getString("premiumCaptureDirectory") ?: "segmiq-premium-ui"
+    val display = "$name.png"
+    resolver.query(
+        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        arrayOf(MediaStore.Downloads._ID),
+        "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
+        arrayOf("$name%"),
+        null,
+    )?.use { existing ->
+        val idColumn = existing.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+        while (existing.moveToNext()) {
+            resolver.delete(ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, existing.getLong(idColumn)), null, null)
+        }
+    }
     val values = ContentValues().apply {
-        put(MediaStore.Downloads.DISPLAY_NAME, "$name.png")
+        put(MediaStore.Downloads.DISPLAY_NAME, display)
         put(MediaStore.Downloads.MIME_TYPE, "image/png")
-        val folder = InstrumentationRegistry.getArguments().getString("premiumCaptureDirectory") ?: "segmiq-premium-ui"
         put(MediaStore.Downloads.RELATIVE_PATH, "Download/$folder")
         put(MediaStore.Downloads.IS_PENDING, 1)
     }

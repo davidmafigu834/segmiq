@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rafter, Issue 04, Orchard House</title>
+  <meta name="description" content="A project issue from Rafter Solar. Orchard House: the west roof, the dormer left clear, the inverter beside the board.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    /* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5
+     * macrostructure: bespoke project issue · tone: editorial, austere · anchor hue: conduit orange
+     * theme: custom · paper light · display roman-serif · accent warm
+     */
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      overflow-x: clip;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      color-scheme: light;
+    }
+    body {
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      line-height: 1.5;
+      font-optical-sizing: auto;
+    }
+    img { max-width: 100%; display: block; }
+    figure { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+    h1, h2, p { overflow-wrap: anywhere; min-width: 0; }
+    h1, h2 { font-style: normal; font-weight: 600; letter-spacing: -0.03em; line-height: 0.96; margin: 0; }
+
+    .skip {
+      position: absolute;
+      left: var(--space-md);
+      top: 0;
+      transform: translateY(-120%);
+      background: var(--color-ink);
+      color: var(--color-paper);
+      padding: var(--space-xs) var(--space-md);
+      z-index: var(--z-skip);
+    }
+    .skip:focus { transform: none; outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-bar);
+      height: var(--bar-h);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-inline: var(--space-md);
+      background: var(--color-paper);
+      border-bottom: var(--rule-hair) solid var(--color-line);
+      white-space: nowrap;
+    }
+    .nameplate {
+      border: 0;
+      background: transparent;
+      padding: 0 var(--space-xs);
+      min-height: 40px;
+      font-family: var(--font-nameplate);
+      font-weight: 700;
+      font-size: 1.55rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .bar-issue {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+    }
+    .bar-count {
+      margin: 0 0 0 auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-nav { display: flex; gap: var(--space-xs); }
+    .nav-btn, .survey-btn {
+      min-height: 40px;
+      border-radius: var(--radius-none);
+      padding: 0 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1;
+      transition: background var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+    }
+    .nav-btn {
+      border: var(--rule-hair) solid var(--color-ink);
+      background: transparent;
+    }
+    .nav-btn.is-next {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    .nav-btn:hover, .nameplate:hover { background: var(--color-paper-2); }
+    .nav-btn.is-next:hover { background: var(--color-ink-hover); }
+    .nav-btn:active, .nameplate:active, .survey-btn:active { transform: translateY(1px); }
+    .nav-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.38;
+      transform: none;
+    }
+    .nav-btn:focus-visible, .nameplate:focus-visible, .survey-btn:focus-visible, input:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 3px;
+    }
+
+    .progress {
+      position: sticky;
+      top: var(--bar-h);
+      z-index: var(--z-progress);
+      height: var(--rule-mark);
+      background: var(--color-paper-2);
+    }
+    .progress span {
+      display: block;
+      height: 100%;
+      background: var(--color-accent);
+      transform: scaleX(var(--progress));
+      transform-origin: left center;
+      transition: transform var(--dur-page) var(--ease-out);
+    }
+
+    .sheet { padding-bottom: var(--space-2xl); }
+    .sheet-cover { padding-bottom: 0; }
+    .sheet[hidden] { display: none; }
+    .sheet:not([hidden]) { animation: sheet-in var(--dur-page) var(--ease-out); }
+    @keyframes sheet-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .inner {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin-inline: auto;
+    }
+    .sheet-body { padding-top: var(--space-2xl); }
+
+    .cover {
+      height: calc(100dvh - var(--bar-h) - var(--rule-mark));
+      max-height: calc(100dvh - var(--bar-h) - var(--rule-mark));
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .cover-frame { min-height: 0; min-width: 0; overflow: hidden; background: var(--color-ink); }
+    .cover-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 58% 46%;
+    }
+    .cover-band {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin-inline: auto;
+      padding: var(--space-lg) 0 var(--space-xl);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .cover-kicker {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+    }
+    .cover h1 { font-family: var(--font-display); font-size: clamp(2.7rem, 6vw, 5.4rem); max-width: 11ch; }
+    .cover-deck { margin: 0; max-width: 36ch; font-size: var(--text-lead); line-height: 1.3; }
+
+    .story h2, .decisions h2, .hardware h2, .board h2, .survey h2 {
+      font-family: var(--font-display);
+      font-size: var(--text-title);
+      max-width: 16ch;
+      margin-bottom: var(--space-xl);
+    }
+    .story-grid, .board-grid, .hardware-grid {
+      display: grid;
+      gap: var(--space-xl);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .prose { max-width: var(--measure); }
+    .prose p { margin: 0 0 var(--space-md); }
+    .prose p:last-child { margin-bottom: 0; }
+    .marginal {
+      margin: 0;
+      max-width: 16ch;
+      font-family: var(--font-display);
+      font-size: var(--text-lead);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .marginal::before {
+      content: "";
+      display: block;
+      width: 3rem;
+      height: var(--rule-mark);
+      background: var(--color-accent);
+      margin-bottom: var(--space-md);
+    }
+
+    .frame-wide { aspect-ratio: 16 / 9; overflow: hidden; background: var(--color-paper-2); }
+    .frame-tile { aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-paper-2); }
+    .frame-square { aspect-ratio: 1; overflow: hidden; background: var(--color-paper-2); }
+    .frame-wide img, .frame-tile img, .frame-square img, .cover-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .caption {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin: var(--space-md) auto 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+      line-height: 1.45;
+    }
+    figcaption.caption { width: auto; margin: var(--space-sm) 0 0; }
+
+    .decisions dl { margin: 0; max-width: 46rem; }
+    .decisions dt {
+      font-family: var(--font-nameplate);
+      font-weight: 700;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      letter-spacing: -0.015em;
+      line-height: 0.95;
+      padding-top: var(--space-lg);
+    }
+    .decisions dt:first-child { padding-top: 0; }
+    .decisions dd {
+      margin: var(--space-xs) 0 0;
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--rule-hair) solid var(--color-line);
+      max-width: var(--measure);
+      color: var(--color-ink-soft);
+    }
+
+    .hardware-stack { display: grid; gap: var(--space-lg); align-content: start; }
+
+    .board-grid { align-items: start; }
+    .board-copy p { margin: 0 0 var(--space-md); max-width: var(--measure); }
+    .note {
+      margin: var(--space-lg) 0 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+    }
+
+    .evening-band { margin: 0; background: var(--color-ink); max-height: 58vh; }
+    .closer {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin: var(--space-2xl) auto 0;
+      font-family: var(--font-display);
+      font-size: var(--text-display-s);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      max-width: 16ch;
+    }
+    .closer-note {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin: var(--space-lg) auto 0;
+      max-width: var(--measure);
+    }
+
+    .survey-form {
+      display: grid;
+      gap: var(--space-md);
+      max-width: 26rem;
+    }
+    .field { display: grid; gap: var(--space-xs); }
+    .field span {
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+    }
+    .hint, .form-msg { margin: 0; font-size: var(--text-small); }
+    .hint { color: var(--color-ink-soft); max-width: 42ch; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 12px;
+      border: var(--rule-hair) solid var(--color-ink);
+      border-radius: var(--radius-none);
+      background: var(--color-paper);
+    }
+    input::placeholder { color: var(--color-ink-soft); }
+    .survey-btn {
+      justify-self: start;
+      border: var(--rule-hair) solid var(--color-accent-press);
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-family: var(--font-nameplate);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.02em;
+      padding-inline: 18px;
+    }
+    .survey-btn:hover { background: var(--color-accent-hover); }
+    .survey-btn:disabled { cursor: progress; opacity: 0.7; }
+    .form-msg[data-kind="error"] { color: var(--color-accent-text); }
+    .disclaimer {
+      margin: var(--space-2xl) 0 0;
+      max-width: 52ch;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+      line-height: 1.5;
+    }
+    .folio {
+      width: min(var(--page), calc(100% - 2 * var(--space-lg)));
+      margin: var(--space-2xl) auto 0;
+      padding-top: var(--space-sm);
+      border-top: var(--rule-hair) solid var(--color-line);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      color: var(--color-ink-soft);
+    }
+    .sheet-cover .folio { width: auto; margin: var(--space-md) 0 0; }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (min-width: 800px) {
+      .story-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); align-items: end; }
+      .hardware-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr); align-items: start; }
+      .board-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: start; gap: var(--space-2xl); }
+      .marginal { justify-self: end; }
+    }
+    @media (max-width: 720px) {
+      .bar-issue { display: none; }
+      .bar { padding-inline: var(--space-sm); gap: var(--space-xs); }
+      .inner, .cover-band, .caption, .closer, .closer-note, .folio {
+        width: min(var(--page), calc(100% - 2 * var(--space-md)));
+      }
+      .sheet-body { padding-top: var(--space-xl); }
+      .cover h1 { max-width: none; font-size: clamp(1.85rem, 8vw, 3.1rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sheet:not([hidden]) { animation: none; }
+      .nav-btn, .nameplate, .survey-btn, .progress span { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#sheet">Skip to page</a>
+  <header class="bar">
+    <button type="button" class="nameplate" id="home">Rafter</button>
+    <p class="bar-issue">Issue 04, Orchard House</p>
+    <p class="bar-count"><span id="num">01</span> of <span id="total">08</span></p>
+    <div class="bar-nav">
+      <button type="button" class="nav-btn" id="prev">Prev</button>
+      <button type="button" class="nav-btn is-next" id="next">Next</button>
+    </div>
+  </header>
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+
+  <main id="sheet">
+    <article class="sheet sheet-cover" id="cover" data-title="Cover">
+      <div class="cover">
+        <figure class="cover-frame">
+          <img src="img/rafter-cover.jpg" alt="A pale stucco house with a charcoal tile roof. A black solar array stops short of the dormer. Dry grass and an olive tree in late light." width="1200" height="1600">
+        </figure>
+        <div class="cover-band">
+          <p class="cover-kicker">Issue 04, Orchard House</p>
+          <h1>West roof.<br>Dormer left clear.</h1>
+          <p class="cover-deck">The week the array was commissioned.</p>
+          <p class="folio"><span>Rafter Solar</span><span>01</span></p>
+        </div>
+      </div>
+    </article>
+
+    <article class="sheet" id="record" data-title="The record" hidden>
+      <div class="inner sheet-body story">
+        <h2>The roof, on record.</h2>
+        <div class="story-grid">
+          <div class="prose">
+            <p>Rafter Solar prints a finished roof as an issue. Orchard House is the fourth. The pictures were made for the job file, then kept because the decisions are easier to see than to describe.</p>
+            <p>The west pitch carries one rectangle of modules. The dormer stays a window. The inverter sits on the garage wall, next to the board that was already there.</p>
+            <p>Output, tariff, and payback stay in the proposal. This issue is the roof, the wall, and what was left alone.</p>
+          </div>
+          <p class="marginal">One rectangle. The dormer stays a window.</p>
+        </div>
+        <p class="folio"><span>The record</span><span>02</span></p>
+      </div>
+    </article>
+
+    <article class="sheet" id="orchard" data-title="From the orchard" hidden>
+      <figure class="plate frame-wide">
+        <img src="img/rafter-garden.jpg" alt="The house from a gravel path between olive trees. The solar array is a dark rectangle on the main roof, clear of the dormer." width="1600" height="900">
+        <figcaption class="caption">From the orchard path. One rectangle on the west pitch. The dormer is still a window.</figcaption>
+      </figure>
+      <p class="folio"><span>From the orchard</span><span>03</span></p>
+    </article>
+
+    <article class="sheet" id="decisions" data-title="What we left alone" hidden>
+      <div class="inner sheet-body decisions">
+        <h2>What we left alone.</h2>
+        <dl>
+          <dt>Stop short of the dormer</dt>
+          <dd>Two courses of tile stay clear, so the window still reads as a window from the garden.</dd>
+          <dt>Keep one rectangle</dt>
+          <dd>The array does not step around the dormer, and it does not spill onto the other pitch.</dd>
+          <dt>Sit beside the board</dt>
+          <dd>The garage wall already held the distribution board. The inverter goes next to it.</dd>
+          <dt>Leave the approach</dt>
+          <dd>Gravel, olives, dry grass. The work is on the roof and on that wall.</dd>
+        </dl>
+        <p class="folio"><span>Decisions</span><span>04</span></p>
+      </div>
+    </article>
+
+    <article class="sheet" id="tile" data-title="On the tile" hidden>
+      <div class="inner sheet-body hardware">
+        <h2>On the tile.</h2>
+        <div class="hardware-grid">
+          <figure class="frame-tile">
+            <img src="img/rafter-rails.jpg" alt="Black mounting rails and silver mid-clamps on charcoal roof tiles. A gloved hand rests on a rail." width="1600" height="1200">
+            <figcaption class="caption">Racking on the tile, before the glass. A glove on the rail, mid-clamps in place.</figcaption>
+          </figure>
+          <div class="hardware-stack">
+            <figure class="frame-square">
+              <img src="img/rafter-cell.jpg" alt="Close view of dark solar glass, cell lines visible, a cloud reflected in the surface." width="1200" height="1200">
+              <figcaption class="caption">The glass, with cloud in it.</figcaption>
+            </figure>
+          </div>
+        </div>
+        <p class="folio"><span>On the tile</span><span>05</span></p>
+      </div>
+    </article>
+
+    <article class="sheet" id="board" data-title="Beside the board" hidden>
+      <div class="inner sheet-body">
+        <div class="board-grid">
+          <figure class="frame-tile">
+            <img src="img/rafter-inverter.jpg" alt="A white inverter and a grey distribution board on a concrete garage wall, with black conduit and an open door to daylight." width="1600" height="1200">
+            <figcaption class="caption">Garage wall. Inverter, board, and the conduit drop.</figcaption>
+          </figure>
+          <div class="board-copy">
+            <h2>Beside the board.</h2>
+            <p>The new kit did not take a fresh wall. It took the wall that already carried the house. Conduit drops into trunking. The door still opens onto the garden.</p>
+            <p class="note">Cable dressing in the photograph is the job as it was left, broom included.</p>
+          </div>
+        </div>
+        <p class="folio"><span>The wall</span><span>06</span></p>
+      </div>
+    </article>
+
+    <article class="sheet" id="evening" data-title="Evening" hidden>
+      <figure class="evening-band frame-wide">
+        <img src="img/rafter-dusk.jpg" alt="Dusk. The solar array is a dark rectangle on the roof. One window is lit warm against pale stucco." width="1600" height="900">
+      </figure>
+      <p class="closer">The meter came on while the window was already lit.</p>
+      <p class="closer-note">Commissioning is a quiet hour at the board. After that, the array does the only thing it will ever do.</p>
+      <p class="folio"><span>Evening</span><span>07</span></p>
+    </article>
+
+    <article class="sheet" id="survey" data-title="Book a survey" hidden>
+      <div class="inner sheet-body survey">
+        <h2>Book a survey.</h2>
+        <form class="survey-form" id="survey-form" novalidate>
+          <p class="hint">A morning on the roof and at the board. Pitch, shade, photographs. Then a proposal.</p>
+          <label class="field">
+            <span>Name</span>
+            <input name="name" type="text" autocomplete="name" required placeholder="How should we ask for you?">
+          </label>
+          <label class="field">
+            <span>Phone</span>
+            <input name="phone" type="tel" autocomplete="tel" required inputmode="tel" placeholder="A number that reaches you">
+          </label>
+          <p class="form-msg" id="form-msg" hidden></p>
+          <button type="submit" class="survey-btn" id="survey-submit">Book a survey</button>
+        </form>
+        <p class="disclaimer">Design mock for a project issue. These frames stand in for photographs from the job, and they are not all one building. Swap the files in the img folder. No figure for output is printed here, because that number belongs in the proposal.</p>
+        <p class="folio"><span>Rafter Solar</span><span>08</span></p>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const pages = [...document.querySelectorAll(".sheet")];
+    const num = document.getElementById("num");
+    const total = document.getElementById("total");
+    const live = document.getElementById("live");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    let index = 0;
+    total.textContent = String(pages.length).padStart(2, "0");
+
+    function show(nextIndex) {
+      index = Math.max(0, Math.min(pages.length - 1, nextIndex));
+      pages.forEach((page, i) => { page.hidden = i !== index; });
+      num.textContent = String(index + 1).padStart(2, "0");
+      prev.disabled = index === 0;
+      next.disabled = index === pages.length - 1;
+      document.documentElement.style.setProperty("--progress", String((index + 1) / pages.length));
+      const title = pages[index].dataset.title || "";
+      live.textContent = "Page " + (index + 1) + " of " + pages.length + ". " + title;
+      if (location.hash !== "#" + pages[index].id) {
+        history.replaceState(null, "", "#" + pages[index].id);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    document.getElementById("home").addEventListener("click", () => show(0));
+    prev.addEventListener("click", () => show(index - 1));
+    next.addEventListener("click", () => show(index + 1));
+    document.addEventListener("keydown", (event) => {
+      if (event.target.closest("input, textarea")) return;
+      if (event.key === "ArrowRight") { event.preventDefault(); show(index + 1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); show(index - 1); }
+    });
+
+    const start = pages.findIndex((page) => "#" + page.id === location.hash);
+    show(start === -1 ? 0 : start);
+
+    const form = document.getElementById("survey-form");
+    const msg = document.getElementById("form-msg");
+    const submit = document.getElementById("survey-submit");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = form.name.value.trim();
+      const phone = form.phone.value.trim();
+      if (!name || !phone) {
+        msg.hidden = false;
+        msg.dataset.kind = "error";
+        msg.textContent = "Add a name and a phone number.";
+        (name ? form.phone : form.name).focus();
+        return;
+      }
+      msg.hidden = true;
+      submit.disabled = true;
+      submit.textContent = "Sending";
+      window.setTimeout(() => {
+        submit.hidden = true;
+        msg.hidden = false;
+        msg.dataset.kind = "success";
+        msg.textContent = "Held on this page. Nothing was sent.";
+      }, 700);
+    });
+  </script>
+</body>
+</html>

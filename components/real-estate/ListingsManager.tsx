@@ -284,7 +284,7 @@ export function ListingsManager({
     const underOffer = listings.filter((l) => l.status === "under_offer").length;
     const reserved = listings.filter((l) => l.status === "reserved").length;
     const management = listings.filter((l) => isManagedListing(l)).length;
-    const approval = listings.filter((l) => l.approval_status === "pending_approval").length;
+    const approval = listings.filter((l) => l.approval_status === "draft" || l.approval_status === "pending_approval").length;
     const closed = listings.filter((l) => isClosedListingStatus(l.status)).length;
     return { available, underOffer, reserved, management, approval, closed, total: listings.length };
   }, [listings]);
@@ -296,7 +296,7 @@ export function ListingsManager({
       if (statusTab === "under_offer" && l.status !== "under_offer") return false;
       if (statusTab === "reserved" && l.status !== "reserved") return false;
       if (statusTab === "management" && !isManagedListing(l)) return false;
-      if (statusTab === "approval" && l.approval_status !== "pending_approval") return false;
+      if (statusTab === "approval" && l.approval_status !== "draft" && l.approval_status !== "pending_approval") return false;
       if (statusTab === "closed" && !isClosedListingStatus(l.status)) return false;
       if (typeFilter !== "all" && l.transaction_type !== typeFilter) return false;
       if (!q) return true;
@@ -434,11 +434,17 @@ export function ListingsManager({
       setToast(j.error ?? "Approval failed");
       return;
     }
-    setToast(approval_status === "approved" ? "Listing approved" : "Listing rejected");
+    setToast(
+      approval_status === "approved"
+        ? "Listing approved"
+        : approval_status === "pending_approval"
+          ? "Submitted for approval"
+          : "Listing rejected"
+    );
     await load();
   }
 
-  async function save() {
+  async function save(submitDraft = false) {
     setSaving(true);
     setPhotoError(null);
     try {
@@ -462,7 +468,10 @@ export function ListingsManager({
         }
       }
 
-      const payload = buildPayload(photos);
+      const payload = {
+        ...buildPayload(photos),
+        ...(submitDraft ? { approval_status: "pending_approval" as const } : {}),
+      };
       const url = editingId
         ? `/api/clients/${clientId}/listings/${editingId}`
         : `/api/clients/${clientId}/listings`;
@@ -477,11 +486,13 @@ export function ListingsManager({
         return;
       }
       setToast(
-        editingId
-          ? "Listing updated"
-          : canApprove
-            ? "Listing created"
-            : "Listing submitted for approval"
+        submitDraft
+          ? "Submitted for approval"
+          : editingId
+            ? "Listing updated"
+            : canApprove
+              ? "Listing created"
+              : "Listing submitted for approval"
       );
       closeForm();
       await load();
@@ -531,7 +542,7 @@ export function ListingsManager({
     { id: "available", label: "Available", value: counts.available, supporting: "On the market", icon: "companies" as const },
     { id: "under-offer", label: "Under offer", value: counts.underOffer, supporting: "In negotiation", icon: "deals" as const },
     { id: "reserved", label: "Reserved", value: counts.reserved, supporting: "Held", icon: "customers" as const },
-    { id: "approval", label: "Pending approval", value: counts.approval, supporting: "Waiting on you", icon: "followups" as const },
+    { id: "approval", label: "Approval", value: counts.approval, supporting: "Drafts and pending", icon: "followups" as const },
     { id: "closed", label: "Sold / Rented", value: counts.closed, supporting: "Closed stock", icon: "won" as const },
   ];
 
@@ -710,6 +721,15 @@ export function ListingsManager({
                     <DataTableTd className="text-right">
                       {readOnly ? null : (
                         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                          {listing.approval_status === "draft" ? (
+                            <button
+                              type="button"
+                              className="rounded-[8px] px-2 py-1 text-[11px] font-semibold text-sales-text-primary hover:bg-sales-surface-hover"
+                              onClick={() => void setApproval(listing.id, "pending_approval")}
+                            >
+                              Submit
+                            </button>
+                          ) : null}
                           {canApprove && listing.approval_status === "pending_approval" ? (
                             <button
                               type="button"
@@ -788,6 +808,14 @@ export function ListingsManager({
                   <Badge tone={statusTone(listing.status)} appearance="soft">
                     {STATUS_LABEL[listing.status]}
                   </Badge>
+                  {listing.approval_status && listing.approval_status !== "approved" ? (
+                    <Badge
+                      tone={listing.approval_status === "rejected" ? "danger" : "warning"}
+                      appearance="soft"
+                    >
+                      {LISTING_APPROVAL_LABEL[listing.approval_status]}
+                    </Badge>
+                  ) : null}
                   {register[listing.id] && register[listing.id].mandate !== "approved" ? (
                     <Badge tone={mandateTone(register[listing.id].mandate)} appearance="soft">
                       {REGISTER_MANDATE_LABEL[register[listing.id].mandate]}
@@ -879,7 +907,7 @@ export function ListingsManager({
         <div className="flex gap-2 border-t border-sales-border-subtle px-4 py-3 sm:px-5">
           {hrefFor ? (
             <Button
-              variant="primary"
+              variant={preview.approval_status === "draft" ? "secondary" : "primary"}
               size="md"
               className="flex-1"
               onClick={() => {
@@ -887,6 +915,11 @@ export function ListingsManager({
               }}
             >
               Open listing
+            </Button>
+          ) : null}
+          {!readOnly && preview.approval_status === "draft" ? (
+            <Button variant="primary" size="md" className="flex-1" onClick={() => void setApproval(preview.id, "pending_approval")}>
+              Submit
             </Button>
           ) : null}
           {!readOnly ? (
@@ -977,8 +1010,26 @@ export function ListingsManager({
                 <Button type="button" variant="secondary" size="md" disabled={saving} onClick={closeForm}>
                   Cancel
                 </Button>
-                <Button type="button" variant="primary" size="md" loading={saving} disabled={saving} onClick={() => void save()}>
-                  {uploadingPhotos ? "Uploading photos…" : saving ? "Saving…" : "Save listing"}
+                {editingId && listings.find((row) => row.id === editingId)?.approval_status === "draft" ? (
+                  <Button type="button" variant="secondary" size="md" disabled={saving} onClick={() => void save()}>
+                    Save draft
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  loading={saving}
+                  disabled={saving}
+                  onClick={() => void save(Boolean(editingId && listings.find((row) => row.id === editingId)?.approval_status === "draft"))}
+                >
+                  {uploadingPhotos
+                    ? "Uploading photos…"
+                    : saving
+                      ? "Saving…"
+                      : editingId && listings.find((row) => row.id === editingId)?.approval_status === "draft"
+                        ? "Submit for approval"
+                        : "Save listing"}
                 </Button>
               </div>
             </div>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalAccessPanel } from "@/components/portal/PortalAccessPanel";
 import { SectionSwitch } from "@/components/work-projects/ops-ui";
+import { Button, InstallationStatusBadge, QaStatusBadge } from "@/components/sales/ui";
 import { uploadCompanyDocument } from "@/lib/documents/client-upload";
 import type { InstallationSnapshot } from "@/lib/work-projects/installation-service";
 import {
@@ -12,22 +13,6 @@ import {
   SOLAR_INSTALLATION_CHECKLIST,
   SOLAR_QA_CHECKS,
 } from "@/lib/work-projects/installation-rules";
-
-function installWord(status: string) {
-  const words: Record<string, string> = {
-    PLANNED: "Planned",
-    SCHEDULED: "Scheduled",
-    IN_PROGRESS: "In progress",
-    PAUSED: "Paused",
-    WORK_COMPLETED: "Work complete",
-    QA_PENDING: "Quality check",
-    COMMISSIONING_PENDING: "Commissioning",
-    HANDOVER_PENDING: "Handover",
-    COMPLETED: "Completed",
-    CANCELLED: "Cancelled",
-  };
-  return words[status] || status.replaceAll("_", " ");
-}
 
 const STEPS = ["Preparation", "Equipment", "Installation", "QA", "Commissioning", "Handover"] as const;
 
@@ -123,13 +108,13 @@ export function ProjectInstallationPanel({
         </ul>
       ) : null}
       {!record ? (
-        <button type="button" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "create", installationType: "PRIMARY" })} className="inline-flex min-h-11 items-center rounded-sales-md bg-sales-text-primary px-4 text-[13px] font-semibold text-white">
+        <Button type="button" variant="primary" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "create", installationType: "PRIMARY" })}>
           Schedule installation
-        </button>
+        </Button>
       ) : (
         <>
           <SectionSwitch sections={STEPS} current={STEPS[step]} onChange={(label) => setStep(STEPS.indexOf(label as (typeof STEPS)[number]))} />
-          <p className="text-[1.35rem] font-semibold">{installWord(record.status)}</p>
+          <InstallationStatusBadge status={record.status} />
           <p className="text-[15px] text-sales-text-secondary">{record.site_name || "Site"}{record.site_address ? ` · ${record.site_address}` : ""}</p>
 
           {step === 0 ? (
@@ -153,9 +138,9 @@ export function ProjectInstallationPanel({
                 ))}
               </div>
               {canManage ? (
-                <button type="button" disabled={busy || !startAt || (snap.warnings.length > 0 && !acknowledge)} onClick={() => void run({ action: "schedule", installationId: record.id, startAt: new Date(startAt).toISOString(), assigneeIds: assignees, acknowledgeExceptions: acknowledge })} className="inline-flex min-h-11 items-center rounded-sales-md bg-sales-text-primary px-4 text-[13px] font-semibold text-white">
+                <Button type="button" variant="primary" disabled={busy || !startAt || (snap.warnings.length > 0 && !acknowledge)} onClick={() => void run({ action: "schedule", installationId: record.id, startAt: new Date(startAt).toISOString(), assigneeIds: assignees, acknowledgeExceptions: acknowledge })}>
                   Save schedule
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -170,20 +155,20 @@ export function ProjectInstallationPanel({
                   {snap.canOperate && line.track_inventory ? (
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <input inputMode="decimal" value={issueQty[line.id] ?? ""} onChange={(e) => setIssueQty({ ...issueQty, [line.id]: e.target.value })} placeholder="Issue quantity" className="min-h-11 rounded-sales-md border border-sales-border px-3" />
-                      <button type="button" disabled={busy} onClick={() => void run({ action: "issue", installationId: record.id, equipmentId: line.id, quantity: Number(issueQty[line.id] || line.quantity_reserved), idempotencyKey: actionKey(`issue-${line.id}`) })} className="min-h-11 rounded-sales-md bg-segmiq-lime px-3 text-[14px] font-semibold text-sales-text-primary">Issue</button>
+                      <Button type="button" variant="primary" disabled={busy} onClick={() => void run({ action: "issue", installationId: record.id, equipmentId: line.id, quantity: Number(issueQty[line.id] || line.quantity_reserved), idempotencyKey: actionKey(`issue-${line.id}`) })}>Issue</Button>
                       <input value={serials[line.id] ?? ""} onChange={(e) => setSerials({ ...serials, [line.id]: e.target.value })} placeholder="Serial number" autoComplete="off" className="min-h-11 rounded-sales-md border border-sales-border px-3" />
-                      <button type="button" disabled={busy} onClick={() => void run({ action: "serial", installationId: record.id, equipmentId: line.id, serialNumber: serials[line.id] || "" })} className="min-h-11 rounded-sales-md border border-sales-border px-3">Save serial</button>
+                      <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "serial", installationId: record.id, equipmentId: line.id, serialNumber: serials[line.id] || "" })}>Save serial</Button>
                       <input inputMode="decimal" value={installedQty[line.id] ?? ""} onChange={(e) => setInstalledQty({ ...installedQty, [line.id]: e.target.value })} placeholder="Installed quantity" className="min-h-11 rounded-sales-md border border-sales-border px-3" />
-                      <button type="button" disabled={busy} onClick={() => void run({ action: "installed", installationId: record.id, equipmentId: line.id, quantity: Number(installedQty[line.id] || 0) })} className="min-h-11 rounded-sales-md border border-sales-border px-3">Mark installed</button>
+                      <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "installed", installationId: record.id, equipmentId: line.id, quantity: Number(installedQty[line.id] || 0) })}>Mark installed</Button>
                       {line.serials.filter((unit) => unit.status === "RECORDED").map((unit) => (
-                        <button key={unit.id} type="button" disabled={busy} onClick={() => void run({ action: "installed", installationId: record.id, equipmentId: line.id, quantity: 1, unitId: unit.id })} className="min-h-11 rounded-sales-md border border-sales-border px-3">Install {unit.serial_number}</button>
+                        <Button key={unit.id} type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "installed", installationId: record.id, equipmentId: line.id, quantity: 1, unitId: unit.id })}>Install {unit.serial_number}</Button>
                       ))}
                       <select value={locationId} onChange={(e) => setLocationId(e.target.value)} className="min-h-11 rounded-sales-md border border-sales-border px-3">
                         {locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                       </select>
                       <input inputMode="decimal" value={returnQty[line.id] ?? ""} onChange={(e) => setReturnQty({ ...returnQty, [line.id]: e.target.value })} placeholder="Return quantity" className="min-h-11 rounded-sales-md border border-sales-border px-3" />
                       <input value={returnReason} onChange={(e) => setReturnReason(e.target.value)} className="min-h-11 rounded-sales-md border border-sales-border px-3" />
-                      <button type="button" disabled={busy} onClick={() => void run({ action: "return", installationId: record.id, equipmentId: line.id, locationId, quantity: Number(returnQty[line.id] || 0), reason: returnReason, idempotencyKey: actionKey(`return-${line.id}`) })} className="min-h-11 rounded-sales-md border border-sales-border px-3">Return unused</button>
+                      <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "return", installationId: record.id, equipmentId: line.id, locationId, quantity: Number(returnQty[line.id] || 0), reason: returnReason, idempotencyKey: actionKey(`return-${line.id}`) })}>Return unused</Button>
                     </div>
                   ) : null}
                 </article>
@@ -194,9 +179,9 @@ export function ProjectInstallationPanel({
           {step === 2 ? (
             <div className="space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
-                <button type="button" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "start", installationId: record.id })} className="min-h-12 rounded-sales-md bg-segmiq-lime px-4 text-[15px] font-semibold text-sales-text-primary">Start work</button>
-                <button type="button" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "complete_work", installationId: record.id, summary: "Physical installation work completed." })} className="min-h-12 rounded-sales-md border border-sales-border px-4 text-[15px] font-semibold">Work complete</button>
-                <button type="button" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "pause", installationId: record.id })} className="min-h-11 rounded-sales-md px-4 text-[14px] text-sales-text-secondary">Pause</button>
+                <Button type="button" variant="primary" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "start", installationId: record.id })}>Start work</Button>
+                <Button type="button" variant="secondary" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "complete_work", installationId: record.id, summary: "Physical installation work completed." })}>Work complete</Button>
+                <Button type="button" variant="ghost" disabled={busy || !snap.canOperate} onClick={() => void run({ action: "pause", installationId: record.id })}>Pause</Button>
               </div>
               {solar ? (() => {
                 const sections = [...new Set(SOLAR_INSTALLATION_CHECKLIST.map((item) => item.section))];
@@ -217,7 +202,7 @@ export function ProjectInstallationPanel({
                   );
                 });
               })() : <p className="text-[15px] text-sales-text-secondary">Record the work completed on site. This checklist is not an electrical certificate.</p>}
-              {snap.canOperate ? <button type="button" disabled={busy} onClick={() => void run({ action: "checklist", installationId: record.id, checklist: checks, completed: true })} className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[13px]">Save checklist</button> : null}
+              {snap.canOperate ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "checklist", installationId: record.id, checklist: checks, completed: true })}>Save checklist</Button> : null}
               {documentsEnabled ? (
                 <>
                   <label className="block text-[13px]">Photo category
@@ -241,12 +226,17 @@ export function ProjectInstallationPanel({
                 </label>
               ))}
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "PASS", checklist: qa })} className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Pass</button>
-                <button type="button" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "PASS_WITH_NOTES", checklist: qa })} className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[14px]">Pass with notes</button>
-                <button type="button" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "REQUIRES_REWORK", checklist: qa })} className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[14px]">Requires rework</button>
-                <button type="button" disabled={busy} onClick={() => void run({ action: "rework", installationId: record.id, title: "Installation rework" })} className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[14px]">Create rework task</button>
+                <Button type="button" variant="primary" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "PASS", checklist: qa })}>Pass</Button>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "PASS_WITH_NOTES", checklist: qa })}>Pass with notes</Button>
+                <Button type="button" variant="danger" disabled={busy} onClick={() => void run({ action: "qa", installationId: record.id, outcome: "REQUIRES_REWORK", checklist: qa })}>Requires rework</Button>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => void run({ action: "rework", installationId: record.id, title: "Installation rework" })}>Create rework task</Button>
               </div>
-              {snap.qualityChecks.map((row) => <p key={row.id} className="text-[13px]">{row.outcome} · {new Date(row.checked_at).toLocaleString()}{row.internal_notes ? ` · ${row.internal_notes}` : ""}</p>)}
+              {snap.qualityChecks.map((row) => (
+                <p key={row.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <QaStatusBadge status={row.outcome} />
+                  <span>{new Date(row.checked_at).toLocaleString()}{row.internal_notes ? ` · ${row.internal_notes}` : ""}</span>
+                </p>
+              ))}
             </div>
           ) : null}
 
@@ -264,8 +254,8 @@ export function ProjectInstallationPanel({
                 <input value={commission.monitoringId} onChange={(e) => setCommission({ ...commission, monitoringId: e.target.value })} className="mt-1 min-h-11 w-full rounded-sales-md border border-sales-border px-3" />
               </label>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void run({ action: "commissioning", installationId: record.id, outcome: "PASSED", idempotencyKey: actionKey("commission-pass"), data: commission })} className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Complete commissioning</button>
-                <button type="button" disabled={busy} onClick={() => void run({ action: "commissioning", installationId: record.id, outcome: "FAILED", idempotencyKey: actionKey("commission-fail"), internalNotes: "Commissioning failed", data: commission })} className="min-h-11 rounded-sales-md border border-sales-border px-4 text-[13px]">Commissioning failed</button>
+                <Button type="button" variant="primary" disabled={busy} onClick={() => void run({ action: "commissioning", installationId: record.id, outcome: "PASSED", idempotencyKey: actionKey("commission-pass"), data: commission })}>Complete commissioning</Button>
+                <Button type="button" variant="danger" disabled={busy} onClick={() => void run({ action: "commissioning", installationId: record.id, outcome: "FAILED", idempotencyKey: actionKey("commission-fail"), internalNotes: "Commissioning failed", data: commission })}>Commissioning failed</Button>
               </div>
               {snap.commissioning ? <p>{snap.commissioning.status}{snap.commissioning.internal_notes ? ` · ${snap.commissioning.internal_notes}` : ""}</p> : null}
             </div>
@@ -284,13 +274,13 @@ export function ProjectInstallationPanel({
               </label>
               <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> Customer acknowledged the handover</label>
               {snap.showBalance && (snap.outstanding ?? 0) > 0 ? <p>Customer still owes {money(snap.outstanding || 0, snap.currency)}.</p> : null}
-              <button type="button" disabled={busy} onClick={() => void run({ action: "handover", installationId: record.id, customerName, acknowledged: ack, checklist: handoverChecks, trainingCompleted: Boolean(handoverChecks.operation), documentsProvided: Boolean(handoverChecks.manuals) })} className="min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Complete handover</button>
+              <Button type="button" variant="primary" disabled={busy} onClick={() => void run({ action: "handover", installationId: record.id, customerName, acknowledged: ack, checklist: handoverChecks, trainingCompleted: Boolean(handoverChecks.operation), documentsProvided: Boolean(handoverChecks.manuals) })}>Complete handover</Button>
               <PortalAccessPanel projectId={projectId} contactId={null} />
               <div className="rounded-sales-md border border-sales-border p-3">
                 <p className="text-[1.15rem] font-semibold">Ready to complete project</p>
                 {snap.completion.blockers.map((line) => <p key={line}>{line}</p>)}
                 {snap.completion.warnings.map((line) => <p key={line}>{line}</p>)}
-                <button type="button" disabled={busy || !snap.completion.canComplete} onClick={() => void fetch(`/api/work-projects/${projectId}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "COMPLETED" }) }).then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Project could not be completed."); router.refresh(); }).catch((err) => setError(err.message))} className="mt-2 min-h-11 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Complete project</button>
+                <Button type="button" variant="primary" className="mt-2" disabled={busy || !snap.completion.canComplete} onClick={() => void fetch(`/api/work-projects/${projectId}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "COMPLETED" }) }).then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Project could not be completed."); router.refresh(); }).catch((err) => setError(err.message))}>Complete project</Button>
               </div>
             </div>
           ) : null}
@@ -354,7 +344,7 @@ export function ProjectAssetsPanel({ projectId, installation, canManage }: { pro
             ))}
           </ul>
           {canManage && asset.status === "ACTIVE" ? (
-            <button type="button" className="mt-3 min-h-11 rounded-sales-md border border-sales-border px-3 text-[14px]" onClick={() => void fetch(`/api/work-projects/${projectId}/installation`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "asset_status", installationId: installation.installation?.id, assetId: asset.id, assetStatus: "REPLACED" }) }).then(() => router.refresh())}>Mark replaced</button>
+            <Button type="button" variant="secondary" className="mt-3" onClick={() => void fetch(`/api/work-projects/${projectId}/installation`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "asset_status", installationId: installation.installation?.id, assetId: asset.id, assetStatus: "REPLACED" }) }).then(() => router.refresh())}>Mark replaced</Button>
           ) : null}
         </article>
       ))}

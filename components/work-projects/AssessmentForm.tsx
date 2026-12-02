@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uploadCompanyDocument } from "@/lib/documents/client-upload";
 import { SOLAR_PHOTO_CATEGORIES, SOLAR_PHOTO_CATEGORY_LABEL } from "@/lib/work-projects/constants";
+import { Button } from "@/components/sales/ui";
 import {
   solarLoadSummary,
   solarOutcomeLabel,
@@ -203,20 +204,21 @@ export function AssessmentForm({
       </div>
       <div className="sticky bottom-0 z-20 border-t border-sales-border bg-sales-surface py-3">
         <div className="mx-auto flex max-w-3xl gap-2">
-          <button type="button" disabled={busy} onClick={() => void save(false)} className="min-h-11 flex-1 rounded-sales-md border border-sales-border px-4 text-[14px] font-semibold">Save draft</button>
+          <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={() => void save(false)}>Save draft</Button>
           {section === "Outcome" ? (
-            <button type="button" disabled={busy} onClick={() => void save(true)} className="min-h-11 flex-1 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Complete assessment</button>
+            <Button type="button" variant="primary" className="flex-1" disabled={busy} onClick={() => void save(true)}>Complete assessment</Button>
           ) : (
-            <button type="button" onClick={() => setSection(SECTIONS[SECTIONS.indexOf(section) + 1])} className="min-h-11 flex-1 rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary">Continue</button>
+            <Button type="button" variant="primary" className="flex-1" onClick={() => setSection(SECTIONS[SECTIONS.indexOf(section) + 1])}>Continue</Button>
           )}
         </div>
       </div>
       {completed && projectStatus === "SITE_ASSESSMENT" ? (
         <div className="rounded-sales-lg border border-sales-border p-4">
           <p className="text-[14px] font-medium">Site assessment completed. Move project to Ready to Schedule?</p>
-          <button
+          <Button
             type="button"
-            className="mt-3 min-h-11 rounded-sales-md bg-sales-text-primary px-4 text-[13px] font-semibold text-white"
+            variant="primary"
+            className="mt-3"
             onClick={() => {
               void fetch(`/api/work-projects/${projectId}/status`, {
                 method: "POST",
@@ -226,7 +228,7 @@ export function AssessmentForm({
             }}
           >
             Move to Ready to Schedule
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

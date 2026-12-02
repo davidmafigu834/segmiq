@@ -155,14 +155,25 @@ export async function POST(req: Request) {
       if (byRef) {
         listingId = byRef.id as string;
       } else {
-        const { data: byAddr } = await supabase
+        const { data: bySlug } = await supabase
           .from("listings")
           .select("id")
           .eq("client_id", client.id)
-          .ilike("address", `%${listingReference}%`)
+          .eq("public_slug", listingReference)
           .limit(1)
           .maybeSingle();
-        if (byAddr) listingId = byAddr.id as string;
+        if (bySlug) {
+          listingId = bySlug.id as string;
+        } else {
+          const { data: byAddr } = await supabase
+            .from("listings")
+            .select("id")
+            .eq("client_id", client.id)
+            .ilike("address", `%${listingReference}%`)
+            .limit(1)
+            .maybeSingle();
+          if (byAddr) listingId = byAddr.id as string;
+        }
       }
     }
 

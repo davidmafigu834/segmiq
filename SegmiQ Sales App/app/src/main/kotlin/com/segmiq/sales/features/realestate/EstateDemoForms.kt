@@ -18,18 +18,24 @@ import com.segmiq.sales.features.live.FollowUpDateDialog
 import java.time.*
 import java.time.format.DateTimeFormatter
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun EstateRequirementsFields(draft: RequirementsDraft, update: (RequirementsDraft) -> Unit, enabled: Boolean) {
     val errors = draft.errors()
-    EstateEntry("Minimum budget", draft.budgetMin, { update(draft.copy(budgetMin = it)) }, enabled, errors["budgetMin"], KeyboardType.Decimal)
-    EstateEntry("Maximum budget", draft.budgetMax, { update(draft.copy(budgetMax = it)) }, enabled, errors["budgetMax"], KeyboardType.Decimal)
-    EstateEntry("Preferred locations · comma separated", draft.locations, { update(draft.copy(locations = it)) }, enabled, errors["locations"])
-    EstateEntry("Property type", draft.propertyType, { update(draft.copy(propertyType = it)) }, enabled, errors["propertyType"])
-    EstateEntry("Bedrooms", draft.bedrooms, { update(draft.copy(bedrooms = it)) }, enabled, errors["bedrooms"], KeyboardType.Number)
-    EstateEntry("Bathrooms", draft.bathrooms, { update(draft.copy(bathrooms = it)) }, enabled, errors["bathrooms"], KeyboardType.Number)
+    EstateEntry("Minimum budget", draft.budgetMin, { update(draft.copy(budgetMin = it)) }, enabled, errors["budgetMin"], androidx.compose.ui.text.input.KeyboardType.Decimal)
+    EstateEntry("Maximum budget", draft.budgetMax, { update(draft.copy(budgetMax = it)) }, enabled, errors["budgetMax"], androidx.compose.ui.text.input.KeyboardType.Decimal)
+    EstateEntry("Preferred areas", draft.locations, { update(draft.copy(locations = it)) }, enabled, errors["locations"])
+    Text("Separate areas with commas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val typeOptions = LISTING_CATEGORY_ORDER.map { it to listingCategoryLabel(it) } +
+        listOfNotNull(draft.propertyType.takeIf { it.isNotBlank() && it !in LISTING_CATEGORY_ORDER }?.let { it to it })
+    SegmiqChoiceChips(typeOptions, draft.propertyType, enabled) { update(draft.copy(propertyType = it)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SegmiqCountStepper("Bedrooms", draft.bedrooms, { update(draft.copy(bedrooms = it)) }, enabled, Modifier.weight(1f))
+        SegmiqCountStepper("Bathrooms", draft.bathrooms, { update(draft.copy(bathrooms = it)) }, enabled, Modifier.weight(1f))
+    }
     EstateEntry("Required features", draft.features, { update(draft.copy(features = it)) }, enabled, errors["features"], multiline = true)
     EstateEntry("Requirements notes", draft.notes, { update(draft.copy(notes = it)) }, enabled, errors["notes"], multiline = true)
-    Text("Blank optional fields remain unspecified. Budgets use the search's currency; this editor does not change currency.",
+    Text("Blank optional fields stay unspecified. Budgets keep the search currency.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
