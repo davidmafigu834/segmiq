@@ -114,7 +114,7 @@ export function PropertyFileLinks({
   );
 }
 
-function AddSeller({ clientId, listingId, onAdded }: { clientId: string; listingId: string; onAdded: () => void }) {
+export function AddSeller({ clientId, listingId, onAdded }: { clientId: string; listingId: string; onAdded: () => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

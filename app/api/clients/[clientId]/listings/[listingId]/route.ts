@@ -53,7 +53,10 @@ export async function GET(
     opportunityId: loadedHouse.opportunityId,
     opportunityOwnerId: sellerOwnerId,
   });
-  const house = sellerView.seller ? loadedHouse : { ...loadedHouse, seller: null };
+  const house = {
+    ...(sellerView.seller ? loadedHouse : { ...loadedHouse, seller: null }),
+    canAddSeller: sellerView.canAddSeller,
+  };
   const { data: contacts } = await supabase
     .from("contacts")
     .select(

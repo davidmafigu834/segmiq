@@ -7,7 +7,7 @@ import { acqFieldClass, acqLabelClass, formatWhen } from "@/components/real-esta
 import { MarketThisProperty } from "@/components/real-estate/listing-pages/MarketThisProperty";
 import { OfferDetailPanel } from "@/components/real-estate/offers/OfferDetailPanel";
 import { ListingCollaboration } from "@/components/real-estate/properties/ListingCollaboration";
-import { PropertyFileLinks } from "@/components/real-estate/properties/PropertyFileLinks";
+import { AddSeller } from "@/components/real-estate/properties/PropertyFileLinks";
 import { PropertyStatusControl } from "@/components/real-estate/properties/PropertyStatusControl";
 import { ReErrorState, ReSkeletonRows } from "@/components/real-estate/ui";
 import { JourneySharePanel } from "@/components/real-estate/workflow/JourneySharePanel";
@@ -199,11 +199,13 @@ export function ListingDetailView({
               {whatsApp ? <RowLink href={whatsApp} label="WhatsApp" external /> : null}
               {sellerHref ? <RowLink href={sellerHref} label="Open seller" /> : null}
               {inspectionHref ? <RowLink href={inspectionHref} label="Open inspection" /> : null}
+              {!seller && house?.canAddSeller ? (
+                <AddSeller clientId={clientId} listingId={listingId} onAdded={() => setReloadKey((value) => value + 1)} />
+              ) : null}
             </div>
           </div>
         </section>
 
-        <PropertyFileLinks clientId={clientId} surface={surface} listingId={listingId} />
         <ListingCollaboration clientId={clientId} listingId={listingId} />
 
         <OffersSection offers={offers} buyersRoot={`${root}/buyers`} onOpen={setOpenOfferId} />
