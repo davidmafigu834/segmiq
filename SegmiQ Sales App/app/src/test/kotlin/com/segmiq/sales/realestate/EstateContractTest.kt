@@ -87,11 +87,12 @@ class EstateContractTest {
         assertTrue(repo.transactions() is ApiResult.Failure)
         assertTrue(repo.calendar(Instant.now(), Instant.now().plusSeconds(3600)) is ApiResult.Failure)
         assertEquals(0, server.requestCount)
-        assertTrue(acceptedEstateReleases.none { it.writes.isNotEmpty() || it.privateImageHost != null })
+        assertTrue(acceptedEstateReleases.none { it.privateImageHost != null })
+        assertTrue(acceptedEstateReleases.none { it.writes.contains(EstateResource.OFFERS) || it.writes.contains(EstateResource.TRANSACTIONS) || it.writes.contains(EstateResource.CALENDAR) || it.writes.contains(EstateResource.COMPLIANCE) })
         assertTrue(acceptedEstateReleases.none { it.origin == "${server.config().baseUrl.scheme}://${server.config().baseUrl.host}:${server.config().baseUrl.port}" })
     }
     @Test fun productionReadReleaseMatchesObservedRevisionAndFailsClosed() {
-        val release = acceptedEstateReleases.single()
+        val release = acceptedEstateReleases.single { it.revision == "7e743eb43fd2995636c8b2f7133d606a1d2c3cb6" }
         assertEquals("https://www.segmiq.com:443", release.origin)
         assertEquals("7e743eb43fd2995636c8b2f7133d606a1d2c3cb6", release.revision)
         assertEquals(setOf("SALESPERSON"), release.roles)
@@ -113,6 +114,32 @@ class EstateContractTest {
         assertNotNull(EstateAccess(seller, staging).reason(EstateResource.PROPERTIES))
         assertNotNull(EstateAccess(workspace("SOLAR", release.revision), url).reason(EstateResource.PROPERTIES))
         assertNotNull(EstateAccess(workspace("GENERAL", release.revision), url).reason(EstateResource.PROPERTIES))
+    }
+    @Test fun deployedMobileWorkflowReleaseOpensBuyerListingViewingAndIntroductionWrites() {
+        val release = acceptedEstateReleases.single { it.revision == "6d6600df9087bb193c29edf0cade06da292e5b93" }
+        assertEquals("https://www.segmiq.com:443", release.origin)
+        assertEquals(setOf("SALESPERSON", "CLIENT_MANAGER"), release.roles)
+        assertNull(release.privateImageHost)
+        val url = okhttp3.HttpUrl.Builder().scheme("https").host("www.segmiq.com").build()
+        val seller = workspace(revision = release.revision)
+        val open = EstateAccess(seller, url)
+        for (resource in setOf(EstateResource.PROPERTIES, EstateResource.BUYERS, EstateResource.VIEWINGS, EstateResource.INTRODUCTIONS)) {
+            assertNull(open.reason(resource))
+            assertNull(open.reason(resource, write = true))
+        }
+        assertNotNull(open.reason(EstateResource.OFFERS, write = true))
+        assertNotNull(open.reason(EstateResource.TRANSACTIONS, write = true))
+        assertNotNull(open.reason(EstateResource.CALENDAR, write = true))
+        assertNotNull(open.reason(EstateResource.COMPLIANCE))
+        assertNull(open.imageHost())
+        val manager = LiveWorkspace.from(seller.bootstrap.copy(user = seller.bootstrap.user.copy(role = "CLIENT_MANAGER")))
+        assertNull(EstateAccess(manager, url).reason(EstateResource.PROPERTIES, write = true))
+        val current = acceptedEstateReleases.single { it.revision == "9cf189cf48fbbb48923e00a818d9ce7198d48f41" }
+        val currentAccess = EstateAccess(workspace(revision = current.revision), url)
+        assertNull(currentAccess.reason(EstateResource.PROPERTIES))
+        assertNull(currentAccess.reason(EstateResource.BUYERS))
+        assertNull(currentAccess.reason(EstateResource.PROPERTIES, write = true))
+        assertNotNull(currentAccess.reason(EstateResource.OFFERS, write = true))
     }
     @Test fun solarAndGeneralCannotUseEstateAdaptersEvenWithSyntheticAcceptance() = runBlocking {
         for (experience in listOf("GENERAL", "SOLAR"))

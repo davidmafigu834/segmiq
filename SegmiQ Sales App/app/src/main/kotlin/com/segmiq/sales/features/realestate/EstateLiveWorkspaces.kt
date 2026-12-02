@@ -16,6 +16,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.segmiq.sales.core.bootstrap.*
+import com.segmiq.sales.core.estate.EstateResource
+import com.segmiq.sales.core.estate.availabilityMessage
+import kotlinx.coroutines.launch
 import com.segmiq.sales.core.design.*
 import com.segmiq.sales.core.live.*
 import com.segmiq.sales.features.live.*
@@ -77,7 +80,7 @@ fun EstateInquiries(vm: LeadsViewModel, workspace: LiveWorkspace, go: (String) -
 }
 
 @Composable
-fun EstateInquiryDetail(vm: LeadDetailViewModel, workspace: LiveWorkspace, go: (String) -> Unit, access: com.segmiq.sales.core.estate.EstateAccess? = null) {
+fun EstateInquiryDetail(vm: LeadDetailViewModel, workspace: LiveWorkspace, go: (String) -> Unit, access: com.segmiq.sales.core.estate.EstateAccess? = null, repository: com.segmiq.sales.core.estate.EstateRepository? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf("Overview") }
     var note by rememberSaveable { mutableStateOf("") }
@@ -85,6 +88,27 @@ fun EstateInquiryDetail(vm: LeadDetailViewModel, workspace: LiveWorkspace, go: (
     var phoneError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val lead = state.lead.value
+    var links by remember { mutableStateOf<com.segmiq.sales.core.estate.InquiryWorkspaceDto?>(null) }
+    var linkNote by remember { mutableStateOf<String?>(null) }
+    var searchLink by rememberSaveable { mutableStateOf("") }
+    var buyerQuery by rememberSaveable { mutableStateOf("") }
+    var buyerChoices by remember { mutableStateOf<List<com.segmiq.sales.core.estate.BuyerSearchDto>>(emptyList()) }
+    var linking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val buyerGate = access?.availabilityMessage(EstateResource.BUYERS, write = true)
+    LaunchedEffect(buyerQuery, buyerGate, repository) {
+        val repo = repository ?: return@LaunchedEffect
+        if (buyerGate != null) return@LaunchedEffect
+        buyerChoices = (repo.buyers(buyerQuery) as? com.segmiq.sales.core.network.ApiResult.Success)?.value?.searches.orEmpty()
+    }
+    LaunchedEffect(lead?.id, repository) {
+        val id = lead?.id ?: return@LaunchedEffect
+        val repo = repository ?: return@LaunchedEffect
+        when (val result = repo.inquiryWorkspace(id)) {
+            is com.segmiq.sales.core.network.ApiResult.Success -> { links = result.value; linkNote = null }
+            is com.segmiq.sales.core.network.ApiResult.Failure -> linkNote = result.error.screenMessage()
+        }
+    }
     LaunchedEffect(state.actionMessage) { if (state.actionMessage == "Note saved") note = "" }
     com.segmiq.sales.app.Page {
         when {
@@ -111,7 +135,7 @@ fun EstateInquiryDetail(vm: LeadDetailViewModel, workspace: LiveWorkspace, go: (
                     }) { Icon(Icons.Rounded.Call, null); Spacer(Modifier.width(6.dp)); Text("Call") } }
                     if (workspace.navigation.allows(LiveModule.INBOX)) OutlinedButton({ go("live/inbox/${Uri.encode(lead.id)}") }) { Text("WhatsApp") }
                     OutlinedButton({ go("live/recorder?customerId=${Uri.encode(lead.id)}&customerLabel=${Uri.encode(lead.name ?: "")}") }) { Text("Record") }
-                    if (workspace.navigation.allows(LiveModule.COPILOT)) TextButton({ go(LiveModule.COPILOT.route) }) { Text("Copilot") }
+                    if (workspace.navigation.allows(LiveModule.INBOX)) TextButton({ go("live/inbox/${android.net.Uri.encode(lead.id)}") }) { Text("Copilot in chat") }
                 }
                 FilterChips(listOf("Overview", "Activity", "Notes"), tab) { tab = it }
                 state.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
@@ -135,9 +159,49 @@ fun EstateInquiryDetail(vm: LeadDetailViewModel, workspace: LiveWorkspace, go: (
                             }
                         }
                         SectionTitle("Related work")
-                        Text("No buyer-search, viewing, or offer id is attached to this inquiry. Related records are not guessed from a name or phone number. The relationship feed accepts a browser sign-in only, so this phone does not call it.",
-                            style = MaterialTheme.typography.bodyMedium)
-                        if (workspace.navigation.allows(LiveModule.COPILOT)) EstateContextRow("Sales Copilot", "Review existing server recommendations") { go(LiveModule.COPILOT.route) }
+                        linkNote?.let { Text(it) }
+                        val related = links
+                        if (related == null && linkNote == null) Text("Loading linked records…")
+                        related?.buyerSearchId?.let { id ->
+                            EstateContextRow("Buyer", "Open buyer") { go(estateServerRoute(EstateLink(EstateResource.BUYERS, id))) }
+                        }
+                        related?.linkedListing?.let { row ->
+                            EstateContextRow(row.label ?: row.address ?: "Linked property", "Open property") { go(estateServerRoute(EstateLink(EstateResource.PROPERTIES, row.id))) }
+                        }
+                        related?.viewings?.forEach { row ->
+                            EstateContextRow(row.listingLabel ?: "Viewing", "Open viewing") { go(estateServerRoute(EstateLink(EstateResource.VIEWINGS, row.id))) }
+                        }
+                        related?.offerStatus?.let { Text("Offer status: $it. No offer id was supplied, so this phone does not open an offer.") }
+                        if (related != null && related.buyerSearchId == null && related.linkedListing == null && related.viewings.isEmpty() && related.offerStatus == null)
+                            Text("No buyer search, listing, viewing, or offer is linked to this inquiry.")
+                        if (related != null && related.buyerSearchId == null && repository != null) {
+                            Text("Link a buyer", style = MaterialTheme.typography.titleSmall)
+                            SegmiqSearchField(buyerQuery, { buyerQuery = it }, "Search buyers")
+                            buyerChoices.take(6).forEach { row ->
+                                FilterChip(searchLink == row.id, { searchLink = row.id }, label = { Text(row.contact_name ?: "Buyer", maxLines = 1) })
+                            }
+                            TextButton({
+                                val id = lead.id
+                                if (buyerGate != null) { linkNote = buyerGate; return@TextButton }
+                                scope.launch {
+                                    linking = true
+                                    val result = try { repository.linkEnquiry(searchLink, id) }
+                                    catch (_: IllegalArgumentException) { linking = false; linkNote = "Choose a buyer from the list."; return@launch }
+                                    when (result) {
+                                        is com.segmiq.sales.core.network.ApiResult.Success -> {
+                                            linkNote = "Inquiry linked. Refreshing the server record."
+                                            when (val refreshed = repository.inquiryWorkspace(id)) {
+                                                is com.segmiq.sales.core.network.ApiResult.Success -> { links = refreshed.value; linkNote = null }
+                                                is com.segmiq.sales.core.network.ApiResult.Failure -> linkNote = refreshed.error.screenMessage()
+                                            }
+                                        }
+                                        is com.segmiq.sales.core.network.ApiResult.Failure -> linkNote = result.error.screenMessage()
+                                    }
+                                    linking = false
+                                }
+                            }, enabled = !linking) { Text(if (linking) "Linking…" else "Link inquiry") }
+                            buyerGate?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
                     }
                     "Activity" -> {
                         SectionTitle("Customer timeline")

@@ -6,6 +6,9 @@ import { ArrowLeft, Loader2, Phone } from "lucide-react";
 import { acqFieldClass, acqLabelClass, formatWhen } from "@/components/real-estate/acquisition/acquisition-ui";
 import { MarketThisProperty } from "@/components/real-estate/listing-pages/MarketThisProperty";
 import { OfferDetailPanel } from "@/components/real-estate/offers/OfferDetailPanel";
+import { ListingCollaboration } from "@/components/real-estate/properties/ListingCollaboration";
+import { PropertyFileLinks } from "@/components/real-estate/properties/PropertyFileLinks";
+import { PropertyStatusControl } from "@/components/real-estate/properties/PropertyStatusControl";
 import { ReErrorState, ReSkeletonRows } from "@/components/real-estate/ui";
 import { JourneySharePanel } from "@/components/real-estate/workflow/JourneySharePanel";
 import { listingLabel } from "@/lib/real-estate/helpers";
@@ -162,6 +165,15 @@ export function ListingDetailView({
         <h1 className="mt-1 font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-sales-text-primary [overflow-wrap:anywhere]">{listing.address?.trim() || listingLabel(listing)}</h1>
         {place ? <p className="mt-2 text-[14px] text-sales-text-secondary">{place}</p> : null}
         {statusLine ? <p className="mt-1 text-[13px] text-sales-text-muted">{statusLine}</p> : null}
+        <div className="mt-3 max-w-xs">
+          <PropertyStatusControl
+            clientId={clientId}
+            listingId={listingId}
+            status={listing.status}
+            transactionType={listing.transaction_type}
+            onChanged={(status) => setListing((current) => (current ? { ...current, status } : current))}
+          />
+        </div>
         {gaps.length ? <p className="mt-2 text-[13px] text-sales-text-secondary">{gaps.join(" ")}</p> : null}
       </header>
 
@@ -190,6 +202,9 @@ export function ListingDetailView({
             </div>
           </div>
         </section>
+
+        <PropertyFileLinks clientId={clientId} surface={surface} listingId={listingId} />
+        <ListingCollaboration clientId={clientId} listingId={listingId} />
 
         <OffersSection offers={offers} buyersRoot={`${root}/buyers`} onOpen={setOpenOfferId} />
         <ViewingsSection viewings={viewings} buyersRoot={`${root}/buyers`} />

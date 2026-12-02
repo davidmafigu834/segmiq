@@ -6,6 +6,7 @@ import {
   ATTRIBUTION_WINDOW_DAYS_DEFAULT,
   buildPublicSlug,
   canGenerateOwnShare,
+  cataloguePublishesStatus,
   canReadShareAnalytics,
   canRevokeShare,
   canonicalListingPath,
@@ -54,6 +55,13 @@ test("eligible approved listings can be marketed and drafts cannot", () => {
   assert.equal(listingMarketingGate({ ...approved, listingOrganisationId: "org-b" }).ok, false);
   assert.equal(listingMarketingGate({ ...approved, featureEnabled: false }).ok, false);
   assert.equal(listingMarketingGate({ ...approved, organisationActive: false }).ok, false);
+});
+
+test("the company website keeps a sold listing so its status can change", () => {
+  assert.equal(cataloguePublishesStatus("sold"), true);
+  assert.equal(cataloguePublishesStatus("let"), true);
+  assert.equal(cataloguePublishesStatus("available"), true);
+  assert.equal(cataloguePublishesStatus("archived"), false);
 });
 
 test("sold and withdrawn-like statuses are not advertised as available", () => {

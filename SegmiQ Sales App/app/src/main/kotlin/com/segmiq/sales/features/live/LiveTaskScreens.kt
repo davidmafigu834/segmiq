@@ -68,7 +68,9 @@ private fun LiveTaskCard(
     onFollowUp: () -> Unit,
     onReview: () -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                    val late = task.schedule?.overdue == true || task.status == "overdue"
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+                        border = if (late) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error) else null) {
         Column(Modifier.fillMaxWidth().animateContentSize(tween(SegmiqMotion.Expand)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AnimatedVisibility(task.completed) {
                 Row { Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(8.dp)); Text("Completed", style = MaterialTheme.typography.labelLarge) }
@@ -133,7 +135,18 @@ fun LiveTasksScreen(vm: TasksViewModel, workspace: LiveWorkspace, go: (String) -
                         Text("Every SegmiQ task is a follow-up on a customer, so this shows all open tasks.",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (shown.isEmpty()) SegmiqEmptyState(
+                    val overdue = filterLiveTasks(all, TaskFilter.OVERDUE, today, workspace.zone)
+                    if (filter == TaskFilter.TODAY && shown.isEmpty() && overdue.isNotEmpty()) {
+                        Text("Nothing else is due today", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Overdue", style = MaterialTheme.typography.titleMedium)
+                        overdue.forEach { t ->
+                            LiveTaskCard(t, workspace, t.id in state.busyIds,
+                                onOpen = { go("live/lead/${t.leadId}") },
+                                onComplete = { vm.complete(t) },
+                                onFollowUp = { rescheduling = t },
+                                onReview = { go(com.segmiq.sales.core.bootstrap.LiveModule.COPILOT.route) })
+                        }
+                    } else if (shown.isEmpty()) SegmiqEmptyState(
                         when (filter) {
                             TaskFilter.COMPLETED -> "No completed tasks to show"
                             TaskFilter.OVERDUE -> "Nothing overdue"
@@ -151,7 +164,7 @@ fun LiveTasksScreen(vm: TasksViewModel, workspace: LiveWorkspace, go: (String) -
                     }
                     data.error?.let { SegmiqErrorCard(it.message, vm::load) }
                     updatedLabel(data.updatedAt, workspace.zone)?.let {
-                        Text("$it · times in ${workspace.zone.id}", style = MaterialTheme.typography.labelSmall,
+                        Text("$it · ${zoneCaption(workspace.zone)}", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

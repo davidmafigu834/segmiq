@@ -311,7 +311,10 @@ export default function CloudDashboardShell({
     if (!session?.userId) return;
     fetch("/api/cloud/notifications?count=1")
       .then((r) => r.json())
-      .then((data: { unread?: number }) => setUnreadCount(data.unread ?? 0))
+      .then((data: { unread?: number }) => {
+        const unread = Number(data.unread);
+        setUnreadCount(Number.isFinite(unread) && unread > 0 ? unread : 0);
+      })
       .catch(() => {});
   }, [session?.userId, pathname]);
 

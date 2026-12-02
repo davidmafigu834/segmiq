@@ -140,6 +140,11 @@ export function CommercialHealthDashboard({
           <h2 id="features-heading" className="font-semibold">
             Server feature gates
           </h2>
+          <p className="mt-1 text-xs leading-5 text-[var(--text-tertiary)]">
+            A super admin moves a client onto a plan from the organisation
+            page. Catalogue, quotes, signup contracts, grace, AI usage,
+            top-ups, and invoice lines each stay on their own switch.
+          </p>
           <div className="mt-3 divide-y divide-[var(--border)]">
             {data.features.map((feature) => (
               <div

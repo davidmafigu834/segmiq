@@ -51,7 +51,7 @@ fun DialPad(number: String, onChange: (String) -> Unit, modifier: Modifier = Mod
             Text(
                 number.ifEmpty { "Enter number" },
                 Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                style = if (number.isEmpty()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+                style = if (number.isEmpty()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineLarge,
                 color = if (number.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1, overflow = TextOverflow.StartEllipsis,
             )

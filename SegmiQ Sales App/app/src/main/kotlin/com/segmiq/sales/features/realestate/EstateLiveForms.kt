@@ -117,9 +117,9 @@ fun EstateLiveBookingSheet(vm: EstateServerViewModel, dismiss: () -> Unit, go: (
                         Text("Property", style = MaterialTheme.typography.titleMedium)
                         properties.forEach { p -> FilterChip(property == p.id, { property = p.id },
                             label = { Text(p.address ?: "Authorised property") }, enabled = !s.pending) }
-                        Text("Buyer search", style = MaterialTheme.typography.titleMedium)
+                        Text("Buyer", style = MaterialTheme.typography.titleMedium)
                         buyers.forEach { b -> FilterChip(buyer == b.id, { buyer = b.id },
-                            label = { Text(b.contact_name ?: "Authorised buyer search") }, enabled = !s.pending) }
+                            label = { Text(b.contact_name ?: "Buyer") }, enabled = !s.pending) }
                         Row {
                             if (choices.page > 1) TextButton({ vm.loadBookingChoices(propertyQuery, buyerQuery, choices.page - 1) }) { Text("Previous selections") }
                             if (choices.more) TextButton({ vm.loadBookingChoices(propertyQuery, buyerQuery, choices.page + 1) }) { Text("More selections") }
@@ -128,7 +128,7 @@ fun EstateLiveBookingSheet(vm: EstateServerViewModel, dismiss: () -> Unit, go: (
                 }
                 existing?.let { Text("Original: ${it.scheduled_at}\nProperty: ${it.listing?.address ?: "Authorised property"}") }
                 if (!review) {
-                    OutlinedButton({ pickTime = true }, enabled = !s.pending) { Text(at?.atZone(vm.repository.workspace.zone)?.toString() ?: "Choose date and time") }
+                    OutlinedButton({ pickTime = true }, enabled = !s.pending) { Text(at?.atZone(vm.repository.workspace.zone)?.let { "Viewing date and time · $it" } ?: "Viewing date and time") }
                     if (atText.isNotBlank()) viewingTimeError(at)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     if (existing == null) EstateEntry("Access instructions", instructions, { instructions = it.take(2000) }, !s.pending, multiline = true)
                     Text("Mobile booking does not request a customer WhatsApp. A time clash is shown for review and is not overridden unless you confirm it.")

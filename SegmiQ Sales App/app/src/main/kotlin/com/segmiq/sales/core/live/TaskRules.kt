@@ -118,14 +118,18 @@ fun presentCopilot(action: CopilotAction, response: WorkItemResponse): CopilotPr
         CopilotAction.APPROVE -> "Approval"
         CopilotAction.DISMISS -> "Dismissal"
         CopilotAction.SNOOZE -> "Snooze"
+        CopilotAction.RETRY -> "Retry"
         CopilotAction.COMPLETE -> "Completion"
+        CopilotAction.CHOOSE -> "Choice"
     }
     val headline = if (simulated) "Simulated $verb. Nothing was confirmed with the customer."
     else when (action) {
         CopilotAction.APPROVE -> "Approved on SegmiQ."
         CopilotAction.DISMISS -> "Dismissed on SegmiQ."
         CopilotAction.SNOOZE -> "Snoozed on SegmiQ."
+        CopilotAction.RETRY -> "Retry recorded on SegmiQ. No customer message was sent."
         CopilotAction.COMPLETE -> "Completed on SegmiQ."
+        CopilotAction.CHOOSE -> "Choice recorded on SegmiQ. No customer message was sent."
     }
     val notice = response.notice?.trim()?.takeIf { it.isNotEmpty() }
     val detail = when {

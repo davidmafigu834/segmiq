@@ -63,6 +63,13 @@ export const DEFAULT_LISTING_PAGE_SETTINGS: AgencyListingPageSettings = {
 
 const PUBLIC_STATUSES = new Set(["available", "under_offer", "reserved", "sold", "let", "rented", "under_management"]);
 
+/** Stock the company website keeps, including a sale or letting so its status can change. */
+export const CATALOGUE_STATUSES = ["available", "under_offer", "reserved", "sold", "let", "rented"] as const;
+
+export function cataloguePublishesStatus(status: string | null | undefined): boolean {
+  return (CATALOGUE_STATUSES as readonly string[]).includes(String(status ?? ""));
+}
+
 export type ListingGateInput = {
   organisationId: string;
   listingOrganisationId: string;

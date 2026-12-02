@@ -1,0 +1,67 @@
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5
+ * macrostructure: bespoke project issue · tone: editorial, austere · anchor hue: conduit orange
+ * theme: custom · vibe: cold paper, graphite ink, conduit orange
+ * paper: oklch(96.5% 0.006 250) · accent: oklch(68% 0.155 58)
+ * display: Newsreader · nameplate: Barlow Condensed · body: Newsreader · mono: IBM Plex Mono
+ * axes: light / roman-serif / warm
+ * audience: homeowners and referring architects · use: read the roof, then book a survey
+ * nav: masthead · footer: statement (last page)
+ */
+
+:root {
+  --color-paper: oklch(96.5% 0.006 250);
+  --color-paper-2: oklch(93.2% 0.008 250);
+  --color-ink: oklch(20% 0.022 255);
+  --color-ink-soft: oklch(34% 0.02 255);
+  --color-ink-hover: oklch(30% 0.022 255);
+  --color-line: oklch(20% 0.02 255 / 0.18);
+  --color-accent: oklch(68% 0.155 58);
+  --color-accent-hover: oklch(62% 0.15 55);
+  --color-accent-press: oklch(56% 0.14 50);
+  --color-on-accent: oklch(24% 0.04 55);
+  --color-accent-text: oklch(40% 0.12 45);
+  --color-focus: oklch(45% 0.11 255);
+  --color-paper-rgb-fallback: oklch(96.5% 0.006 250);
+
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-body: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-nameplate: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-display: clamp(3.4rem, 8vw, 6.4rem);
+  --text-display-s: clamp(2.4rem, 5vw, 4.2rem);
+  --text-title: clamp(2rem, 3.4vw, 3.1rem);
+  --text-lead: clamp(1.35rem, 2vw, 1.7rem);
+  --text-body: 1.125rem;
+  --text-small: 0.95rem;
+  --text-meta: 0.78rem;
+
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --bar-h: 64px;
+  --measure: 62ch;
+  --page: 1120px;
+
+  --radius-none: 0px;
+  --rule-hair: 1px;
+  --rule-mark: 3px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-page: 360ms;
+  --dur-press: 120ms;
+
+  --z-bar: 4;
+  --z-progress: 5;
+  --z-skip: 6;
+
+  --progress: 0.125;
+}

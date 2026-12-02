@@ -13,6 +13,8 @@ import {
   type WorkProjectStatus,
 } from "@/lib/work-projects/constants";
 import type { WorkProjectRow } from "@/lib/work-projects/service";
+import { PremiumSheet } from "@/components/sales/PremiumSheet";
+import { Button, WorkProjectStatusBadge } from "@/components/sales/ui";
 
 type ListItem = {
   project: WorkProjectRow;
@@ -120,16 +122,12 @@ export function ProjectListClient({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-xl text-[13px] text-sales-text-secondary">
-          Delivery work after a deal is won. Project value is operational context and is not added to sales revenue.
+          Project value is operational context and is not added to sales revenue.
         </p>
         {canCreate ? (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="inline-flex min-h-11 items-center rounded-sales-md bg-segmiq-lime px-4 text-[14px] font-semibold text-sales-text-primary focus-visible:ring-2 focus-visible:ring-sales-text-primary"
-          >
+          <Button variant="primary" onClick={() => setCreating(true)}>
             New project
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -185,9 +183,9 @@ export function ProjectListClient({
             <option key={item} value={item}>{workProjectWorkflowLabel(item)}</option>
           ))}
         </select>
-        <button type="submit" className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">
-          {loading ? "Loading…" : "Filter"}
-        </button>
+        <Button type="submit" variant="secondary" loading={loading}>
+          Filter
+        </Button>
         <label className="text-[12px] text-sales-text-secondary">
           Target from
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block min-h-11 w-full rounded-sales-md border border-sales-border bg-sales-surface px-3 text-[13px]" />
@@ -222,7 +220,7 @@ export function ProjectListClient({
                     <p className="text-[15px] text-sales-text-primary">{item.project.title}</p>
                   </div>
                   <div className="text-[14px]">
-                    <p className="font-semibold">{workProjectStatusLabel(item.project.status)}</p>
+                    <WorkProjectStatusBadge status={item.project.status} />
                     <p className="mt-1 text-sales-text-secondary">{site || "Site not set"} · {item.ownerName || "Unassigned"}</p>
                     <p className="text-sales-text-secondary">Target {dateLabel(item.project.target_completion_date)}</p>
                     <p className="mt-2 text-sales-text-primary">{nextOperationalStep(item.project.status, item.project.next_step)}</p>
@@ -302,10 +300,22 @@ function ManualProjectDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center">
-      <form onSubmit={(e) => void submit(e)} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-sales-xl bg-sales-surface p-5 sm:rounded-sales-xl">
-        <h2 className="text-[16px] font-semibold">{heading}</h2>
-        <p className="mt-1 text-[13px] text-sales-text-secondary">A lead or deal is optional. Choose the customer this work is for.</p>
+    <PremiumSheet
+      title={heading}
+      description="A lead or deal is optional. Choose the customer this work is for."
+      size="md"
+      onClose={onClose}
+      closeDisabled={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" form="manual-project" variant="primary" loading={saving} disabled={!contactId}>
+            Create project
+          </Button>
+        </div>
+      }
+    >
+      <form id="manual-project" onSubmit={(e) => void submit(e)} className="space-y-3">
         <label className="mt-4 block text-[12px] font-medium">
           Workflow
           <select value={workflowKey} onChange={(e) => setWorkflowKey(e.target.value as typeof workflowKey)} className="mt-1 block min-h-11 w-full rounded-sales-md border border-sales-border px-3 text-[13px]">
@@ -316,7 +326,7 @@ function ManualProjectDialog({
         </label>
         <div className="mt-3 flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customer name or phone" className="min-h-11 flex-1 rounded-sales-md border border-sales-border px-3 text-[13px]" />
-          <button type="button" onClick={() => void searchContacts()} className="min-h-11 rounded-sales-md border border-sales-border px-3 text-[13px] font-semibold">Search</button>
+          <Button type="button" variant="secondary" onClick={() => void searchContacts()}>Search</Button>
         </div>
         <div className="mt-2 space-y-1">
           {contacts.map((contact) => (
@@ -348,15 +358,9 @@ function ManualProjectDialog({
             ))}
           </select>
         </label>
-        {error ? <p className="mt-3 text-[13px] text-sales-danger-fg">{error}</p> : null}
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="min-h-11 flex-1 rounded-sales-md border border-sales-border text-[13px] font-semibold">Cancel</button>
-          <button type="submit" disabled={!contactId || saving} className="min-h-11 flex-1 rounded-sales-md bg-sales-text-primary text-[13px] font-semibold text-white disabled:opacity-50">
-            {saving ? "Creating…" : "Create project"}
-          </button>
-        </div>
+        {error ? <p className="text-[13px] text-sales-danger-fg" role="alert">{error}</p> : null}
       </form>
-    </div>
+    </PremiumSheet>
   );
 }
 

@@ -19,7 +19,7 @@ fun EstateListingSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
     val existing = vm.state.collectAsStateWithLifecycle().value.page?.listing
     val editing = existing != null
     if (vm.repository.access.reason(EstateResource.PROPERTIES, write = true) != null) return
-    if (editing && existing?.permittedActions?.edit != true) return
+    if (editing && existing.permittedActions.edit != true) return
     var type by rememberSaveable { mutableStateOf(existing?.transaction_type ?: "sale") }
     var address by rememberSaveable { mutableStateOf(existing?.address.orEmpty()) }
     var suburb by rememberSaveable { mutableStateOf(existing?.suburb.orEmpty()) }
@@ -30,28 +30,43 @@ fun EstateListingSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
     var size by rememberSaveable { mutableStateOf(existing?.size_sqm?.toPlainString().orEmpty()) }
     var category by rememberSaveable { mutableStateOf(existing?.property_category.orEmpty()) }
     var review by rememberSaveable { mutableStateOf(false) }
+    var confirmLeave by remember { mutableStateOf(false) }
     val s by vm.state.collectAsStateWithLifecycle()
     val priceOk = price.isBlank() || runCatching { java.math.BigDecimal(price.trim()) }.isSuccess
     val ready = address.isNotBlank() && priceOk && (editing || type in LISTING_TRANSACTION_TYPES)
-    ModalBottomSheet(onDismissRequest = { if (!s.pending) dismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+    val dirty = address != existing?.address.orEmpty() || suburb != existing?.suburb.orEmpty() ||
+        description != existing?.description.orEmpty() || price != existing?.price?.toPlainString().orEmpty()
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { if (!s.pending) { if (dirty) confirmLeave = true else dismiss() } },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (editing) "Edit property" else "New property", style = MaterialTheme.typography.titleLarge)
-            Text("SegmiQ confirms the save. Assignment and approval are not set from this phone.", style = MaterialTheme.typography.bodySmall)
+            existing?.approval_status?.let { Text(approvalCopy(it), style = MaterialTheme.typography.bodyMedium) }
+            Text("SegmiQ confirms the save. A salesperson cannot approve their own listing.", style = MaterialTheme.typography.bodySmall)
             if (!review) {
-                if (!editing) FilterChips(LISTING_TRANSACTION_TYPES.toList(), type) { type = it }
+                if (!editing) SegmiqChoiceChips(LISTING_TRANSACTION_ORDER.map { it to transactionTypeLabel(it) }, type, !s.pending) { type = it }
+                else existing.transaction_type?.let { Text(transactionTypeLabel(it), style = MaterialTheme.typography.titleSmall) }
                 EstateEntry("Address", address, { address = it.take(500) }, !s.pending)
                 EstateEntry("Suburb", suburb, { suburb = it.take(200) }, !s.pending)
-                EstateEntry("Price", price, { price = it.take(20) }, !s.pending)
-                if (!priceOk) Text("Enter the price as a decimal.", color = MaterialTheme.colorScheme.error)
-                EstateEntry("Bedrooms", beds, { beds = it.filter(Char::isDigit).take(3) }, !s.pending)
-                EstateEntry("Bathrooms", baths, { baths = it.filter(Char::isDigit).take(3) }, !s.pending)
-                EstateEntry("Size m²", size, { size = it.take(12) }, !s.pending)
-                FilterChips(listOf("None") + LISTING_CATEGORIES.toList(), category.ifBlank { "None" }) { category = if (it == "None") "" else it }
+                EstateEntry("Price", price, { price = it.take(20) }, !s.pending, if (priceOk) null else "Enter the price as a number.", androidx.compose.ui.text.input.KeyboardType.Decimal)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SegmiqCountStepper("Bedrooms", beds, { beds = it }, !s.pending, Modifier.weight(1f))
+                    SegmiqCountStepper("Bathrooms", baths, { baths = it }, !s.pending, Modifier.weight(1f))
+                }
+                EstateEntry("Size m²", size, { size = it.take(12) }, !s.pending, keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                SegmiqChoiceChips((listOf("" to "No category") + LISTING_CATEGORY_ORDER.map { it to listingCategoryLabel(it) }), category, !s.pending) { category = it }
                 EstateEntry("Description", description, { description = it.take(5000) }, !s.pending, multiline = true)
                 SegmiqPrimaryButton("Review", { review = true }, Modifier.fillMaxWidth(), ready && !s.pending)
             } else {
-                Text("$type\n$address\n${suburb.ifBlank { "No suburb" }}\n${price.ifBlank { "No price" }}")
+                SegmiqReviewLines(listOf(
+                    "Address" to address,
+                    "Suburb" to suburb.ifBlank { "Not set" },
+                    "Price" to price.ifBlank { "Not set" },
+                    "Category" to category.ifBlank { "Not set" }.let { if (it == "Not set") it else listingCategoryLabel(it) },
+                ))
                 SegmiqPrimaryButton(if (s.pending) "Waiting for SegmiQ…" else "Save on SegmiQ", {
                     if (editing) vm.updateListing(address, suburb, description, price, beds, baths, size, category)
                     else vm.createListing(type, address, suburb, description, price, beds, baths, size, category)
@@ -59,15 +74,21 @@ fun EstateListingSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
                 TextButton({ review = false }, enabled = !s.pending) { Text("Keep editing") }
             }
             s.error?.let { SegmiqErrorCard(it.message) }
-            OutlinedButton(dismiss, Modifier.fillMaxWidth(), enabled = !s.pending) { Text("Close") }
+            OutlinedButton({ if (dirty) confirmLeave = true else dismiss() }, Modifier.fillMaxWidth(), enabled = !s.pending) { Text("Close") }
+        }
         }
     }
+    if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false },
+        title = { Text("Leave without saving?") },
+        text = { Text("The changes on this form have not been sent to SegmiQ.") },
+        confirmButton = { TextButton({ confirmLeave = false; dismiss() }) { Text("Leave") } },
+        dismissButton = { TextButton({ confirmLeave = false }) { Text("Keep editing") } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EstateIntroductionSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
-    if (vm.repository.access.reason(EstateResource.INTRODUCTIONS, write = true) != null) return
+    val gate = vm.repository.access.availabilityMessage(EstateResource.INTRODUCTIONS, write = true)
     val s by vm.state.collectAsStateWithLifecycle()
     val choices by vm.bookingChoices.collectAsStateWithLifecycle()
     val listing = s.page?.listing
@@ -81,19 +102,22 @@ fun EstateIntroductionSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Request introduction", style = MaterialTheme.typography.titleLarge)
-            Text("The other agent's buyer phone stays hidden unless SegmiQ later discloses it.", style = MaterialTheme.typography.bodySmall)
+            Text(introductionStatusCopy("requested") + ". The other agent's buyer phone stays hidden unless SegmiQ later discloses it.", style = MaterialTheme.typography.bodySmall)
+            listing?.let { Text(it.address ?: "This property", style = MaterialTheme.typography.titleMedium) }
+            buyer?.let { Text(it.contact_name ?: "Matching buyer", style = MaterialTheme.typography.bodyMedium) }
+            gate?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (listing == null) choices.properties.forEach { row ->
                 FilterChip(property == row.id, { property = row.id }, label = { Text(row.address ?: "Property") }, enabled = !s.pending)
             }
             if (buyer == null) choices.buyers.forEach { row ->
-                FilterChip(search == row.id, { search = row.id }, label = { Text(row.contact_name ?: "Buyer search") }, enabled = !s.pending)
+                FilterChip(search == row.id, { search = row.id }, label = { Text(row.contact_name ?: "Buyer") }, enabled = !s.pending)
             }
-            if (!review) SegmiqPrimaryButton("Review request", { review = true }, Modifier.fillMaxWidth(), ready && !s.pending)
+            if (!review) SegmiqPrimaryButton("Review request", { review = true }, Modifier.fillMaxWidth(), ready && !s.pending && gate == null)
             else {
-                Text("Property and buyer search will be sent. No phone number is included.")
+                Text("Property and buyer search will be sent. No phone number is included. No WhatsApp message is sent to the customer.")
                 SegmiqPrimaryButton(if (s.pending) "Waiting for SegmiQ…" else "Send request", {
-                    vm.requestIntroduction(property, search)
-                }, Modifier.fillMaxWidth(), ready && !s.pending)
+                    if (gate == null) vm.requestIntroduction(property, search)
+                }, Modifier.fillMaxWidth(), ready && !s.pending && gate == null)
             }
             s.error?.let { SegmiqErrorCard(it.message) }
             OutlinedButton(dismiss, Modifier.fillMaxWidth(), enabled = !s.pending) { Text("Close") }
@@ -125,7 +149,10 @@ fun EstateOfferSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Create offer", style = MaterialTheme.typography.titleLarge)
-            Text("Amount is sent as a decimal. Currency is the organisation currency when SegmiQ has one.", style = MaterialTheme.typography.bodySmall)
+            listing?.let { Text(it.address ?: "Property", style = MaterialTheme.typography.titleMedium) }
+            val currency = vm.repository.workspace.currencyCode?.takeIf { it.length == 3 }
+            Text(if (currency == null) "Enter the amount as a decimal. Currency is not set for your organisation."
+                else "Amount uses $currency and is sent as a decimal.", style = MaterialTheme.typography.bodySmall)
             if (listing == null) choices.properties.forEach { row ->
                 FilterChip(property == row.id, { property = row.id }, label = { Text(row.address ?: "Property") })
             }
@@ -134,7 +161,7 @@ fun EstateOfferSheet(vm: EstateServerViewModel, dismiss: () -> Unit) {
                     label = { Text(row.contact_name ?: "Buyer") })
             }
             if (contact == null) Text("This buyer search has no contact id, so an offer cannot be created.")
-            EstateEntry("Amount", amount, { amount = it.take(20) }, !s.pending)
+            EstateEntry(if (vm.repository.workspace.currencyCode?.length == 3) "Amount (${vm.repository.workspace.currencyCode})" else "Amount", amount, { amount = it.take(20) }, !s.pending, keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
             EstateEntry("Conditions", conditions, { conditions = it.take(5000) }, !s.pending, multiline = true)
             EstateEntry("Notes", notes, { notes = it.take(5000) }, !s.pending, multiline = true)
             if (!review) SegmiqPrimaryButton("Review offer", { review = true }, Modifier.fillMaxWidth(), ready && !s.pending)

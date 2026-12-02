@@ -33,6 +33,7 @@ function listing(overrides: Partial<PropertyListingRecord> = {}): PropertyListin
     id: "listing-1",
     status: "available",
     approvalStatus: "approved",
+    transactionType: "sale",
     title: "12 Baker Street",
     assignedLabel: "Agent A",
     acquisitionOpportunityId: null,
@@ -68,6 +69,26 @@ describe("property register identity", () => {
     assert.equal(entries.find((entry) => entry.kind === "draft")?.href, "/sales/acquisitions/draft-1");
     assert.equal(entries.find((entry) => entry.kind === "listing")?.stageLabel, "Available");
     assert.equal(entries.find((entry) => entry.kind === "listing")?.historyHref, null);
+  });
+
+  it("points a prepared draft at submit, then at the manager", () => {
+    const draftListing = mergePropertyRecords({
+      drafts: [],
+      listings: [listing({ approvalStatus: "draft", status: "reserved" })],
+      draftHref,
+      listingHref,
+      canApprove: true,
+    });
+    assert.equal(draftListing[0]?.nextAction, "Submit for approval");
+
+    const waiting = mergePropertyRecords({
+      drafts: [],
+      listings: [listing({ approvalStatus: "pending_approval", status: "reserved" })],
+      draftHref,
+      listingHref,
+      canApprove: false,
+    });
+    assert.equal(waiting[0]?.nextAction, "Waiting for listing approval");
   });
 
   it("shows one entry when both explicit links agree and both records are authorised", () => {
@@ -140,6 +161,13 @@ describe("property register identity", () => {
     );
     assert.deepEqual(inactive.entries.map((entry) => entry.key).sort(), ["draft:draft-1", "listing:listing-1"]);
     assert.equal(inactive.entries.find((entry) => entry.kind === "listing")?.nextAction, "Open the listing");
+    assert.equal(inactive.entries.find((entry) => entry.kind === "listing")?.listingStatus, "sold");
+    assert.equal(inactive.entries.find((entry) => entry.kind === "draft")?.listingStatus, null);
+    const onTheMarket = presentPropertyRegister(
+      source({ listings: [listing({ status: "sold" }), listing({ id: "listing-2", status: "available" })] }),
+      { draftHref, listingHref, canApprove: false, group: "listings" }
+    );
+    assert.deepEqual(onTheMarket.entries.map((entry) => entry.key), ["listing:listing-2"]);
 
     const partial = presentPropertyRegister(
       source({

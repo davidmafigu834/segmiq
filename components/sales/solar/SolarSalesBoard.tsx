@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { formatDistanceToNow, format } from "date-fns";
-import { SOLAR_SALES_STAGES, SOLAR_SALES_STAGE_LABEL, type SolarSalesStage } from "@/lib/sales/solar-workflow";
+import { SOLAR_SALES_STAGES, type SolarSalesStage } from "@/lib/sales/solar-workflow";
 import { LOST_REASONS } from "@/lib/call-log-constants";
 import { CreateFromDealDialog } from "@/components/work-projects/CreateFromDealDialog";
+import { PremiumSheet } from "@/components/sales/PremiumSheet";
+import { Button, NextAction, SolarSalesStageBadge } from "@/components/sales/ui";
 import { useSalesToast } from "@/components/sales/ui";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { cn } from "@/lib/ui/cn";
@@ -346,18 +348,10 @@ export function SolarSalesBoard({
                     )}
                   >
                     <header className="px-1">
-                      <h2
-                        className={cn(
-                          "flex items-center gap-1.5 text-[13px] font-semibold text-sales-text-primary",
-                          stage === "LOST" && "text-sales-danger-fg"
-                        )}
-                      >
-                        {stage === "WON" ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sales-brand" aria-hidden />
-                        ) : null}
-                        {SOLAR_SALES_STAGE_LABEL[stage]}
+                      <h2>
+                        <SolarSalesStageBadge status={stage} />
                       </h2>
-                      <p className="mt-0.5 text-[12px] tabular-nums text-sales-text-muted">{opportunityLabel}</p>
+                      <p className="mt-1 text-[12px] tabular-nums text-sales-text-muted">{opportunityLabel}</p>
                     </header>
                     {cards.map((card, index) => (
                       <Draggable draggableId={card.leadId} index={index} key={card.leadId} isDragDisabled={compact || busy}>
@@ -391,9 +385,10 @@ export function SolarSalesBoard({
                               </div>
                             ) : null}
                             {card.nextAction ? (
-                              <button type="button" onClick={() => void runPrimary(card)} className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold text-sales-text-primary">
-                                {card.nextAction}
-                              </button>
+                              <NextAction
+                                compact
+                                primary={{ label: card.nextAction, onClick: () => void runPrimary(card), disabled: busy }}
+                              />
                             ) : null}
                           </article>
                         )}
@@ -513,35 +508,44 @@ function ScheduleDialog({
     onSaved();
   }
 
+  const field = "mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border bg-sales-surface px-3 text-[14px] text-sales-text-primary";
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center">
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[16px] bg-sales-surface p-5 sm:rounded-[16px]">
-        <h2 className="text-[1.25rem] font-semibold">Schedule site visit</h2>
-        <p className="mt-1 text-[13px] text-sales-text-secondary">{card.customerName}. This is a pre-sale visit.</p>
-        <label className="mt-4 block text-[12px] font-medium">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3" /></label>
-        <label className="mt-3 block text-[12px] font-medium">Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3" /></label>
-        <label className="mt-3 block text-[12px] font-medium">Duration
-          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3">
+    <PremiumSheet
+      title="Schedule site visit"
+      description={`${card.customerName}. This is a pre-sale visit.`}
+      size="sm"
+      onClose={onClose}
+      closeDisabled={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="primary" loading={saving} onClick={() => void save()}>Schedule visit</Button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} /></label>
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} /></label>
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Duration
+          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={field}>
             <option value={30}>30 minutes</option>
             <option value={60}>1 hour</option>
             <option value={90}>90 minutes</option>
             <option value={120}>2 hours</option>
           </select>
         </label>
-        <label className="mt-3 block text-[12px] font-medium">Assigned staff
-          <select value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3">
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Assigned staff
+          <select value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)} className={field}>
             {staff.map((person) => (
               <option key={person.id} value={person.id}>{person.name || "Team member"}</option>
             ))}
           </select>
         </label>
-        <label className="mt-3 block text-[12px] font-medium">Site<input value={site} onChange={(e) => setSite(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3" /></label>
-        <label className="mt-3 block text-[12px] font-medium">Instructions<textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} className="mt-1 w-full rounded-[10px] border border-sales-border px-3 py-2" /></label>
-        <label className="mt-3 flex min-h-11 items-center gap-2 text-[13px]"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />Notify customer?</label>
-        <button type="button" disabled={saving} onClick={() => void save()} className="mt-4 min-h-11 w-full rounded-[10px] bg-sales-text-primary text-[14px] font-semibold text-white disabled:opacity-50">{saving ? "Scheduling…" : "Schedule visit"}</button>
-        <button type="button" onClick={onClose} className="mt-2 min-h-11 w-full text-[13px] font-semibold text-sales-text-secondary">Cancel</button>
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Site<input value={site} onChange={(e) => setSite(e.target.value)} className={field} /></label>
+        <label className="block text-[12px] font-medium text-sales-text-secondary">Instructions<textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} className="mt-1 w-full rounded-[10px] border border-sales-border bg-sales-surface px-3 py-2 text-[14px] text-sales-text-primary" /></label>
+        <label className="flex min-h-11 items-center gap-2 text-[13px] text-sales-text-primary"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />Notify customer?</label>
       </div>
-    </div>
+    </PremiumSheet>
   );
 }
 
@@ -567,21 +571,28 @@ function LostDialog({ dealId, onClose, onSaved }: { dealId: string; onClose: () 
     onSaved();
   }
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center">
-      <div className="w-full max-w-md rounded-t-[16px] bg-sales-surface p-5 sm:rounded-[16px]">
-        <h2 className="text-[1.25rem] font-semibold">Mark lost</h2>
-        <label className="mt-3 block text-[12px] font-medium">Reason
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3">
-            <option value="">Choose a reason</option>
-            {LOST_REASONS.map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" disabled={!reason || saving} onClick={() => void save()} className="mt-4 min-h-11 w-full rounded-[10px] bg-sales-text-primary text-[14px] font-semibold text-white disabled:opacity-50">Mark lost</button>
-        <button type="button" onClick={onClose} className="mt-2 min-h-11 w-full text-[13px] font-semibold text-sales-text-secondary">Cancel</button>
-      </div>
-    </div>
+    <PremiumSheet
+      title="Mark lost"
+      description="The deal is closed without a project."
+      size="sm"
+      onClose={onClose}
+      closeDisabled={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="danger" loading={saving} disabled={!reason} onClick={() => void save()}>Mark lost</Button>
+        </div>
+      }
+    >
+      <label className="block text-[12px] font-medium text-sales-text-secondary">Reason
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border bg-sales-surface px-3 text-[14px] text-sales-text-primary">
+          <option value="">Choose a reason</option>
+          {LOST_REASONS.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </label>
+    </PremiumSheet>
   );
 }
 
@@ -616,15 +627,22 @@ function WonDialog({
     onSaved();
   }
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center">
-      <div className="w-full max-w-md rounded-t-[16px] bg-sales-surface p-5 sm:rounded-[16px]">
-        <h2 className="text-[1.25rem] font-semibold">Mark deal won</h2>
-        <label className="mt-3 block text-[12px] font-medium">Won value
-          <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border px-3" />
-        </label>
-        <button type="button" disabled={saving} onClick={() => void save()} className="mt-4 min-h-11 w-full rounded-[10px] bg-sales-text-primary text-[14px] font-semibold text-white">Mark won</button>
-        <button type="button" onClick={onClose} className="mt-2 min-h-11 w-full text-[13px] font-semibold text-sales-text-secondary">Cancel</button>
-      </div>
-    </div>
+    <PremiumSheet
+      title="Mark deal won"
+      description="Confirm the won value, then you can open the delivery project."
+      size="sm"
+      onClose={onClose}
+      closeDisabled={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="primary" loading={saving} onClick={() => void save()}>Mark won</Button>
+        </div>
+      }
+    >
+      <label className="block text-[12px] font-medium text-sales-text-secondary">Won value
+        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[10px] border border-sales-border bg-sales-surface px-3 text-[14px] text-sales-text-primary" />
+      </label>
+    </PremiumSheet>
   );
 }

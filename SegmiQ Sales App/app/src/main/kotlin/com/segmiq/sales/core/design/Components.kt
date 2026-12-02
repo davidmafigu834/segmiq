@@ -8,8 +8,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -73,7 +77,8 @@ fun SegmiqActionRow(title: String, subtitle: String, icon: ImageVector, onClick:
 }
 @Composable
 fun SegmiqEmptyState(title: String, message: String) {
-    SegmiqCard {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val kind = when {
             title.contains("propert", true) -> "property"
             title.contains("buyer", true) -> "buyer"
@@ -84,17 +89,38 @@ fun SegmiqEmptyState(title: String, message: String) {
             title.contains("suggest", true) || title.contains("Copilot", true) -> "copilot"
             else -> "inquiry"
         }
-        SegmiqEmptyIllustration(kind, Modifier.size(72.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SegmiqEmptyIllustration(kind, Modifier.size(48.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+fun SegmiqMenuRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
+    Column {
+        Surface(onClick = onClick, color = Color.Transparent) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = Lime, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                }
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 @Composable
-fun SegmiqSearchField(value: String, onChange: (String) -> Unit, label: String = "Search customers") {
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), placeholder = { Text(label) },
+fun SegmiqSearchField(value: String, onChange: (String) -> Unit, label: String = "Search customers", onSubmit: (() -> Unit)? = null) {
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), placeholder = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         trailingIcon = { if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, "Clear search") } },
-        singleLine = true, shape = RoundedCornerShape(16.dp),
+        singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }),
+        shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))

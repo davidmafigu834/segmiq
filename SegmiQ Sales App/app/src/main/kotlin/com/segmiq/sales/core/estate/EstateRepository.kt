@@ -150,6 +150,7 @@ class EstateRepository(
         return action(EstateResource.VIEWINGS, buildJsonObject {
             put("action", "viewing"); put("searchId", searchId); put("listingId", listingId)
             put("scheduledAt", at.toString()); put("instructions", instructions)
+            put("confirmationStatus", "awaiting_confirmation")
             put("confirmOverlap", confirmOverlap)
         }, idempotencyKey)
     }
@@ -201,9 +202,11 @@ class EstateRepository(
     suspend fun createListing(
         transactionType: String, address: String, suburb: String?, description: String?,
         price: Decimal?, bedrooms: Int?, bathrooms: Int?, sizeSqm: Decimal?, propertyCategory: String?,
+        approvalStatus: String? = null,
     ): ApiResult<ListingCreatedDto> {
         blocked(EstateResource.PROPERTIES, true)?.let { return it }
         require(transactionType in LISTING_TRANSACTION_TYPES)
+        require(approvalStatus == null || approvalStatus in setOf("draft", "pending_approval"))
         require(address.isNotBlank() && address.length <= 500)
         require(suburb == null || suburb.length <= 200)
         require(description == null || description.length <= 5000)
@@ -213,7 +216,70 @@ class EstateRepository(
         require(sizeSqm == null || sizeSqm.signum() >= 0)
         require(propertyCategory == null || propertyCategory in LISTING_CATEGORIES)
         return http.request(HttpMethod.POST, "$prefix/listings", ListingCreatedDto.serializer(), retries = 0, body = listingBody(
-            transactionType, address, suburb, description, price, bedrooms, bathrooms, sizeSqm, propertyCategory))
+            transactionType, address, suburb, description, price, bedrooms, bathrooms, sizeSqm, propertyCategory, approvalStatus))
+    }
+
+    suspend fun createBuyer(
+        name: String?, phone: String?, contactId: String?, confirmNewContact: Boolean, intent: String,
+        propertyType: String?, categories: List<String>, locations: List<String>, budgetMin: Decimal?, budgetMax: Decimal?,
+        currency: String?, bedrooms: Int?, bathrooms: Int?, features: String?, notes: String?,
+    ): ApiResult<BuyerCreatedDto> {
+        blocked(EstateResource.BUYERS, true)?.let { return it }
+        require(intent in BUYER_INTENTS)
+        require(contactId != null || !name.isNullOrBlank())
+        contactId?.let { UUID.fromString(it) }
+        require(currency == null || currency.length == 3)
+        require(locations.size <= 12 && categories.size <= 8)
+        return http.request(HttpMethod.POST, "$prefix/buyer-searches", BuyerCreatedDto.serializer(), retries = 0, body = buildJsonObject {
+            contactId?.let { put("contactId", it) }
+            if (contactId == null) {
+                put("name", name!!.trim())
+                phone?.takeIf { it.isNotBlank() }?.let { put("phone", it.trim()) }
+            }
+            put("confirmNewContact", confirmNewContact)
+            put("intent", intent)
+            propertyType?.takeIf { it.isNotBlank() }?.let { put("propertyType", it) }
+            if (categories.isNotEmpty()) putJsonArray("propertyCategories") { categories.forEach { add(it) } }
+            if (locations.isNotEmpty()) putJsonArray("locations") { locations.forEach { add(it.trim()) } }
+            budgetMin?.let { put("budgetMin", JsonUnquotedLiteral(it.toPlainString())) }
+            budgetMax?.let { put("budgetMax", JsonUnquotedLiteral(it.toPlainString())) }
+            currency?.let { put("currency", it) }
+            bedrooms?.let { put("bedrooms", it) }
+            bathrooms?.let { put("bathrooms", it) }
+            features?.takeIf { it.isNotBlank() }?.let { put("features", it.trim()) }
+            notes?.takeIf { it.isNotBlank() }?.let { put("notes", it.trim()) }
+        })
+    }
+
+    suspend fun listingMatches(listingId: String): ApiResult<ListingMatchesDto> {
+        blocked(EstateResource.PROPERTIES, false)?.let { return it }
+        blocked(EstateResource.BUYERS, false)?.let { return it }
+        UUID.fromString(listingId)
+        return get(EstateResource.PROPERTIES, "$prefix/matching", ListingMatchesDto.serializer(), mapOf("listingId" to listingId))
+    }
+
+    suspend fun uploadListingPhoto(listingId: String, bytes: ByteArray, cover: Boolean, idempotencyKey: String): ApiResult<PhotoUploadDto> {
+        if (access.imageHost() == null) return ApiResult.Failure(ApiError(ErrorKind.FORBIDDEN, "Listing photo uploads are not available for this workspace yet."))
+        blocked(EstateResource.PROPERTIES, true)?.let { return it }
+        UUID.fromString(listingId)
+        require(listingPhotoMime(bytes) != null)
+        require(idempotencyKey.length in 8..200)
+        return http.request(HttpMethod.POST, "$prefix/listings/${segment(listingId)}/images", PhotoUploadDto.serializer(),
+            retries = 0, idempotencyKey = idempotencyKey, rawBody = listingPhotoMultipart(bytes, cover))
+    }
+
+    suspend fun inquiryWorkspace(leadId: String): ApiResult<InquiryWorkspaceDto> {
+        if (!workspace.navigation.allows(com.segmiq.sales.core.bootstrap.LiveModule.LEADS))
+            return ApiResult.Failure(ApiError(ErrorKind.FORBIDDEN, "Your organisation has not granted access to this module."))
+        return http.request(HttpMethod.GET, "$prefix/leads/${segment(leadId)}/real-estate", InquiryWorkspaceDto.serializer())
+    }
+
+    suspend fun linkEnquiry(searchId: String, leadId: String): ApiResult<ConfirmedActionDto> {
+        blocked(EstateResource.BUYERS, true)?.let { return it }
+        UUID.fromString(searchId); UUID.fromString(leadId)
+        return action(EstateResource.BUYERS, buildJsonObject {
+            put("action", "link_enquiry"); put("searchId", searchId); put("leadId", leadId)
+        })
     }
 
     suspend fun updateListing(
@@ -258,8 +324,10 @@ class EstateRepository(
     private fun listingBody(
         transactionType: String?, address: String, suburb: String?, description: String?,
         price: Decimal?, bedrooms: Int?, bathrooms: Int?, sizeSqm: Decimal?, propertyCategory: String?,
+        approvalStatus: String? = null,
     ) = buildJsonObject {
         transactionType?.let { put("transaction_type", it) }
+        approvalStatus?.let { put("approval_status", it) }
         put("address", address.trim())
         suburb?.takeIf { it.isNotBlank() }?.let { put("suburb", it.trim()) }
         description?.takeIf { it.isNotBlank() }?.let { put("description", it.trim()) }

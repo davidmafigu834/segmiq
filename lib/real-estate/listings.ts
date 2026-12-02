@@ -106,6 +106,19 @@ export function isClosedListingStatus(status: ListingStatus | string | null | un
   return status === "sold" || status === "let" || status === "rented";
 }
 
+/** Statuses a person can set from the property. The current value stays selectable. */
+export function listingStatusChoices(transactionType: string | null | undefined, current?: string | null): ListingStatus[] {
+  const choices: ListingStatus[] = transactionType === "rental"
+    ? ["available", "under_offer", "reserved", "let"]
+    : transactionType === "property_management"
+      ? ["under_management", "available"]
+      : ["available", "under_offer", "reserved", "sold"];
+  if (current && (LISTING_STATUSES as readonly string[]).includes(current) && !choices.includes(current as ListingStatus)) {
+    choices.push(current as ListingStatus);
+  }
+  return choices;
+}
+
 export function isManagedListing(listing: {
   transaction_type?: string | null;
   status?: string | null;

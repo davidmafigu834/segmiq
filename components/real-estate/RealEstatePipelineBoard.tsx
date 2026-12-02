@@ -289,8 +289,6 @@ export function RealEstatePipelineBoard({
       clientId={clientId}
       leadId={openLeadId}
       onClose={() => setOpenLeadId(null)}
-      onCall={() => undefined}
-      onWhatsApp={() => undefined}
       overlay
       stacked
     />

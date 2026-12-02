@@ -6,16 +6,18 @@ import { clientIpFromRequest } from "@/lib/auth/user-sessions";
 import { listingCompliancePublication } from "@/lib/real-estate/compliance-management/publication";
 import {
   authorisedMarketingPhotoUrl,
+  cataloguePublishesStatus,
   countPrivatePhotos,
   DEFAULT_LISTING_PAGE_SETTINGS,
   listingMarketingGate,
 } from "@/lib/real-estate/agent-listing-pages/policy";
+import { LISTING_STATUS_LABEL } from "@/lib/real-estate/listings";
 import { ensureSlug, getListingPageSettings, loadPublicListingPage } from "@/lib/real-estate/agent-listing-pages/service";
 import { resolveAgentLink } from "@/lib/real-estate/funnels/service";
+import type { ListingStatus } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const PUBLIC_STOCK = new Set(["available", "under_offer", "reserved"]);
 const PUBLIC_DEALS = new Set(["sale", "rental", "new_development"]);
 
 function extractApiKey(req: Request): string {
@@ -30,7 +32,8 @@ function extractApiKey(req: Request): string {
  * GET /api/external-catalogue
  * Approved Landlords Junction stock for the company website.
  * Auth: Authorization: Bearer sk_live_… or x-api-key.
- * Drafts, rejected listings, and sold or let stock stay in SegmiQ.
+ * Sold and let listings stay in the feed with their new availability.
+ * Drafts and rejected listings stay in SegmiQ.
  */
 export async function GET(req: Request) {
   const apiKey = extractApiKey(req);
@@ -102,7 +105,7 @@ export async function GET(req: Request) {
   for (const row of (rows ?? []) as Array<Record<string, unknown>>) {
     const transaction = String(row.transaction_type ?? "");
     const status = String(row.status ?? "");
-    if (!PUBLIC_DEALS.has(transaction) || !PUBLIC_STOCK.has(status)) continue;
+    if (!PUBLIC_DEALS.has(transaction) || !cataloguePublishesStatus(status)) continue;
 
     const publication = await listingCompliancePublication(supabase, clientId, String(row.id));
     const gate = listingMarketingGate({
@@ -146,6 +149,7 @@ export async function GET(req: Request) {
       description: text(row.description) || "",
       transaction,
       availability: status,
+      status_label: status in LISTING_STATUS_LABEL ? LISTING_STATUS_LABEL[status as ListingStatus] : status,
       category: text(row.property_category),
       price: row.price == null || !Number.isFinite(Number(row.price)) ? null : Number(row.price),
       bedrooms: finiteInt(row.bedrooms),

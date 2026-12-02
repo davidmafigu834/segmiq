@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { viewingFormCard, viewingParty, viewingPhotoKeys, viewingSignatureAccepted } from "../lib/real-estate/workflow/viewing-form";
+import { proposedViewingSlots, viewingFormCard, viewingParty, viewingPhotoKeys, viewingSignatureAccepted } from "../lib/real-estate/workflow/viewing-form";
 
 test("viewing form card uses recorded property facts and leaves out a price with no currency", () => {
   const card = viewingFormCard({
@@ -44,6 +44,22 @@ test("viewing form card prices only when the agency currency is set", () => {
   assert.equal(card.heading, "Avondale");
   assert.equal(card.placeLine, null);
   assert.deepEqual(card.facts, [{ label: "Asking", value: "USD 185,000" }]);
+});
+
+test("proposed viewing times keep the draft and refuse an empty offer", () => {
+  assert.equal(proposedViewingSlots([], "").error, "Choose at least one proposed time.");
+  assert.equal(proposedViewingSlots([], "not a time").error, "Choose at least one proposed time.");
+  const one = proposedViewingSlots([], "2026-12-04T10:30");
+  assert.equal(one.error, null);
+  assert.equal(one.slots.length, 1);
+  assert.equal(one.slots[0], new Date("2026-12-04T10:30").toISOString());
+  const merged = proposedViewingSlots([one.slots[0], "2026-12-05T15:00:00.000Z"], "2026-12-04T10:30");
+  assert.deepEqual(merged.slots, [one.slots[0], "2026-12-05T15:00:00.000Z"]);
+  const tooMany = proposedViewingSlots(
+    Array.from({ length: 8 }, (_, index) => new Date(Date.UTC(2026, 11, 4, index + 8)).toISOString()),
+    "2026-12-04T18:30",
+  );
+  assert.equal(tooMany.error, "Eight times is the most this form can offer.");
 });
 
 test("viewing signature accepts a drawn PNG and a short typed name", () => {

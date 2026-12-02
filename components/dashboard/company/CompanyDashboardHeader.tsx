@@ -56,6 +56,7 @@ export function CompanyDashboardHeader({
   context,
   title,
   description = "Company health, team performance, and where to intervene.",
+  note,
   primaryAction,
   titleActions,
   hideTitleBlock = false,
@@ -71,6 +72,8 @@ export function CompanyDashboardHeader({
   context?: ReactNode;
   title?: string;
   description?: string;
+  /** Short context under the description. Keep this to one line. */
+  note?: string;
   /** Replaces the default Quick actions control. Pass `null` to hide it. */
   primaryAction?: ReactNode;
   /** Filters, dates, or help links shown beside the page title. */
@@ -179,6 +182,9 @@ export function CompanyDashboardHeader({
                 <p className="mt-1 max-w-[42rem] text-[13px] leading-snug text-sales-text-secondary sm:mt-1.5 sm:text-[14px]">
                   {description}
                 </p>
+              ) : null}
+              {note ? (
+                <p className="mt-1 max-w-[42rem] text-[12px] leading-snug text-sales-text-muted">{note}</p>
               ) : null}
             </div>
             {titleActions ? (

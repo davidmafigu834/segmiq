@@ -24,14 +24,21 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.PagerState
+import com.segmiq.sales.ui.theme.Lime
+import com.segmiq.sales.ui.theme.WarmWhite
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.segmiq.sales.core.estate.*
@@ -49,7 +56,7 @@ fun estateResource(module: com.segmiq.sales.core.bootstrap.LiveModule): EstateRe
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
+fun EstateServerScreen(vm: EstateServerViewModel, marketing: MarketingRepository? = null, go: (String) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val transactionLookup by vm.transactionLookup.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
@@ -77,24 +84,52 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
         go(estateServerRoute(link))
     }
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    var buyerMatches by remember { mutableStateOf<ListingMatchesDto?>(null) }
+    var matchesLoading by remember { mutableStateOf(false) }
+    val matchListingId = page?.listing?.id
+    LaunchedEffect(matchListingId) {
+        buyerMatches = null
+        if (matchListingId == null || access.reason(EstateResource.PROPERTIES) != null || access.reason(EstateResource.BUYERS) != null) return@LaunchedEffect
+        matchesLoading = true
+        buyerMatches = try {
+            (vm.repository.listingMatches(matchListingId) as? ApiResult.Success)?.value
+        } catch (_: IllegalArgumentException) { null }
+        matchesLoading = false
+    }
     val canSearch = vm.target.id == null && vm.target.buyerContext == null &&
         vm.target.resource in setOf(EstateResource.PROPERTIES, EstateResource.BUYERS, EstateResource.OFFERS, EstateResource.TRANSACTIONS)
-    LazyColumn(Modifier.fillMaxSize().then(Modifier.testTag("estate-server-list")), contentPadding = PaddingValues(20.dp),
+    val propertyFocus = vm.target.id != null && vm.target.resource == EstateResource.PROPERTIES && blocked == null
+    Column(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.weight(1f).then(Modifier.testTag("estate-server-list")),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (propertyFocus) 108.dp else 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { EstatePageHeader(page?.heading ?: vm.target.resource.label,
-            page?.summary?.let { if (vm.target.id != null && vm.target.resource in setOf(EstateResource.TRANSACTIONS, EstateResource.INTRODUCTIONS)) estateDisplayLabel(it) else it }
-                ?: "Your authorised SegmiQ workspace") }
+        item {
+            val heading = page?.heading ?: vm.target.resource.label
+            val summary = page?.summary?.let { if (vm.target.id != null && vm.target.resource in setOf(EstateResource.TRANSACTIONS, EstateResource.INTRODUCTIONS)) estateDisplayLabel(it) else it }
+                ?: "Your authorised SegmiQ workspace"
+            if (propertyFocus && page?.listing != null) {
+                Text("Property details", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (page?.buyer != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SegmiqAvatar(heading)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(heading, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                        if (summary.isNotBlank()) EstateStatusBadge(if (summary == "purchase") "Buy" else if (summary == "rental") "Rent" else summary)
+                    }
+                    page.dialPhone?.let { phone ->
+                        FilledTonalIconButton({
+                            runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone)))) }
+                        }) { Icon(Icons.Rounded.Call, "Call") }
+                    }
+                }
+            } else EstatePageHeader(heading, summary)
+        }
         if (blocked != null) {
             item { EstateGateNotice("Mobile release verification required", blocked) }
             return@LazyColumn
         }
-        if (vm.target.id != null && vm.target.resource in setOf(EstateResource.PROPERTIES, EstateResource.BUYERS, EstateResource.VIEWINGS)) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ go("live/copilot") }) { Text("Sales Copilot") }
-                    if (vm.target.resource == EstateResource.VIEWINGS) TextButton({ go("live/recorder") }) { Text("Record meeting") }
-                }
-            }
+        if (vm.target.id != null && vm.target.resource == EstateResource.VIEWINGS) {
+            item { TextButton({ go("live/recorder") }) { Text("Record meeting") } }
         }
         if (vm.target.resource == EstateResource.CALENDAR) {
             item {
@@ -104,6 +139,7 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                     OutlinedButton({ vm.selectDate(LocalDate.now(vm.repository.workspace.zone)) }) { Text("Today") }
                     IconButton({ pickDate = true }) { Icon(Icons.Rounded.CalendarMonth, "Choose date") }
                     IconButton({ vm.selectDate(vm.date.plusWeeks(1)) }) { Icon(Icons.Rounded.ChevronRight, "Next week") }
+                    OutlinedButton({ go(ROUTE_SCHEDULE_VIEWING) }) { Text("Schedule viewing") }
                 }
             }
         } else if (vm.target.resource == EstateResource.INTRODUCTIONS && vm.target.id == null) {
@@ -113,12 +149,28 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
             }) }
         } else if (canSearch) {
             item {
-                SegmiqSearchField(query, { query = it }, "Search ${vm.target.resource.label.lowercase()}")
+                var filtersOpen by rememberSaveable { mutableStateOf(false) }
+                var statusLabel by rememberSaveable { mutableStateOf("All") }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SegmiqSearchField(query, { query = it }, "Search ${vm.target.resource.label.lowercase()}", onSubmit = { vm.search(query) })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (vm.target.resource == EstateResource.PROPERTIES) {
+                            FilledTonalButton({ filtersOpen = true }) {
+                                Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Filters")
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton({ vm.search(query) }, enabled = !s.loading) { Text("Search") }
+                        IconButton({ vm.load() }, enabled = !s.loading && !s.pending) { Icon(Icons.Rounded.Refresh, "Refresh") }
+                    }
+                }
                 if (vm.target.resource == EstateResource.PROPERTIES) {
-                    var statusLabel by rememberSaveable { mutableStateOf("All") }
-                    FilterChips(listOf("All", "Available", "Reserved", "Under offer", "Sold", "Let"), statusLabel) {
-                        statusLabel = it
-                        vm.search(query, when (it) {
+                    val statuses = listOf("All", "Available", "Reserved", "Under offer", "Sold", "Let")
+                    FilterChips(statuses, statusLabel) { option ->
+                        statusLabel = option
+                        vm.search(query, when (option) {
                             "Available" -> "available"
                             "Reserved" -> "reserved"
                             "Under offer" -> "under_offer"
@@ -127,11 +179,22 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                             else -> null
                         })
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton({ vm.search(query) }, enabled = !s.loading) { Text("Search") }
-                    TextButton({ vm.load() }, enabled = !s.loading && !s.pending) {
-                        Icon(Icons.Rounded.Refresh, null); Spacer(Modifier.width(8.dp)); Text("Refresh")
+                    if (filtersOpen) {
+                        ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
+                            Column(Modifier.padding(20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Listing status", style = MaterialTheme.typography.titleLarge)
+                                statuses.forEach { option ->
+                                    TextButton({
+                                        statusLabel = option
+                                        filtersOpen = false
+                                        vm.search(query, when (option) {
+                                            "Available" -> "available"; "Reserved" -> "reserved"; "Under offer" -> "under_offer"
+                                            "Sold" -> "sold"; "Let" -> "let"; else -> null
+                                        })
+                                    }) { Text(option) }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -160,16 +223,46 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
             if (p.bounded) item { SegmiqLabel("PARTIAL RESULTS · SOME RECORDS MAY NOT BE SHOWN") }
             p.listing?.let { l ->
                 item {
+                    var fullscreen by remember { mutableStateOf(false) }
                     val pager = rememberPagerState { l.images.size.coerceAtLeast(1) }
-                    HorizontalPager(pager, Modifier.fillMaxWidth().height(if (l.images.isEmpty() || access.imageHost() == null) (104 * fontScale).dp else 224.dp)) { index ->
-                        EstatePrivatePhoto(vm.repository, l, index, Modifier.fillMaxSize())
+                    val currencyMissing = vm.repository.workspace.currencyCode.isNullOrBlank() && l.price != null
+                    ForestPanel {
+                        val stacked = useStackedPropertyHero()
+                        if (stacked) {
+                            PropertyHeroPhoto(vm, l, pager, access, fontScale) { if (l.images.isNotEmpty() && access.imageHost() != null) fullscreen = true }
+                            PropertyHeroFacts(l, vm, currencyMissing, context)
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PropertyHeroPhoto(vm, l, pager, access, fontScale, Modifier.weight(0.42f).height(168.dp)) {
+                                    if (l.images.isNotEmpty() && access.imageHost() != null) fullscreen = true
+                                }
+                                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    PropertyHeroFacts(l, vm, currencyMissing, context)
+                                }
+                            }
+                        }
+                        if (l.images.size > 1) Text("${pager.currentPage + 1} / ${l.images.size}", style = MaterialTheme.typography.labelMedium)
+                        if (l.legacyImagesGated) Text("Some older photos are not available yet.", style = MaterialTheme.typography.labelSmall, color = WarmWhite.copy(alpha = 0.75f))
                     }
-                    if (l.images.isNotEmpty()) Text("${pager.currentPage + 1} / ${l.images.size}", style = MaterialTheme.typography.labelMedium)
-                    if (l.legacyImagesGated) Text("Older photographs are unavailable until their private-storage migration is verified.", style = MaterialTheme.typography.bodyMedium)
+                    l.description?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    if (fullscreen) androidx.compose.ui.window.Dialog(onDismissRequest = { fullscreen = false },
+                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                        Surface(Modifier.fillMaxSize(), color = Color.Black) {
+                            Column {
+                                TextButton({ fullscreen = false }) { Text("Close") }
+                                HorizontalPager(rememberPagerState(pager.currentPage) { l.images.size.coerceAtLeast(1) }, Modifier.weight(1f)) { index ->
+                                    EstatePrivatePhoto(vm.repository, l, index, Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            if (p.facts.isNotEmpty()) item {
-                SegmiqCard { EstateFactRows(p.facts) }
+            if (p.facts.isNotEmpty() && !(propertyFocus && p.listing != null)) item {
+                if (p.listing != null || p.buyer != null) EstateFactRows(p.facts)
+                else SegmiqCard { EstateFactRows(p.facts) }
             }
             p.dialPhone?.let { phone ->
                 item {
@@ -191,32 +284,45 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                     Text("Progression remains subject to server validation.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            items(p.paragraphs) { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            items(p.paragraphs.filter { paragraph -> !(propertyFocus && paragraph == p.listing?.description) }) { Text(it, style = MaterialTheme.typography.bodyMedium) }
             items(p.cards, key = { it.key }) { card ->
                 Surface(onClick = { if (card.opensRecord) go(estateServerRoute(card.link)) }, enabled = card.opensRecord,
                     shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column {
-                        card.listing?.let { listing ->
-                            EstatePrivatePhoto(vm.repository, listing, listing.images.indexOfFirst { it.cover }.coerceAtLeast(0),
-                                Modifier.fillMaxWidth().height(if (listing.images.isEmpty() || access.imageHost() == null) (80 * fontScale).dp else 168.dp))
-                        }
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EstateRecordIdentity(card)
-                            card.listing?.let { l ->
-                                l.suburb?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    l.bedrooms?.let { EstateAttribute(Icons.Rounded.Bed, "$it beds") }
-                                    l.bathrooms?.let { EstateAttribute(Icons.Rounded.Bathtub, "$it baths") }
-                                    l.size_sqm?.let { EstateAttribute(Icons.Rounded.SquareFoot, "${it.toPlainString()} m²") }
+                    if (card.listing != null) {
+                        val listing = card.listing
+                        Column {
+                            Box {
+                                EstatePrivatePhoto(vm.repository, listing, listing.images.indexOfFirst { it.cover }.coerceAtLeast(0),
+                                    Modifier.fillMaxWidth().height(if (listing.images.isEmpty() || access.imageHost() == null) (132 * fontScale).dp else 176.dp))
+                                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
+                            }
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(card.subtitle, style = MaterialTheme.typography.titleLarge)
+                                Text(card.title, style = MaterialTheme.typography.titleMedium)
+                                listing.suburb?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                card.status?.let { EstateStatusBadge(it) }
+                                if (marketing != null && vm.target.resource == EstateResource.PROPERTIES &&
+                                    marketing.access.readBlock() == null &&
+                                    listingMarketability(listing.approval_status, listing.status) == ListingMarketability.Eligible) {
+                                    IconButton({ go(marketingPropertyRoute(listing.id)) }, Modifier.size(36.dp)) {
+                                        Icon(Icons.Rounded.Campaign, "Market this property", tint = Lime, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    listing.bedrooms?.let { EstateAttribute(Icons.Rounded.Bed, "$it beds") }
+                                    listing.bathrooms?.let { EstateAttribute(Icons.Rounded.Bathtub, "$it baths") }
+                                    listing.size_sqm?.let { EstateAttribute(Icons.Rounded.SquareFoot, "${it.toPlainString()} m²") }
                                 }
                             }
                         }
+                    } else {
+                        Column(Modifier.padding(14.dp)) { EstateRecordIdentity(card) }
                     }
                 }
             }
             p.links.forEach { (label, link) ->
                 if (access.reason(link.resource) == null) item {
-                    EstateContextRow(label, "Open authorised context") { go(estateServerRoute(link)) }
+                    EstateContextRow(label, "Open") { go(estateServerRoute(link)) }
                 }
             }
             if (p.cards.isEmpty() && vm.target.id == null && !s.loading && s.error == null) item {
@@ -228,14 +334,14 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                 item {
                     if (access.reason(EstateResource.BUYERS, write = true) == null)
                         OutlinedButton({ editRequirements = true }, enabled = !s.pending) { Text("Edit requirements") }
-                    else Text("Requirements editing awaits verified production write acceptance.", style = MaterialTheme.typography.bodyMedium)
+                    else Text(access.availabilityMessage(EstateResource.BUYERS, write = true) ?: "Requirements editing is not available.", style = MaterialTheme.typography.bodyMedium)
                     if (access.reason(EstateResource.INTRODUCTIONS, write = true) == null && access.reason(EstateResource.PROPERTIES) == null)
                         OutlinedButton({ introForm = true }, enabled = !s.pending) { Text("Request introduction") }
-                    else Text("Introduction requests stay closed until write acceptance for this revision.", style = MaterialTheme.typography.bodyMedium)
+                    else Text(access.availabilityMessage(EstateResource.INTRODUCTIONS, write = true) ?: "Introduction requests are not available.", style = MaterialTheme.typography.bodyMedium)
                     if (it.contact_id == null) Text("This buyer search has no contact id, so an offer cannot be created.")
                     else if (access.reason(EstateResource.OFFERS, write = true) == null && access.reason(EstateResource.PROPERTIES) == null)
                         OutlinedButton({ offerForm = true }, enabled = !s.pending) { Text("Create offer") }
-                    else Text("Offer creation stays closed until write acceptance for this revision.", style = MaterialTheme.typography.bodyMedium)
+                    else Text(access.availabilityMessage(EstateResource.OFFERS, write = true) ?: "Offer creation is not available.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             p.listing?.let { listing ->
@@ -243,9 +349,13 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                     if (listing.permittedActions.edit && access.reason(EstateResource.PROPERTIES, write = true) == null)
                         OutlinedButton({ listingForm = true }, enabled = !s.pending) { Text("Edit property") }
                     else if (!listing.permittedActions.edit) Text("This listing is not editable for your account.", style = MaterialTheme.typography.bodyMedium)
-                    else Text(access.reason(EstateResource.PROPERTIES, write = true) ?: "", style = MaterialTheme.typography.bodyMedium)
-                    if (access.reason(EstateResource.INTRODUCTIONS, write = true) == null && access.reason(EstateResource.BUYERS) == null)
-                        OutlinedButton({ introForm = true }, enabled = !s.pending) { Text("Request introduction") }
+                    else Text(access.availabilityMessage(EstateResource.PROPERTIES, write = true) ?: "You don't have permission to edit this listing.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton({ go("live/estate/photos/${listing.id}") }, enabled = !s.pending) { Text("Photographs") }
+                    if (marketing != null) MarketThisPropertyModule(marketing, listing, go)
+                    MatchedBuyersSection(buyerMatches, matchesLoading,
+                        { go(estateServerRoute(EstateLink(EstateResource.BUYERS, it))) },
+                        { introForm = true })
+                    if (propertyFocus) ComplianceDocumentsCard(access.availabilityMessage(EstateResource.COMPLIANCE, write = false))
                     if (access.reason(EstateResource.OFFERS, write = true) == null && access.reason(EstateResource.BUYERS) == null)
                         OutlinedButton({ offerForm = true }, enabled = !s.pending) { Text("Create offer") }
                 }
@@ -253,13 +363,34 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
             if (vm.target.id == null && vm.target.resource == EstateResource.PROPERTIES) item {
                 if (access.reason(EstateResource.PROPERTIES, write = true) == null)
                     OutlinedButton({ listingForm = true }, enabled = !s.pending) { Text("New property") }
-                else Text("New listings stay closed until write acceptance for this revision.", style = MaterialTheme.typography.bodyMedium)
+                else Text(access.availabilityMessage(EstateResource.PROPERTIES, write = true) ?: "New properties are not enabled for this Android release.", style = MaterialTheme.typography.bodyMedium)
             }
-            if ((p.listing != null || p.buyer != null) && p.viewing == null) item {
+            if ((p.listing != null || p.buyer != null) && p.viewing == null && !propertyFocus) item {
                 if (access.reason(EstateResource.VIEWINGS, write = true) == null &&
                     access.reason(EstateResource.PROPERTIES) == null && access.reason(EstateResource.BUYERS) == null)
                     SegmiqPrimaryButton("Schedule viewing", { booking = true }, enabled = !s.pending)
-                else Text("Viewing scheduling awaits verified booking acceptance.", style = MaterialTheme.typography.bodyMedium)
+                else {
+                    Text(access.availabilityMessage(EstateResource.VIEWINGS, write = true) ?: "Viewing scheduling is not enabled for this Android release.", style = MaterialTheme.typography.bodyMedium)
+                    val listingId = p.listing?.id
+                    val searchId = p.buyer?.id
+                    OutlinedButton({
+                        go(buildString {
+                            append(ROUTE_SCHEDULE_VIEWING)
+                            if (listingId != null || searchId != null) append("?")
+                            if (listingId != null) append("listingId=$listingId")
+                            if (searchId != null) append(if (listingId != null) "&searchId=$searchId" else "searchId=$searchId")
+                        })
+                    }) { Text("Review viewing form") }
+                }
+            }
+            if (propertyFocus && p.viewing == null && (
+                    access.reason(EstateResource.VIEWINGS, write = true) != null ||
+                    access.reason(EstateResource.PROPERTIES) != null || access.reason(EstateResource.BUYERS) != null)) item {
+                Text(access.availabilityMessage(EstateResource.VIEWINGS, write = true) ?: "Viewing scheduling is not enabled for this Android release.", style = MaterialTheme.typography.bodyMedium)
+                val listingId = p.listing?.id
+                OutlinedButton({
+                    go(ROUTE_SCHEDULE_VIEWING + (listingId?.let { "?listingId=$it" } ?: ""))
+                }) { Text("Review viewing form") }
             }
             p.offer?.let { offer ->
                 if (offer.status == "accepted") item {
@@ -278,7 +409,7 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
                 if (access.reason(EstateResource.OFFERS, write = true) == null) {
                     offer.permittedActions.filter { it in setOf("submit", "counter", "accept", "reject", "withdraw", "note") }.forEach { action ->
                         item { OutlinedButton({ reason = ""; offerAmount = ""; offerReview = action }, enabled = !s.pending) {
-                            Text("Review " + action.replaceFirstChar { it.uppercase() })
+                            Text(offerActionLabel(action))
                         } }
                     }
                 }
@@ -305,9 +436,19 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
             }
         }
     }
+    val canBookProperty = propertyFocus && page?.listing != null && page.viewing == null &&
+        access.reason(EstateResource.VIEWINGS, write = true) == null &&
+        access.reason(EstateResource.PROPERTIES) == null && access.reason(EstateResource.BUYERS) == null
+    if (canBookProperty) SegmiqStickyActionBar {
+        SegmiqPrimaryButton("Schedule viewing", { booking = true }, Modifier.weight(1f), !s.pending)
+    }
+    }
     if (editRequirements && s.page?.buyer != null) EstateLiveRequirementsSheet(vm) { editRequirements = false }
     if (booking) EstateLiveBookingSheet(vm, { booking = false }, go)
-    if (listingForm) EstateListingSheet(vm) { listingForm = false }
+    if (listingForm) {
+        Box(Modifier.testTag("listing-form-open"))
+        EstateListingSheet(vm) { listingForm = false }
+    }
     if (introForm) EstateIntroductionSheet(vm) { introForm = false }
     if (offerForm) EstateOfferSheet(vm) { offerForm = false }
     review?.let { decision ->
@@ -315,7 +456,7 @@ fun EstateServerScreen(vm: EstateServerViewModel, go: (String) -> Unit) {
             title = { Text(if (decision == "viewing") "Save viewing outcome?" else if (decision == "accepted") "Approve introduction?" else "Decline introduction?") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("SegmiQ rechecks your permissions and the current state. No customer WhatsApp is requested.")
-                if (decision == "viewing") FilterChips(VIEWING_OUTCOMES.toList(), outcome, { outcome = it })
+                if (decision == "viewing") SegmiqChoiceChips(VIEWING_OUTCOMES.map { it to viewingOutcomeLabel(it) }, outcome) { outcome = it }
                 OutlinedTextField(reason, { reason = it.take(500) }, label = { Text("Reason ${if (decision == "declined") "(required)" else "(optional)"}") })
             } },
             confirmButton = { TextButton({
@@ -361,6 +502,51 @@ private fun OfferConfirmation(action: String, amount: String, setAmount: (String
 
 /** Neutral placeholder until BOTH release and private bucket/host acceptance exist. */
 @Composable
+private fun PropertyHeroPhoto(
+    vm: EstateServerViewModel, listing: ListingDto, pager: PagerState, access: EstateAccess, fontScale: Float,
+    modifier: Modifier = Modifier, onOpen: () -> Unit,
+) {
+    val height = if (listing.images.isEmpty() || access.imageHost() == null) (148 * fontScale).dp else 168.dp
+    Box(modifier.clip(RoundedCornerShape(16.dp)).height(height).clickable(onClick = onOpen)) {
+        HorizontalPager(pager, Modifier.fillMaxSize()) { index ->
+            EstatePrivatePhoto(vm.repository, listing, index, Modifier.fillMaxSize())
+        }
+        if (listing.images.isNotEmpty()) {
+            Surface(Modifier.align(Alignment.BottomEnd).padding(8.dp), color = Color.Black.copy(alpha = 0.55f), shape = RoundedCornerShape(8.dp)) {
+                Text("${listing.images.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = Color.White, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PropertyHeroFacts(listing: ListingDto, vm: EstateServerViewModel, currencyMissing: Boolean, context: android.content.Context) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(listing.address ?: "Property", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = WarmWhite, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        IconButton({
+            val text = listOfNotNull(listing.address, listing.suburb).joinToString(", ")
+            runCatching {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share address"))
+            }
+        }, Modifier.size(36.dp)) { Icon(Icons.Rounded.Share, "Share address", tint = Lime, modifier = Modifier.size(18.dp)) }
+    }
+    listing.suburb?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = WarmWhite.copy(alpha = 0.72f)) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listing.status?.let { EstateStatusBadge(it) }
+        listing.approval_status?.let { EstateStatusBadge(it) }
+        listing.transaction_type?.let { Text(transactionTypeLabel(it), style = MaterialTheme.typography.labelLarge, color = WarmWhite) }
+        listing.property_category?.let { Text(listingCategoryLabel(it), style = MaterialTheme.typography.labelLarge, color = WarmWhite.copy(alpha = 0.8f)) }
+    }
+    PropertyPriceLine(money(listing.price, vm.repository.workspace.currencyCode), currencyMissing)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listing.bedrooms?.let { PropertyAttribute(Icons.Rounded.Bed, "Bedrooms", "$it", true) }
+        listing.bathrooms?.let { PropertyAttribute(Icons.Rounded.Bathtub, "Bathrooms", "$it", true) }
+        listing.size_sqm?.let { PropertyAttribute(Icons.Rounded.SquareFoot, "Size", "${it.toPlainString()} m²", true) }
+    }
+}
+
+/** Neutral placeholder until BOTH release and private bucket/host acceptance exist. */
+@Composable
 fun EstatePrivatePhoto(repository: EstateRepository, listing: ListingDto, position: Int, modifier: Modifier) {
     var retry by remember(listing.id, position) { mutableIntStateOf(0) }
     val reference = listing.images.getOrNull(position)
@@ -391,10 +577,10 @@ fun EstatePrivatePhoto(repository: EstateRepository, listing: ListingDto, positi
         bitmap?.let { image ->
             Image(image.asImageBitmap(), listing.address?.let { "Property at $it" } ?: "Authorised property photograph",
                 Modifier.fillMaxSize().graphicsLayer { alpha = photoAlpha }, contentScale = ContentScale.Crop)
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .18f)))))
-        } ?: Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.HomeWork, null, Modifier.size(40.dp))
-            Text("No listing photograph available", style = MaterialTheme.typography.labelMedium)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .28f)))))
+        } ?: Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Apartment, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No photograph", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             if (reference != null && host != null) TextButton({ retry++ }) { Text("Retry photograph") }
         }
     }

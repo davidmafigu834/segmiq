@@ -29,6 +29,12 @@ export function PremiumSheet({
   footer,
   maxWidthClass,
   size = "md",
+  /**
+   * `modal` is the centred sheet (bottom sheet on phones).
+   * `drawer` is the detail pattern: right-hand panel from `sm`, bottom sheet on phones.
+   * Do not use a drawer for long workflows such as assessments or project workspaces.
+   */
+  placement = "modal",
   labelledBy,
   className,
   contentClassName,
@@ -50,6 +56,7 @@ export function PremiumSheet({
   footer?: ReactNode;
   maxWidthClass?: string;
   size?: keyof typeof widthClass;
+  placement?: "modal" | "drawer";
   labelledBy?: string;
   className?: string;
   contentClassName?: string;
@@ -81,7 +88,8 @@ export function PremiumSheet({
     <OverlayPortal>
       <div
         className={cn(
-          "sales-modal-premium calendar-modal-premium pipeline-drawer-light fixed inset-0 flex items-end justify-center sm:items-center sm:p-4",
+          "sales-modal-premium calendar-modal-premium pipeline-drawer-light fixed inset-0 flex items-end justify-center",
+          placement === "drawer" ? "sm:items-stretch sm:justify-end sm:p-0" : "sm:items-center sm:p-4",
           elevateForCourse
             ? // Above course dim (90), below coachmark (92) so the real modal stays visible and coached
               "z-[var(--sales-z-course-spotlight,91)]"
@@ -105,8 +113,11 @@ export function PremiumSheet({
           aria-labelledby={titleId}
           aria-describedby={descId}
           className={cn(
-            "sales-modal-surface relative z-[var(--sales-z-modal,80)] flex max-h-[calc(100dvh-64px)] w-full flex-col overflow-hidden rounded-t-[16px] border border-sales-border bg-sales-surface shadow-sales-modal sm:rounded-[16px]",
-            maxWidthClass ?? widthClass[size],
+            "sales-modal-surface relative z-[var(--sales-z-modal,80)] flex w-full flex-col overflow-hidden border border-sales-border bg-sales-surface shadow-sales-modal",
+            placement === "drawer"
+              ? "max-h-[min(92dvh,calc(100dvh-64px))] rounded-t-[16px] sm:h-full sm:max-h-full sm:max-w-[400px] sm:rounded-none sm:rounded-l-[16px]"
+              : "max-h-[calc(100dvh-64px)] rounded-t-[16px] sm:rounded-[16px]",
+            placement === "modal" ? (maxWidthClass ?? widthClass[size]) : null,
             className
           )}
         >

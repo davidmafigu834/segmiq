@@ -74,9 +74,9 @@ fun SegmiqArtwork(@DrawableRes resource: Int, modifier: Modifier = Modifier, des
 }
 
 @Composable
-fun SegmiqBrandLogo(modifier: Modifier = Modifier, qOnly: Boolean = false) {
+fun SegmiqBrandLogo(modifier: Modifier = Modifier, qOnly: Boolean = false, description: String? = null) {
     Image(painterResource(if (qOnly) R.drawable.segmiq_official_q_transparent else R.drawable.segmiq_official_logo_transparent),
-        if (qOnly) "SegmiQ Q" else "SegmiQ", modifier)
+        description ?: if (qOnly) "SegmiQ Q" else "SegmiQ", modifier)
 }
 
 @Composable

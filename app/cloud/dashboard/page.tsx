@@ -119,7 +119,8 @@ export default function CloudDashboardHome() {
 
   const storageUsed = stats?.total_bytes ?? 0;
   const storageLimit = stats?.limit_bytes ?? 20 * 1024 * 1024 * 1024;
-  const percentUsed = Math.round((storageUsed / storageLimit) * 100 * 10) / 10;
+  const percentUsed = storageLimit > 0 ? Math.round((storageUsed / storageLimit) * 100 * 10) / 10 : 0;
+  const storageEmpty = storageUsed <= 0;
   const projectCount = stats?.total_projects ?? 0;
   const photoCount = stats?.total_photos ?? 0;
   const planLabel = stats?.plan
@@ -156,11 +157,11 @@ export default function CloudDashboardHome() {
 
       {/* Stats */}
       <div className="cloud-stat-grid mb-6">
-        <div className="cloud-card cloud-storage-card relative overflow-hidden p-5">
+        <div className="cloud-card cloud-storage-card relative flex h-full flex-col overflow-hidden p-5">
           <div className="cloud-storage-card__glow" aria-hidden />
           <Cloud className="cloud-storage-card__bg-cloud" strokeWidth={1.2} aria-hidden />
 
-          <div className="relative">
+          <div className="relative flex h-full flex-col">
             <div className="mb-3 flex items-center gap-2.5">
               <span className="cloud-storage-card__icon-wrap">
                 <Cloud size={15} strokeWidth={2} />
@@ -177,17 +178,17 @@ export default function CloudDashboardHome() {
               of {formatBytes(storageLimit)} · {planLabel} plan
             </p>
 
-            <div className="mt-5">
+            <div className="mt-auto pt-5">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[11px] font-medium text-white/40">Storage used</span>
                 <span className="text-[11px] font-bold text-[var(--cloud-accent)]">
-                  {percentUsed < 1 ? "<1" : Math.round(percentUsed)}%
+                  {storageEmpty ? "0%" : percentUsed < 1 ? "<1%" : `${Math.round(percentUsed)}%`}
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/10">
                 <div
                   className="cloud-storage-card__bar h-full rounded-full"
-                  style={{ width: `${Math.max(Math.min(percentUsed, 100), 0.5)}%` }}
+                  style={{ width: storageEmpty ? "0%" : `${Math.min(100, Math.max(percentUsed, 2))}%` }}
                 />
               </div>
             </div>
@@ -195,14 +196,24 @@ export default function CloudDashboardHome() {
         </div>
 
         {[
-          { label: "Projects", value: String(projectCount), href: "/cloud/dashboard/projects" },
-          { label: "Photos", value: String(photoCount), href: "/cloud/dashboard/upload" },
+          {
+            label: "Projects",
+            value: String(projectCount),
+            note: projectCount === 0 ? "None yet" : "In this workspace",
+            href: "/cloud/dashboard/projects",
+          },
+          {
+            label: "Photos",
+            value: String(photoCount),
+            note: photoCount === 0 ? "None yet" : "Across your projects",
+            href: "/cloud/dashboard/upload",
+          },
         ].map((stat) => (
           <button
             key={stat.label}
             type="button"
             onClick={() => router.push(stat.href)}
-            className="cloud-card p-5 text-left transition-transform hover:-translate-y-0.5"
+            className="cloud-card cloud-count-card p-5 text-left"
           >
             <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--cloud-text-tertiary)]">
               {stat.label}
@@ -210,6 +221,7 @@ export default function CloudDashboardHome() {
             <p className="font-cloud-display text-[32px] leading-none text-[var(--cloud-text-primary)]">
               {stat.value}
             </p>
+            <p className="mt-auto pt-4 text-[12px] text-[var(--cloud-text-secondary)]">{stat.note}</p>
           </button>
         ))}
       </div>
@@ -226,9 +238,9 @@ export default function CloudDashboardHome() {
             key={a.label}
             type="button"
             onClick={a.action ? a.action : () => router.push(a.href!)}
-            className={`flex h-12 items-center justify-center gap-2 rounded-[12px] text-[13px] font-semibold transition-colors ${
+            className={`flex h-12 w-full items-center justify-center gap-2 rounded-[12px] text-[13px] font-semibold transition-colors ${
               a.primary
-                ? "bg-[var(--cloud-ink)] text-[var(--cloud-accent)]"
+                ? "cloud-btn-lime"
                 : "cloud-card text-[var(--cloud-text-primary)] hover:bg-[var(--cloud-surface-hover)]"
             }`}
           >
@@ -253,20 +265,22 @@ export default function CloudDashboardHome() {
       </div>
 
       {projects.length === 0 ? (
-        <div className="cloud-card flex flex-col items-center px-6 py-10 text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--cloud-surface-muted)]">
-            <Camera size={24} className="text-[var(--cloud-text-secondary)]" strokeWidth={1.6} />
+        <div className="cloud-card flex items-start gap-4 p-5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--cloud-surface-muted)]">
+            <Camera size={20} className="text-[var(--cloud-text-secondary)]" strokeWidth={1.6} />
           </div>
-          <p className="font-cloud-display text-[24px] text-[var(--cloud-text-primary)]">
-            Add your first project
-          </p>
-          <p className="mt-2 max-w-[280px] text-[14px] leading-relaxed text-[var(--cloud-text-secondary)]">
-            Create a project for a job, then upload photos from your phone or desktop.
-          </p>
-          <button type="button" onClick={() => setShowNew(true)} className="cloud-btn-ink mt-6">
-            <Plus size={15} strokeWidth={2.5} />
-            Create a project
-          </button>
+          <div className="min-w-0">
+            <p className="font-cloud-display text-[22px] leading-tight text-[var(--cloud-text-primary)]">
+              Add your first project
+            </p>
+            <p className="mt-1 max-w-[36ch] text-[14px] leading-relaxed text-[var(--cloud-text-secondary)]">
+              Create a project for a job, then upload photos from your phone or desktop.
+            </p>
+            <button type="button" onClick={() => setShowNew(true)} className="cloud-btn-lime mt-4">
+              <Plus size={15} strokeWidth={2.5} />
+              Create a project
+            </button>
+          </div>
         </div>
       ) : (
         <div className={`mb-8 ${CLOUD_PROJECT_FOLDER_GRID}`}>

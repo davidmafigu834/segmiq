@@ -306,9 +306,14 @@ export async function getAcquisitionBundle(clientId: string, opportunityId: stri
     ? await supabase.from("real_estate_inspection_photos").select("*").eq("client_id", clientId).in("inspection_id", inspectionIds)
     : { data: [] };
   const parties = await supabase.from("re_acquisition_parties").select("role, party_kind, display_name, contact_id").eq("client_id", clientId).eq("opportunity_id", opportunityId);
+  const listingId = (row.converted_listing_id as string | null) ?? null;
+  const listing = listingId
+    ? await supabase.from("listings").select("approval_status").eq("id", listingId).eq("client_id", clientId).maybeSingle()
+    : { data: null };
   return {
     ok: true as const,
     opportunity: row,
+    listingApproval: (listing.data?.approval_status as string | null) ?? null,
     contact: contact.data,
     events: events.data ?? [],
     inspections: inspections.data ?? [],

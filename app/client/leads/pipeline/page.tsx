@@ -6,7 +6,12 @@ import { getCompanyPipelinePageData } from "@/lib/sales/get-company-pipeline-pag
 import { fetchSalesNavBadges } from "@/lib/sales/nav-badges";
 import { ClientManagerLayout } from "@/components/layouts/ClientManagerLayout";
 import { CompanyPipelinePage } from "@/components/dashboard/company/pipeline/CompanyPipelinePage";
+import Link from "next/link";
 import { SolarSalesBoard } from "@/components/sales/solar/SolarSalesBoard";
+import {
+  SOLAR_SALES_PAGE_DESCRIPTION,
+  SOLAR_SALES_PAGE_NOTE,
+} from "@/components/sales/solar/SolarWorkflowNavigator";
 import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
 import { CompanyPipelinePageSkeleton } from "@/components/dashboard/company/pipeline/CompanyPipelinePageSkeleton";
 import { RealEstatePipelineBoard } from "@/components/real-estate/RealEstatePipelineBoard";
@@ -132,17 +137,29 @@ export default async function ClientPipelinePage({
 
   if ((await readSalesWorkflowPreset(clientId)) === "SOLAR_INSTALLATION") {
     return (
-      <ClientManagerLayout breadcrumbPage="PIPELINE" pageTitle="Pipeline" navClientId={clientId}>
-        <div className="p-4 sm:p-6">
-          <SolarSalesBoard
-            scope="team"
-            showPageHeading
-            settingsHref="/client/settings/company/sales-workflow"
-            quotesHref="/sales/quotes"
-            visitHref="/client/site-visits"
-            projectsHref="/client/projects"
-          />
-        </div>
+      <ClientManagerLayout
+        breadcrumbPage="PIPELINE"
+        pageTitle="Solar Pipeline"
+        navClientId={clientId}
+        workspaceShell
+        workspaceTitle="Solar Pipeline"
+        workspaceDescription={SOLAR_SALES_PAGE_DESCRIPTION}
+        workspaceNote={SOLAR_SALES_PAGE_NOTE}
+        workspaceTitleActions={
+          <Link
+            href="/client/settings/company/sales-workflow"
+            className="inline-flex min-h-11 items-center text-[13px] font-medium text-sales-text-secondary hover:text-sales-text-primary"
+          >
+            Workflow settings
+          </Link>
+        }
+      >
+        <SolarSalesBoard
+          scope="team"
+          quotesHref="/sales/quotes"
+          visitHref="/client/site-visits"
+          projectsHref="/client/projects"
+        />
       </ClientManagerLayout>
     );
   }

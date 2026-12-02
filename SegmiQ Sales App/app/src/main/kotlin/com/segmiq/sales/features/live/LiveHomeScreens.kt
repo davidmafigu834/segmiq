@@ -11,12 +11,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -342,16 +344,15 @@ fun LiveDialerScreen(workspace: LiveWorkspace? = null, api: LiveSalesApi? = null
                             }
                         }, Modifier.fillMaxWidth(), validPhone(dialable))
                         error?.let { SegmiqErrorCard(it) }
-                        Text("Opens your phone app. SegmiQ does not place the call, record it, or know whether it was answered.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Opens your phone app. SegmiQ does not place, time, or record the call.",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }) { padding ->
             Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 Page {
-                    Text("System phone app", style = MaterialTheme.typography.labelLarge, color = Lime)
-                    pickedName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                    if (dialable.isNotEmpty()) Text(PhoneNumbers.display(number, region), style = MaterialTheme.typography.bodyMedium, color = Lime)
+                    pickedName?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
+                    if (dialable.isNotEmpty()) Text(PhoneNumbers.display(number, region), style = MaterialTheme.typography.headlineMedium)
                     DialPad(number, { number = it; pickedName = null; error = null; review = false })
                     OutlinedButton({
                         pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
@@ -428,30 +429,35 @@ private fun CallReview(
 fun LiveMoreScreen(workspace: LiveWorkspace, baseUrl: HttpUrl, go: (String) -> Unit, onSignOut: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     val b = workspace.bootstrap
+    var details by remember { mutableStateOf(false) }
     Page {
-        SegmiqCard {
-            Text(workspace.userName, style = MaterialTheme.typography.titleLarge)
-            Text(listOf(if (workspace.experience == Experience.REAL_ESTATE && b.user.role == "SALESPERSON") "Agent" else roleLabel(b.user.role),
-                workspace.organisationName).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Workspace: ${experienceLabel(workspace.experience)}${if (workspace.homeVariant == HomeVariant.SOLO) " (solo)" else ""}\n" +
-                    "Time zone: ${workspace.zone.id}\n" +
-                    "Currency: ${workspace.currencyCode ?: "not configured"}\n" +
-                    "Server: ${baseUrl.host}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text("Your workspace is set by your organisation and can't be changed in the app.",
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SegmiqAvatar(workspace.userName)
+            Column {
+                Text(workspace.userName, style = MaterialTheme.typography.titleLarge)
+                Text(listOf(if (workspace.experience == Experience.REAL_ESTATE && b.user.role == "SALESPERSON") "Agent" else roleLabel(b.user.role),
+                    workspace.organisationName).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        com.segmiq.sales.features.realestate.EstateModuleRow("Meeting recordings", "Record on this phone. Audio stays in the app until you delete it or sign out.",
-            Icons.Rounded.Mic) { go("live/recordings") }
-        com.segmiq.sales.features.realestate.EstateModuleRow("Notifications", "Notifications from SegmiQ for this sign-in. Push delivery is not connected.",
-            Icons.Rounded.Notifications) { go("live/notifications") }
+        Text("${experienceLabel(workspace.experience)} · ${zoneCaption(workspace.zone)} · ${workspace.currencyCode ?: "Currency not set"}",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Your workspace is set by your organisation and can't be changed in the app.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton({ details = !details }) { Text(if (details) "Hide workspace details" else "Workspace details") }
+        if (details) Text("Server ${baseUrl.host}. These details are for support.", style = MaterialTheme.typography.bodySmall)
+        if (workspace.experience == Experience.REAL_ESTATE && b.user.role in setOf("SALESPERSON", "CLIENT_MANAGER")) {
+            val marketingAccess = com.segmiq.sales.core.estate.MarketingAccess(workspace, baseUrl)
+            SegmiqMenuRow(
+                "My Property Marketing",
+                marketingAccess.readBlock() ?: "Share listings, track interest and manage enquiries.",
+                Icons.Rounded.Campaign,
+            ) { go(com.segmiq.sales.features.realestate.ROUTE_MARKETING) }
+        }
+        SegmiqMenuRow("Meeting recordings", "Saved on this phone until you delete them or sign out.", Icons.Rounded.Mic) { go("live/recordings") }
+        SegmiqMenuRow("Notifications", "Alerts for this sign-in. Push delivery is not connected.", Icons.Rounded.Notifications) { go("live/notifications") }
         workspace.navigation.more.forEach { item ->
             val subtitle = moduleStatusLine(item.module, workspace, com.segmiq.sales.core.estate.EstateAccess(workspace, baseUrl))
-            if (workspace.experience == Experience.REAL_ESTATE) {
-                com.segmiq.sales.features.realestate.EstateModuleRow(item.label, subtitle, item.icon.vector()) { go(item.route) }
-            } else SegmiqActionRow(item.label, subtitle, item.icon.vector()) { go(item.route) }
+            SegmiqMenuRow(item.label, subtitle, item.icon.vector()) { go(item.route) }
         }
         OutlinedButton({ confirm = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Icon(Icons.AutoMirrored.Rounded.Logout, null)

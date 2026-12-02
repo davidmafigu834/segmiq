@@ -144,7 +144,7 @@ export function CommissionsWorkspace({ clientId, mineOnly = false, framed = fals
         title={ownView ? "My commissions" : "Commissions"}
         description={
           ownView
-            ? "Track your approved allocations and payment progress. A reported receipt is not verified cash."
+            ? "What you are due, what is approved, and what has been paid."
             : "Track agency earnings, allocations, verification and payouts. A reported receipt is not verified cash."
         }
       />
@@ -152,7 +152,7 @@ export function CommissionsWorkspace({ clientId, mineOnly = false, framed = fals
       <ReMetricGrid label={ownView ? "Your commission summary" : "Agency commission summary"} columns={ownView ? 4 : 4}>
         {ownView ? (
           <>
-            <ReStatCard label="My allocations" value={totals ? money(totals.projectedCents) : null} supporting="As returned for your records" state={metricState} />
+            <ReStatCard label="My allocations" value={totals ? money(totals.projectedCents) : null} supporting="Allocated to you" state={metricState} />
             <ReStatCard label="Approved" value={totals ? money(totals.approvedCents) : null} state={metricState} />
             <ReStatCard label="Outstanding" value={totals ? money(totals.outstandingPayableCents) : null} state={metricState} attention={Boolean(totals && totals.outstandingPayableCents > 0)} />
             <ReStatCard label="Paid" value={totals ? money(totals.paidCents) : null} supporting="Verified payouts" state={metricState} />

@@ -5,6 +5,7 @@ import { canReadListing, type ListingActor } from "@/lib/real-estate/listing-acc
 import { loadListingPage } from "@/lib/real-estate/listing-read-service";
 import { canApproveListings } from "@/lib/real-estate/listings";
 import { journeyFileRelations } from "@/lib/real-estate/workflow/journey-links";
+import { propertySellerView } from "@/lib/real-estate/listing-seller";
 import {
   draftNextAction,
   draftStageLabel,
@@ -68,6 +69,7 @@ async function loadListings(supabase: SupabaseClient, actor: Actor, clientId: st
         id,
         status: text(row.status) ?? "available",
         approvalStatus: text(row.approval_status),
+        transactionType: text(row.transaction_type),
         title: text(row.address) ?? text(row.suburb) ?? "Listing",
         assignedLabel: agentName(row.agent),
         acquisitionOpportunityId: text(row.acquisition_opportunity_id),
@@ -161,7 +163,7 @@ export async function readPropertyRegister(input: {
 async function readListing(supabase: SupabaseClient, actor: Actor, clientId: string, listingId: string) {
   const { data, error } = await supabase
     .from("listings")
-    .select("id, client_id, agent_id, status, approval_status, address, suburb, acquisition_opportunity_id, updated_at")
+    .select("id, client_id, agent_id, status, approval_status, transaction_type, address, suburb, acquisition_opportunity_id, updated_at")
     .eq("id", listingId)
     .eq("client_id", clientId)
     .maybeSingle();
@@ -173,6 +175,7 @@ async function readListing(supabase: SupabaseClient, actor: Actor, clientId: str
     id: String(data.id),
     status: text(data.status) ?? "available",
     approvalStatus: text(data.approval_status),
+    transactionType: text(data.transaction_type),
     title: text(data.address) ?? text(data.suburb) ?? "Listing",
     assignedLabel: agentId ? names.get(agentId) ?? null : null,
     acquisitionOpportunityId: text(data.acquisition_opportunity_id),
@@ -213,6 +216,8 @@ export async function readPropertyFile(input: {
       historyHref: string | null;
       listingHref: string | null;
       links: Array<{ label: string; href: string }>;
+      seller: { name: string; href: string } | null;
+      canAddSeller: boolean;
     }
 > {
   const supabase = createAdminClient();
@@ -227,15 +232,36 @@ export async function readPropertyFile(input: {
     let historyHref: string | null = null;
     let opportunityId: string | null = null;
     let sellerContactId: string | null = null;
+    let sellerView = propertySellerView({
+      actorId: input.actor.userId,
+      actorRole: input.actor.role,
+      sellerOwnerId: null,
+      sellerName: null,
+      opportunityId: null,
+      opportunityOwnerId: null,
+    });
     if (listing.acquisitionOpportunityId) {
-      const bundle = await getAcquisitionBundle(input.clientId, listing.acquisitionOpportunityId, acquisitionActor(input.actor));
-      if (bundle.ok) {
-        const draft = draftFromBundle(bundle.opportunity, null);
-        if (recordsAreLinked(draft, listing)) {
-          opportunityId = draft.id;
-          historyHref = `${root}/acquisitions/${draft.id}`;
-          sellerContactId = text(bundle.opportunity.contact_id);
-        }
+      const { data: opportunity } = await supabase
+        .from("real_estate_acquisition_opportunities")
+        .select("id, assigned_agent_id, contact_id, owner_name, converted_listing_id")
+        .eq("id", listing.acquisitionOpportunityId)
+        .eq("client_id", input.clientId)
+        .maybeSingle();
+      const linked = opportunity?.converted_listing_id === listing.id;
+      const sellerName = text(opportunity?.owner_name);
+      const hasSeller = Boolean(text(opportunity?.contact_id) || sellerName);
+      sellerView = propertySellerView({
+        actorId: input.actor.userId,
+        actorRole: input.actor.role,
+        sellerOwnerId: linked && hasSeller ? text(opportunity?.assigned_agent_id) : null,
+        sellerName: linked ? sellerName : null,
+        opportunityId: linked ? text(opportunity?.id) : null,
+        opportunityOwnerId: linked ? text(opportunity?.assigned_agent_id) : null,
+      });
+      if (sellerView.seller) {
+        opportunityId = sellerView.seller.opportunityId;
+        historyHref = `${root}/acquisitions/${opportunityId}`;
+        sellerContactId = text(opportunity?.contact_id) ?? opportunityId;
       }
     }
     return {
@@ -247,6 +273,8 @@ export async function readPropertyFile(input: {
       href: `${root}/listings/${listing.id}`,
       historyHref,
       listingHref: `${root}/listings/${listing.id}`,
+      seller: sellerView.seller ? { name: sellerView.seller.name, href: `${root}/acquisitions/${sellerView.seller.opportunityId}` } : null,
+      canAddSeller: sellerView.canAddSeller,
       links: propertyWorkLinks({
         surface: input.surface,
         listingId: listing.id,
@@ -280,6 +308,8 @@ export async function readPropertyFile(input: {
     href: `${root}/acquisitions/${draft.id}`,
     historyHref: `${root}/acquisitions/${draft.id}`,
     listingHref,
+    seller: draft.sellerLabel ? { name: draft.sellerLabel, href: `${root}/acquisitions/${draft.id}` } : null,
+    canAddSeller: !draft.sellerLabel && (!assignedId || assignedId === input.actor.userId),
     links: propertyWorkLinks({
       surface: input.surface,
       listingId: listingHref ? draft.convertedListingId : null,

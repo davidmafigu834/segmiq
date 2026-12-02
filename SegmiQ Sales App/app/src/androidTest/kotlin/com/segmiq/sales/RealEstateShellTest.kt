@@ -58,7 +58,10 @@ class RealEstateShellTest {
             LiveSalesApp(workspace(), LiveSalesApi(http), ScopedCache(), MutableStateFlow(true)) {}
         } }
         try {
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Quick actions").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
             compose.waitUntil(15_000) { compose.onAllNodesWithText("7").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         } catch (failure: Throwable) {
             throw AssertionError("Requests: ${requests.map { it.path }}\n${compose.onRoot().printToString()}", failure)
         }

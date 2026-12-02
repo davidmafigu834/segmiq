@@ -189,7 +189,7 @@ fun EstateGateNotice(title: String, message: String) {
 
 fun estateGateReason(module: com.segmiq.sales.core.bootstrap.LiveModule): String = when (module) {
     com.segmiq.sales.core.bootstrap.LiveModule.PROPERTIES, com.segmiq.sales.core.bootstrap.LiveModule.BUYERS_TENANTS ->
-        "Property and buyer access are being verified for the mobile app. Live records are unavailable in this version."
+        "Your sign-in worked. This server revision is not on the reviewed mobile list, so live properties and buyers were not requested."
     com.segmiq.sales.core.bootstrap.LiveModule.VIEWINGS ->
         "Live viewing schedules and appointment changes are unavailable in this version. No customer notification is sent here."
     com.segmiq.sales.core.bootstrap.LiveModule.INTRODUCTIONS ->

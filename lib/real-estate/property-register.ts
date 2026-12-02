@@ -24,6 +24,7 @@ export type PropertyListingRecord = {
   id: string;
   status: string;
   approvalStatus: string | null;
+  transactionType: string | null;
   title: string;
   assignedLabel: string | null;
   acquisitionOpportunityId: string | null;
@@ -42,6 +43,8 @@ export type PropertyRegisterEntry = {
   historyHref: string | null;
   nextAction: string;
   inactive: boolean;
+  listingStatus: string | null;
+  transactionType: string | null;
   updatedAt: string;
 };
 
@@ -152,6 +155,8 @@ export function mergePropertyRecords(input: {
         canApprove: input.canApprove,
       }),
       inactive: isClosedListingStatus(listing.status),
+      listingStatus: listing.status,
+      transactionType: listing.transactionType,
       updatedAt: listing.updatedAt,
     });
   }
@@ -169,6 +174,8 @@ export function mergePropertyRecords(input: {
       historyHref: null,
       nextAction: draftNextAction(draft.stage),
       inactive: draftInactive(draft.status),
+      listingStatus: null,
+      transactionType: null,
       updatedAt: draft.updatedAt,
     });
   }
@@ -216,7 +223,7 @@ export function presentPropertyRegister(
   const group = options.group ?? "all";
   const filtered = merged.filter((entry) => {
     if (group === "drafts" && entry.kind !== "draft") return false;
-    if (group === "listings" && entry.kind !== "listing") return false;
+    if (group === "listings" && (entry.kind !== "listing" || entry.inactive)) return false;
     if (group === "inactive" && !entry.inactive) return false;
     if (!query) return true;
     const draft = entry.kind === "draft" ? draftsById.get(entry.key.slice("draft:".length)) : undefined;

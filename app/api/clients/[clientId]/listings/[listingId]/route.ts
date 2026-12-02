@@ -17,6 +17,7 @@ import {
 } from "@/lib/real-estate/listings";
 import { assertComplianceProgressAllowed } from "@/lib/real-estate/compliance-service";
 import { loadListingHouse } from "@/lib/real-estate/listing-house-load";
+import { propertySellerView } from "@/lib/real-estate/listing-seller";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,17 @@ export async function GET(
 
   if (!canReadListing(g.session, listing)) return NextResponse.json({ error: "Listing is private", code: "LISTING_PRIVATE" }, { status: 403 });
   const listingDto = listingReadDto(g.session, listing, req.headers.has("authorization"));
-  const house = await loadListingHouse(params.clientId, params.listingId);
+  const loadedHouse = await loadListingHouse(params.clientId, params.listingId);
+  const sellerOwnerId = (listing.agent_id as string | null) ?? null;
+  const sellerView = propertySellerView({
+    actorId: g.session.userId,
+    actorRole: g.session.role,
+    sellerOwnerId,
+    sellerName: loadedHouse.seller?.name ?? null,
+    opportunityId: loadedHouse.opportunityId,
+    opportunityOwnerId: sellerOwnerId,
+  });
+  const house = sellerView.seller ? loadedHouse : { ...loadedHouse, seller: null };
   const { data: contacts } = await supabase
     .from("contacts")
     .select(
@@ -121,12 +132,13 @@ export async function PATCH(
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const manager = canApproveListings(session.role);
+  const statusOnly = Object.keys(parsed.data).length === 1 && parsed.data.status != null;
   if (!manager) {
     const own = existing.agent_id === session.userId;
     const open = existing.approval_status === "draft" || existing.approval_status === "pending_approval";
-    if (!own || !open) {
+    if (!own || (!open && !statusOnly)) {
       return NextResponse.json(
-        { error: "Agents can only edit their own draft or pending listings" },
+        { error: own ? "Agents can only edit their own draft or pending listings" : "Agents can only edit their own listings" },
         { status: 403 }
       );
     }

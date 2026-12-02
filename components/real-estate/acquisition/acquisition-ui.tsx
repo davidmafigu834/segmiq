@@ -148,6 +148,7 @@ type EvidenceInput = {
   inspections: Array<Record<string, unknown>>;
   mandates: Array<Record<string, unknown>>;
   listingId: string | null;
+  listingApproval?: string | null;
 };
 
 /** Client-side mirror of the server evidence check. The server still decides. */
@@ -164,7 +165,7 @@ export function evidenceFromBundle(input: EvidenceInput): StageEvidence {
       })
     ),
     hasListing: Boolean(input.listingId),
-    listingApproval: null,
+    listingApproval: input.listingApproval ?? null,
   };
 }
 
@@ -228,11 +229,11 @@ export function WorkLine({
 export function stageChoices(evidence: StageEvidence) {
   return ACQUISITION_STAGES.map((stage) => {
     const decision = assertStageChange(stage, evidence);
-    const unknownApproval = stage === "submitted_for_approval" && evidence.hasListing && !decision.ok;
+    const approvalUnknown = stage === "submitted_for_approval" && evidence.hasListing && evidence.listingApproval == null && !decision.ok;
     return {
       stage,
       label: STAGE_LABEL[stage],
-      blocked: !decision.ok && !unknownApproval,
+      blocked: !decision.ok && !approvalUnknown,
       reason: decision.ok ? null : decision.error,
     };
   });

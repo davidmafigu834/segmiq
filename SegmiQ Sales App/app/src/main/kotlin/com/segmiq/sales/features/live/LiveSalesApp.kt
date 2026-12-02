@@ -34,6 +34,10 @@ import com.segmiq.sales.core.design.SegmiqOfflineBanner
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.segmiq.sales.appContainer
+import com.segmiq.sales.core.estate.ROUTE_ADD_BUYER
+import com.segmiq.sales.core.estate.ROUTE_ADD_PROPERTY
+import com.segmiq.sales.core.estate.ROUTE_LISTING_PHOTOS
+import com.segmiq.sales.core.estate.ROUTE_SCHEDULE_VIEWING
 import com.segmiq.sales.core.live.LiveSalesApi
 import com.segmiq.sales.core.live.ScopedCache
 import com.segmiq.sales.core.notify.SalesNotifier
@@ -84,7 +88,14 @@ fun LiveSalesApp(
     onSignOut: () -> Unit,
 ) {
     val repository = remember(api, workspace) { api.estate(workspace) }
-    LiveSalesWorkspace(workspace, api, cache, online, onSignOut, repository)
+    if (workspace.experience == Experience.REAL_ESTATE) {
+        com.segmiq.sales.ui.theme.SegmiQSalesTheme(darkTheme = true) {
+            com.segmiq.sales.core.design.SegmiqDarkSystemBars()
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                LiveSalesWorkspace(workspace, api, cache, online, onSignOut, repository)
+            }
+        }
+    } else LiveSalesWorkspace(workspace, api, cache, online, onSignOut, repository)
 }
 
 /** Same native workspace with explicit repository injection; production uses the wrapper above. */
@@ -109,11 +120,16 @@ internal fun LiveSalesWorkspace(
     val context = LocalContext.current
     val pending by context.appContainer.pendingRoute.collectAsStateWithLifecycle()
     val darkWorkspace = route == LiveModule.DIALER.route || route.startsWith("live/recorder")
+    val inboxSurface = route == LiveModule.INBOX.route || route.startsWith("live/inbox/")
+    val cinematicHome = estate && route == LiveModule.MY_DAY.route
     val terms = workspace.leadTerms()
+    val marketing = remember(api, workspace) { api.marketing(workspace) }
     val go: (String) -> Unit = { destination ->
         nav.navigate(destination) {
             // Record routes share one destination pattern; keep each record's parent on the stack.
-            launchSingleTop = !destination.startsWith("live/estate/")
+            launchSingleTop = !destination.startsWith("live/estate/") &&
+                !destination.startsWith("live/marketing/property/") &&
+                !destination.startsWith("live/marketing/share/")
         }
     }
     LaunchedEffect(workspace.scope.salespersonId, workspace.scope.organisationId) {
@@ -126,23 +142,15 @@ internal fun LiveSalesWorkspace(
         if (SalesNotifier.accountMatches(context, workspace.scope.salespersonId, workspace.scope.organisationId)) go(destination)
     }
 
-    val title = when (route) {
-        ROUTE_LEAD -> terms.singular
-        ROUTE_ADD_LEAD -> "Add ${terms.singular.lowercase()}"
-        "live/account" -> "Account"
-        else -> LiveModule.entries.firstOrNull { it.route == route }?.let { workspace.navigation.find(it)?.label }
-            ?: when (route) {
-                LiveModule.COPILOT.route -> "Sales Copilot"
-                LiveModule.TASKS.route -> "Tasks"
-                else -> "SegmiQ Sales"
-            }
-    }
+    val title = screenTitle(route, workspace, terms)
 
     Scaffold(
-        containerColor = if (darkWorkspace) Ink else MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = if (darkWorkspace || cinematicHome) Ink else MaterialTheme.colorScheme.background,
+        contentWindowInsets = if (cinematicHome) WindowInsets(0) else WindowInsets.safeDrawing,
         topBar = {
-            if (!preview) Column {
+            Column {
+                if (!isOnline) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).statusBarsPadding()) { SegmiqOfflineBanner() }
+            if (!preview && !cinematicHome && !inboxSurface) Column {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = if (darkWorkspace) Ink else MaterialTheme.colorScheme.background,
                         titleContentColor = if (darkWorkspace) com.segmiq.sales.ui.theme.WarmWhite else MaterialTheme.colorScheme.onSurface,
@@ -177,7 +185,7 @@ internal fun LiveSalesWorkspace(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (!isOnline) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SegmiqOfflineBanner() }
+            }
             }
         },
         bottomBar = {
@@ -204,7 +212,7 @@ internal fun LiveSalesWorkspace(
             popEnterTransition = { SegmiqMotion.backEnter() }, popExitTransition = { SegmiqMotion.backExit() }, startDestination = LiveModule.MY_DAY.route, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(LiveModule.MY_DAY.route) {
                 val vm = viewModel { MyDayViewModel(api, cache, workspace) }
-                if (estate) RealEstateHome(vm, workspace, go, estateRepository.access, estateRepository) else LiveMyDayScreen(vm, workspace, go)
+                if (estate) RealEstateHome(vm, workspace, go, estateRepository.access, estateRepository, marketing) else LiveMyDayScreen(vm, workspace, go)
             }
             composable(LiveModule.LEADS.route) {
                 if (!workspace.navigation.allows(LiveModule.LEADS)) NotPermitted { nav.popBackStack() }
@@ -214,13 +222,34 @@ internal fun LiveSalesWorkspace(
             composable(ROUTE_LEAD) { e ->
                 val id = e.arguments?.getString("id")
                 if (id.isNullOrBlank()) NotFoundPage(terms.singular.lowercase()) { nav.popBackStack() }
-                else if (estate) EstateInquiryDetail(viewModel(key = "lead-$id") { LeadDetailViewModel(api, id, workspace.scope.organisationId) }, workspace, go, estateRepository.access)
+                else if (estate) EstateInquiryDetail(viewModel(key = "lead-$id") { LeadDetailViewModel(api, id, workspace.scope.organisationId) }, workspace, go, estateRepository.access, estateRepository)
                 else LeadDetailScreen(viewModel(key = "lead-$id") { LeadDetailViewModel(api, id) }, workspace, go)
             }
             composable(ROUTE_ADD_LEAD) {
                 LiveAddLeadScreen(viewModel { AddLeadViewModel(api) }, workspace) { leadId ->
                     nav.navigate("live/lead/$leadId") { popUpTo(ROUTE_ADD_LEAD) { inclusive = true } }
                 }
+            }
+            composable(ROUTE_ADD_BUYER) { AddBuyerScreen(estateRepository, go) }
+            composable(ROUTE_ADD_PROPERTY) { AddPropertyScreen(estateRepository, go) }
+            composable(
+                "$ROUTE_SCHEDULE_VIEWING?searchId={searchId}&listingId={listingId}&buyerName={buyerName}",
+                arguments = listOf(
+                    navArgument("searchId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("listingId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("buyerName") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                ScheduleViewingScreen(
+                    estateRepository,
+                    entry.arguments?.getString("searchId"),
+                    entry.arguments?.getString("listingId"),
+                    buyerName = entry.arguments?.getString("buyerName"),
+                    go = go,
+                )
+            }
+            composable(ROUTE_LISTING_PHOTOS, arguments = listOf(navArgument("listingId") { type = NavType.StringType })) { entry ->
+                ListingPhotosScreen(estateRepository, entry.arguments?.getString("listingId").orEmpty())
             }
             composable(LiveModule.TASKS.route) {
                 if (!workspace.navigation.allows(LiveModule.TASKS)) NotPermitted { nav.popBackStack() }
@@ -259,13 +288,53 @@ internal fun LiveSalesWorkspace(
             }
             composable("live/notifications") { LiveNotificationScreen(workspace, api, go) }
             composable(LiveModule.MORE.route) { LiveMoreScreen(workspace, api.baseUrl(), go, onSignOut) }
+            composable(ROUTE_MARKETING) {
+                if (!estate) NotPermitted { nav.popBackStack() }
+                else key(marketing.stateKey) {
+                    MarketingDashboardScreen(viewModel(key = "mkt-dash-${marketing.stateKey}") { MarketingDashboardViewModel(marketing) }, estateRepository, go)
+                }
+            }
+            composable(ROUTE_MARKETING_LISTINGS) {
+                if (!estate) NotPermitted { nav.popBackStack() }
+                else key(marketing.stateKey) {
+                    SharedListingsScreen(viewModel(key = "mkt-list-${marketing.stateKey}") { SharedListingsViewModel(marketing) }, go)
+                }
+            }
+            composable(ROUTE_MARKETING_PROPERTY, arguments = listOf(navArgument("listingId") { type = NavType.StringType })) { entry ->
+                val listingId = entry.arguments?.getString("listingId").orEmpty()
+                if (!estate || listingId.isBlank()) NotPermitted { nav.popBackStack() }
+                else key(marketing.stateKey, listingId) {
+                    PropertyMarketingScreen(viewModel(key = "mkt-prop-$listingId-${marketing.stateKey}") {
+                        PropertyMarketingViewModel(marketing, estateRepository, listingId)
+                    }, go)
+                }
+            }
+            composable(ROUTE_MARKETING_SHARE, arguments = listOf(
+                navArgument("shareId") { type = NavType.StringType },
+                navArgument("preset") { type = NavType.StringType; defaultValue = "30d" },
+                navArgument("tab") { type = NavType.StringType; defaultValue = "performance" },
+            )) { entry ->
+                val shareId = entry.arguments?.getString("shareId").orEmpty()
+                val preset = when (entry.arguments?.getString("preset")) {
+                    "7d" -> com.segmiq.sales.core.estate.MarketingPreset.D7
+                    "90d" -> com.segmiq.sales.core.estate.MarketingPreset.D90
+                    else -> com.segmiq.sales.core.estate.MarketingPreset.D30
+                }
+                val tab = if (entry.arguments?.getString("tab") == "enquiries") AnalyticsTab.Enquiries else AnalyticsTab.Performance
+                if (!estate || shareId.isBlank()) NotPermitted { nav.popBackStack() }
+                else key(marketing.stateKey, shareId) {
+                    LinkAnalyticsScreen(viewModel(key = "mkt-share-$shareId-${marketing.stateKey}") {
+                        LinkAnalyticsViewModel(marketing, shareId, initial = com.segmiq.sales.core.estate.MarketingRange(preset), initialTab = tab)
+                    }, go)
+                }
+            }
             composable(LiveModule.SETTINGS.route) {
                 if (estate) EstateSettings(workspace, api.baseUrl().host, onSignOut, { go(estatePreviewRoute("properties")) }) else NotPermitted { nav.popBackStack() }
             }
             composable(LiveModule.ACTIVITIES.route) {
                 if (estate && estateRepository.access.reason(com.segmiq.sales.core.estate.EstateResource.CALENDAR) == null)
                     key(estateRepository.stateKey) {
-                        EstateServerScreen(viewModel(key = "estate-calendar-${estateRepository.stateKey}") { EstateServerViewModel(estateRepository, EstateLink(com.segmiq.sales.core.estate.EstateResource.CALENDAR)) }, go)
+                        EstateServerScreen(viewModel(key = "estate-calendar-${estateRepository.stateKey}") { EstateServerViewModel(estateRepository, EstateLink(com.segmiq.sales.core.estate.EstateResource.CALENDAR)) }, marketing, go)
                     }
                 else if (estate && workspace.navigation.allows(LiveModule.ACTIVITIES) && workspace.navigation.allows(LiveModule.TASKS))
                     EstateCalendar(viewModel { TasksViewModel(api, cache, workspace) }, workspace, go)
@@ -280,7 +349,7 @@ internal fun LiveSalesWorkspace(
                     key(estateRepository.stateKey, target) {
                         EstateServerScreen(viewModel(key = "estate-${estateRepository.stateKey}-$target") {
                             EstateServerViewModel(estateRepository, target)
-                        }, go)
+                        }, marketing, go)
                     }
                 }
             }
@@ -291,15 +360,25 @@ internal fun LiveSalesWorkspace(
             composable(LiveModule.INBOX.route) {
                 if (!workspace.navigation.allows(LiveModule.INBOX)) NotPermitted { nav.popBackStack() }
                 else InboxDirectoryScreen(viewModel(key = "inbox-${workspace.scope.salespersonId}") {
-                    InboxViewModel(api, workspace.scope.salespersonId)
+                    InboxViewModel(api, workspace.scope.salespersonId, workspace.scope.organisationId)
                 }, go)
             }
             composable("live/inbox/{leadId}") { entry ->
                 val leadId = entry.arguments?.getString("leadId").orEmpty()
                 if (!workspace.navigation.allows(LiveModule.INBOX)) NotPermitted { nav.popBackStack() }
-                else InboxThreadScreen(viewModel(key = "inbox-thread-${workspace.scope.salespersonId}-$leadId") {
-                    InboxViewModel(api, workspace.scope.salespersonId)
-                }, leadId, go)
+                else InboxThreadScreen(
+                    viewModel(key = "inbox-thread-${workspace.scope.salespersonId}-$leadId") {
+                        InboxViewModel(api, workspace.scope.salespersonId, workspace.scope.organisationId)
+                    },
+                    leadId,
+                    onBack = { nav.popBackStack() },
+                    experience = workspace.experience,
+                    zone = workspace.zone,
+                    canScheduleViewing = estate && estateRepository.access.reason(com.segmiq.sales.core.estate.EstateResource.VIEWINGS, write = true) == null,
+                    canOpenProperties = estate && estateRepository.access.reason(com.segmiq.sales.core.estate.EstateResource.PROPERTIES) == null,
+                    canModifyLead = workspace.canModifyLeads,
+                    go = go,
+                )
             }
             LiveModule.entries.filter { it.route.startsWith("live/module/") && it != LiveModule.INBOX }.forEach { module ->
                 composable(module.route) {
@@ -309,7 +388,7 @@ internal fun LiveSalesWorkspace(
                         key(estateRepository.stateKey, module) {
                             EstateServerScreen(viewModel(key = "estate-module-${estateRepository.stateKey}-${module.name}") {
                                 EstateServerViewModel(estateRepository, EstateLink(estateResource(module)!!))
-                            }, go)
+                            }, marketing, go)
                         }
                     else if (estate) EstateModuleEntry(item, workspace, api.baseUrl(),
                         if (module in setOf(LiveModule.PROPERTIES, LiveModule.BUYERS_TENANTS, LiveModule.VIEWINGS, LiveModule.INTRODUCTIONS, LiveModule.OFFERS, LiveModule.TRANSACTIONS))
@@ -323,3 +402,43 @@ internal fun LiveSalesWorkspace(
 
 @Composable
 private fun NotPermitted(onBack: () -> Unit) = NotFoundPage("page") { onBack() }
+
+private fun screenTitle(route: String, workspace: LiveWorkspace, terms: LeadTerms): String {
+    LiveModule.entries.firstOrNull { it.route == route }?.let { module ->
+        return workspace.navigation.find(module)?.label ?: module.name.lowercase().replaceFirstChar { it.uppercase() }
+    }
+    return when {
+        route == ROUTE_LEAD -> terms.singular
+        route == ROUTE_ADD_LEAD -> "Add ${terms.singular.lowercase()}"
+        route == "live/account" -> "Account"
+        route == ROUTE_ADD_BUYER -> "Add buyer"
+        route == ROUTE_ADD_PROPERTY -> "Add property"
+        route.startsWith(ROUTE_SCHEDULE_VIEWING) -> "Schedule viewing"
+        route.startsWith("live/estate/photos/") -> "Photographs"
+        route.startsWith("live/recorder") -> "Meeting recorder"
+        route == "live/recordings" -> "Recordings"
+        route.startsWith("live/recording/") -> "Recording"
+        route == "live/notifications" -> "Notifications"
+        route == ROUTE_MARKETING -> "My Property Marketing"
+        route == ROUTE_MARKETING_LISTINGS -> "My Shared Listings"
+        route.startsWith("live/marketing/property/") -> "Property marketing"
+        route.startsWith("live/marketing/share/") -> "Listing analytics"
+        route.startsWith("live/inbox/") -> "Conversation"
+        route.startsWith("live/estate/") -> {
+            val tail = route.removePrefix("live/estate/").substringBefore("?")
+            val name = tail.substringBefore("/")
+            val hasRecord = tail.substringAfter("/", "").let { it.isNotBlank() && it != "_directory" }
+            when (name) {
+                "PROPERTIES" -> if (hasRecord) "Property details" else "Properties"
+                "BUYERS" -> if (hasRecord) "Buyer" else "Buyers"
+                "VIEWINGS" -> "Viewing"
+                "INTRODUCTIONS" -> "Introduction"
+                "OFFERS" -> "Offer"
+                "TRANSACTIONS" -> "Transaction"
+                "CALENDAR" -> "Calendar"
+                else -> "Details"
+            }
+        }
+        else -> "SegmiQ"
+    }
+}

@@ -154,7 +154,7 @@ describe("listing availability", () => {
     assert.equal(clash.ok, false);
   });
 
-  it("refuses completion without an agreement and refuses a manual sold status", () => {
+  it("refuses completion without an agreement and lets a person mark the listing sold", () => {
     const missing = decideTransactionCompletion({
       transactionType: "sale",
       listingStatus: "under_offer",
@@ -163,13 +163,20 @@ describe("listing availability", () => {
       alreadyCompleted: false,
     });
     assert.equal(missing.ok, false);
-    const manual = assertManualListingStatusChange({
+    const sold = assertManualListingStatusChange({
       nextStatus: "sold",
       reservingOfferCount: 0,
       activeTransactionCount: 0,
       completedTransactionCount: 0,
     });
-    assert.equal(manual.ok, false);
+    assert.equal(sold.ok, true);
+    const held = assertManualListingStatusChange({
+      nextStatus: "available",
+      reservingOfferCount: 1,
+      activeTransactionCount: 0,
+      completedTransactionCount: 0,
+    });
+    assert.equal(held.ok, false);
   });
 });
 

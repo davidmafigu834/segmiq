@@ -1,6 +1,17 @@
 package com.segmiq.sales.core.live
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.serializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 // Shapes verified against the SegmiQ web repository (route handlers and their TypeScript types).
 // Only fields the app reads are declared; unknown fields are ignored.
@@ -267,3 +278,61 @@ data class OkResponse(val ok: Boolean? = null)
 /** `POST /api/sales/copilot/work-items/{id}` → `{ item }`; the app reloads tasks afterwards. */
 @Serializable
 data class WorkItemResponse(val simulated: Boolean? = null, val notice: String? = null)
+
+/** `GET /api/sales/copilot/conversations/{leadId}`. Suggested replies stay drafts. */
+@Serializable
+data class CopilotConversationScopeDto(val leadId: String? = null, val scope: String? = null)
+
+@Serializable
+data class CopilotAnalysisDto(val status: String? = null, val summary: String? = null, val updatedAt: String? = null, val error: String? = null)
+
+/** Evidence may be a string or `{ text, speaker, at }` from Sales Copilot. */
+object CopilotEvidenceSerializer : KSerializer<List<String>> {
+    private val delegate = ListSerializer(serializer<String>())
+    override val descriptor: SerialDescriptor = delegate.descriptor
+    override fun serialize(encoder: Encoder, value: List<String>) = delegate.serialize(encoder, value)
+    override fun deserialize(decoder: Decoder): List<String> {
+        val json = decoder as? JsonDecoder ?: return delegate.deserialize(decoder)
+        val element = json.decodeJsonElement()
+        if (element !is JsonArray) return emptyList()
+        return element.mapNotNull { item ->
+            when (item) {
+                is JsonPrimitive -> item.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                is JsonObject -> (item["text"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                else -> null
+            }
+        }
+    }
+}
+
+@Serializable
+data class CopilotWorkItemDto(
+    val id: String,
+    val leadId: String? = null,
+    val actionType: String? = null,
+    val title: String? = null,
+    val explanation: String? = null,
+    val queue: String? = null,
+    val reviewStatus: String? = null,
+    val executionStatus: String? = null,
+    val fulfilmentStatus: String? = null,
+    val executionError: String? = null,
+    val primaryLabel: String? = null,
+    @Serializable(with = CopilotEvidenceSerializer::class) val evidence: List<String> = emptyList(),
+    val missing: List<String> = emptyList(),
+    val proposedAt: String? = null,
+    val payload: JsonObject = JsonObject(emptyMap()),
+)
+
+@Serializable
+data class CopilotConversationDto(
+    val conversation: CopilotConversationScopeDto? = null,
+    val customerDelivery: String? = null,
+    val sendsCustomerMessage: Boolean = false,
+    val approvalRequired: Boolean = true,
+    val suggestedResponsesAreDrafts: Boolean = true,
+    val simulated: Boolean = false,
+    val feature: String? = null,
+    val analysis: CopilotAnalysisDto? = null,
+    val items: List<CopilotWorkItemDto> = emptyList(),
+)

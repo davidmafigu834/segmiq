@@ -46,11 +46,11 @@ fun EstateModuleEntry(item: NavItem, workspace: LiveWorkspace, baseUrl: HttpUrl,
             SegmiqImageFeatureCard(it, item.label, "Decorative image. No live records.",
                 badge = "DECORATIVE IMAGE · NO LIVE RECORDS", minHeight = if (short) 72 else 112)
         }
-        SegmiqLabel("MOBILE ROLLOUT GATED · WEB AVAILABLE")
+        SegmiqLabel("SIGNED IN · LIVE RECORDS CLOSED")
         EstateNotice(item.label, message, item.icon.vector())
         Text(estateGateReason(item.module), style = MaterialTheme.typography.bodyMedium)
         workspace.bootstrap.release?.let { release ->
-            Text("Server contract ${release.contractVersion} · ${release.deployedVerification.replace('_', ' ')}",
+            Text("Contract ${release.contractVersion}. Server revision ${release.revision?.take(12) ?: "not supplied"}.",
                 style = MaterialTheme.typography.labelMedium)
         }
         if (onPreview != null) SegmiqPrimaryButton("Open fictional training data", onPreview, Modifier.fillMaxWidth())
@@ -79,18 +79,23 @@ fun EstateSettings(workspace: LiveWorkspace, server: String, onSignOut: () -> Un
         SegmiqAvatar(workspace.userName)
         Text(workspace.userName, style = MaterialTheme.typography.headlineLarge)
         Text(workspace.organisationName, style = MaterialTheme.typography.bodyLarge)
+        var developer by remember { mutableStateOf(false) }
         SegmiqCard {
             Text("Your workspace", style = MaterialTheme.typography.titleLarge)
             Text("Real Estate · ${if (workspace.bootstrap.user.role == "SALESPERSON") "Agent" else "Selling manager"}")
-            Text("Time zone: ${workspace.zone.id}")
-            Text("Currency: ${workspace.currencyCode ?: "Not configured"}")
-            workspace.bootstrap.release?.let { release ->
-                Text("Backend contract: ${release.contractVersion}")
-                Text("Release: ${release.revision ?: "Not supplied"}", style = MaterialTheme.typography.bodyMedium)
-                Text("Rollout: ${release.deployedVerification.replace('_', ' ')}", style = MaterialTheme.typography.labelMedium)
+            Text("Time zone")
+            Text(com.segmiq.sales.features.live.zoneCaption(workspace.zone))
+            Text("Currency")
+            Text(workspace.currencyCode ?: "Not set for your organisation")
+            TextButton({ developer = !developer }) { Text(if (developer) "Hide technical details" else "Technical details") }
+            if (developer) {
+                workspace.bootstrap.release?.let { release ->
+                    Text("Contract ${release.contractVersion}")
+                    Text("Revision ${release.revision ?: "Not supplied"}", style = MaterialTheme.typography.bodySmall)
+                    Text("Rollout ${release.deployedVerification.replace('_', ' ')}", style = MaterialTheme.typography.bodySmall)
+                }
+                Text("Host $server", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("Connected to $server", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         EstateNotice("Managed by your organisation",
             "Your industry, access and sales configuration come from SegmiQ. Contact your administrator to change workspace settings.",

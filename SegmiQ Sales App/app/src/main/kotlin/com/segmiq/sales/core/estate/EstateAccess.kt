@@ -24,11 +24,11 @@ data class EstateAcceptance(
     val roles: Set<String> = setOf("SALESPERSON", "CLIENT_MANAGER"),
 )
 /**
- * Phase 6 read release for the revision observed at https://www.segmiq.com on 2026-10-31.
- * Bound to that exact origin, contract 1, salesperson role and read operations whose
- * deployed responses matched the Android contracts. Writes, compliance and private images
- * are absent: image delivery was false and image metadata returned IMAGE_UNAVAILABLE.
- * A different revision, origin or role does not inherit this approval.
+ * Each entry is bound to one origin and one bootstrap revision. A different revision does not inherit it.
+ * The October read pin stays unchanged. The November entry opens buyer, listing, viewing and introduction
+ * writes on the revision Vercel deployed to www.segmiq.com. The later entries are the linear production
+ * commits after that pin, through origin/main 9cf189c on 3 Nov 2026. They keep the same read and write
+ * sets. Offers, transactions, calendar writes, compliance and private photographs stay closed.
  */
 val acceptedEstateReleases: List<EstateAcceptance> = listOf(
     EstateAcceptance(
@@ -45,6 +45,52 @@ val acceptedEstateReleases: List<EstateAcceptance> = listOf(
         ),
         roles = setOf("SALESPERSON"),
     ),
+    EstateAcceptance(
+        origin = "https://www.segmiq.com:443",
+        revision = "6d6600df9087bb193c29edf0cade06da292e5b93",
+        reads = setOf(
+            EstateResource.PROPERTIES,
+            EstateResource.BUYERS,
+            EstateResource.VIEWINGS,
+            EstateResource.INTRODUCTIONS,
+            EstateResource.OFFERS,
+            EstateResource.TRANSACTIONS,
+            EstateResource.CALENDAR,
+        ),
+        writes = setOf(
+            EstateResource.PROPERTIES,
+            EstateResource.BUYERS,
+            EstateResource.VIEWINGS,
+            EstateResource.INTRODUCTIONS,
+        ),
+        roles = setOf("SALESPERSON", "CLIENT_MANAGER"),
+    ),
+    productionSuccessor("87f32d3a7d1ea471f5b590f6ce8cc47f3478827f"),
+    productionSuccessor("dd2e821aea36456d93acf6dad2bfab2656871565"),
+    productionSuccessor("885523b5aacab2cda6da0bdefecb74899892f190"),
+    productionSuccessor("88bb66b17a27b5828c4cdee977f0b3fea7a82ad6"),
+    productionSuccessor("9cf189cf48fbbb48923e00a818d9ce7198d48f41"),
+)
+
+private fun productionSuccessor(revision: String) = EstateAcceptance(
+    origin = "https://www.segmiq.com:443",
+    revision = revision,
+    reads = setOf(
+        EstateResource.PROPERTIES,
+        EstateResource.BUYERS,
+        EstateResource.VIEWINGS,
+        EstateResource.INTRODUCTIONS,
+        EstateResource.OFFERS,
+        EstateResource.TRANSACTIONS,
+        EstateResource.CALENDAR,
+    ),
+    writes = setOf(
+        EstateResource.PROPERTIES,
+        EstateResource.BUYERS,
+        EstateResource.VIEWINGS,
+        EstateResource.INTRODUCTIONS,
+    ),
+    roles = setOf("SALESPERSON", "CLIENT_MANAGER"),
 )
 
 class EstateAccess(

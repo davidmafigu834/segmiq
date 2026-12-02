@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ManualPropertyButton } from "@/components/real-estate/properties/ManualPropertyButton";
+import { PropertyStatusControl } from "@/components/real-estate/properties/PropertyStatusControl";
 import { SellerIntakePanel } from "@/components/real-estate/seller-intake/SellerIntakePanel";
 import { ReStatusBadge } from "@/components/real-estate/ui";
 import type { PropertyGroup, PropertyRegisterEntry } from "@/lib/real-estate/property-register";
@@ -133,21 +134,34 @@ export function PropertyRegister({
         </p>
       ) : (
         <ul className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
-          {entries.map((entry) => (
+          {entries.map((entry) => {
+            const listingId = entry.kind === "listing" && entry.key.startsWith("listing:") ? entry.key.slice("listing:".length) : null;
+            return (
             <li key={entry.key} className="border-b border-sales-border-subtle last:border-b-0">
-              <Link
-                href={entry.href}
-                className="flex min-h-12 flex-col gap-1 px-4 py-3 hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]"
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-[14px] font-semibold text-sales-text-primary">{entry.title}</span>
-                  <ReStatusBadge label={entry.kind === "draft" ? "In preparation" : "On the market"} tone="neutral" />
-                  <ReStatusBadge label={entry.stageLabel} />
-                </span>
-                <span className="text-[12px] text-sales-text-secondary">
-                  {[entry.personLabel, entry.nextAction].filter(Boolean).join(" · ")}
-                </span>
-              </Link>
+              <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                <Link
+                  href={entry.href}
+                  className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-1 rounded-[8px] hover:bg-sales-surface-hover focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]"
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[14px] font-semibold text-sales-text-primary">{entry.title}</span>
+                    <ReStatusBadge label={entry.kind === "draft" ? "In preparation" : entry.inactive ? "Closed" : "On the market"} tone="neutral" />
+                    <ReStatusBadge label={entry.stageLabel} />
+                  </span>
+                  <span className="text-[12px] text-sales-text-secondary">
+                    {[entry.personLabel, entry.nextAction].filter(Boolean).join(" · ")}
+                  </span>
+                </Link>
+                {listingId && entry.listingStatus ? (
+                  <PropertyStatusControl
+                    clientId={clientId}
+                    listingId={listingId}
+                    status={entry.listingStatus}
+                    transactionType={entry.transactionType}
+                    onChanged={() => void load()}
+                  />
+                ) : null}
+              </div>
               {entry.historyHref ? (
                 <div className="px-4 pb-3">
                   <Link href={entry.historyHref} className="text-[12px] font-semibold text-sales-text-secondary underline focus-visible:outline-none focus-visible:shadow-[var(--sales-focus-ring)]">
@@ -156,7 +170,8 @@ export function PropertyRegister({
                 </div>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {total > (payload?.pageSize || 25) ? (

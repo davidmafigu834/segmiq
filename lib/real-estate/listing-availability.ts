@@ -151,7 +151,7 @@ export function decideTransactionCompletion(input: {
   return { ok: true, nextListingStatus: target, idempotent: input.alreadyCompleted };
 }
 
-/** Manual status edits must not bypass an open reservation or fake a completion. */
+/** A person can mark a listing sold or let. An open reservation still blocks putting it back on the market. */
 export function assertManualListingStatusChange(input: {
   nextStatus: string;
   reservingOfferCount: number;
@@ -160,12 +160,6 @@ export function assertManualListingStatusChange(input: {
 }): { ok: true } | { ok: false; error: string } {
   const next = input.nextStatus;
   const held = input.reservingOfferCount > 0 || input.activeTransactionCount > 0;
-  if ((next === "sold" || next === "let" || next === "rented") && input.completedTransactionCount < 1) {
-    return {
-      ok: false,
-      error: "Mark the transaction complete to close this listing. A status edit cannot record a sale or letting on its own.",
-    };
-  }
   if (next === "available" && held) {
     return {
       ok: false,
