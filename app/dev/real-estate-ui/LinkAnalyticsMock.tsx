@@ -134,7 +134,7 @@ export function LinkAnalyticsMock({
   const [pick, setPick] = useState<{ key: string; index: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const link = links.find((item) => item.id === linkId) ?? links.find((item) => item.id === "kingsmead") ?? null;
+  const found = links.find((item) => item.id === linkId) ?? links.find((item) => item.id === "kingsmead") ?? null;
 
   useEffect(() => {
     if (!copied) return;
@@ -142,7 +142,7 @@ export function LinkAnalyticsMock({
     return () => window.clearTimeout(timer);
   }, [copied]);
 
-  if (loading || !link) {
+  if (loading || !found) {
     return (
       <div className="re-an space-y-5" aria-hidden>
         <span className="re-bone block h-8 w-24 rounded-[6px]" />
@@ -153,6 +153,7 @@ export function LinkAnalyticsMock({
     );
   }
 
+  const link = found;
   const period = RANGES.find((item) => item.id === range) ?? RANGES[1];
   const periodLabel = period.phrase.charAt(0).toUpperCase() + period.phrase.slice(1);
   const slice = link.slices[range];

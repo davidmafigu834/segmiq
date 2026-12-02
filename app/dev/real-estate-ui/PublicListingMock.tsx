@@ -136,8 +136,8 @@ export function PublicListingMock({
   onRequestViewing: () => void;
 }) {
   const links = useMarketingLinks();
-  const listing = listingById(listingId) ?? listingById("baines");
-  const home = listing ? HOMES[listing.id] ?? HOMES.baines : HOMES.baines;
+  const found = listingById(listingId) ?? listingById("baines");
+  const home = found ? HOMES[found.id] ?? HOMES.baines : HOMES.baines;
   const [photo, setPhoto] = useState(0);
   const [full, setFull] = useState(false);
   const [sheet, setSheet] = useState<"enquire" | "viewing" | null>(null);
@@ -169,7 +169,8 @@ export function PublicListingMock({
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet, full]);
 
-  if (!listing) return null;
+  if (!found) return null;
+  const listing = found;
 
   const mine = links.filter((link) => link.listingId === listing.id);
   const live = mine.filter((link) => !link.revoked);

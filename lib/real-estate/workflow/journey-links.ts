@@ -13,7 +13,7 @@ import { loadBuyerContactAccessFacts } from "@/lib/real-estate/buyer-contact-acc
 import { buyerRecordIsOpenable } from "@/lib/real-estate/viewing-calendar";
 import { offerExpiryInstant, offerRevisionAfterTermChange, secureLinkAccess, claimViewingSubmission, issuanceTemplateDecision, transactionStartRecovery, SYNTHETIC_OFFER_TEMPLATE, SYNTHETIC_VIEWING_TEMPLATE, type SecureLinkScope } from "@/lib/real-estate/workflow/journey";
 import { readPrivateListingImage } from "@/lib/real-estate/private-listing-images";
-import { viewingFormPhotoSources, viewingPropertyCard } from "@/lib/real-estate/workflow/viewing-form";
+import { viewingFormPhotoSources, viewingPhotoKeys, viewingPropertyCard } from "@/lib/real-estate/workflow/viewing-form";
 
 const LINK_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -337,6 +337,31 @@ export async function journeyListingPhoto(token: string, fileId: string) {
   if (!key || !Array.isArray(photos) || !photos.includes(key)) return fail(404, "This photograph was removed.");
   const image = await readPrivateListingImage(key);
   if (!image) return fail(404, "This house has no photograph yet.");
+  return { ok: true as const, bytes: image.bytes, contentType: image.contentType };
+}
+
+export async function readJourneyViewingPhoto(token: string, index: number) {
+  if (!Number.isInteger(index) || index < 0 || index > 3) return fail(404, "Photograph not found.");
+  const loaded = await loadLink(token);
+  if (!loaded.ok) return loaded;
+  const link = loaded.link;
+  if (link.purpose !== "viewing_acknowledgement") return fail(404, "Photograph not found.");
+  const access = secureLinkAccess({
+    link: scopeOf(link),
+    clientId: String(link.client_id),
+    purpose: "viewing_acknowledgement",
+    recordId: String(link.id),
+    revision: String(link.revision ?? "1"),
+    recipientId: (link.recipient_id as string | null) ?? null,
+    nowMs: Date.now(),
+  });
+  if (!access.ok) return fail(404, "Photograph not found.");
+  const supabase = createAdminClient();
+  const { data: listing } = await supabase.from("listings").select("id, photos").eq("id", link.listing_id as string).eq("client_id", link.client_id as string).maybeSingle();
+  const key = listing ? viewingPhotoKeys(listing.photos, String(link.client_id), String(listing.id))[index] : null;
+  if (!key) return fail(404, "Photograph not found.");
+  const image = await readPrivateListingImage(key);
+  if (!image) return fail(404, "Photograph unavailable.");
   return { ok: true as const, bytes: image.bytes, contentType: image.contentType };
 }
 

@@ -157,7 +157,7 @@ export function RealEstateUiStudio({ initialScreen }: { initialScreen?: string }
         {!offerId && screen === "activities" ? <ActivitiesPage loading={loading} /> : null}
         {!offerId && screen === "inquiries" ? <InquiriesPage loading={loading} onOpenBuyer={() => openScreen("buyers")} onOpenSeller={() => openScreen("sellers")} /> : null}
         {!offerId && screen === "seller" ? <SellerRecord loading={loading} /> : null}
-        {!offerId && screen === "property" ? <PropertyRecord loading={loading} /> : null}
+        {!offerId && screen === "property" ? <PropertyRecord loading={loading} onOpenMarketing={() => undefined} onPreview={() => undefined} /> : null}
         {!offerId && screen === "states" ? <States /> : null}
       </main>
     </div>

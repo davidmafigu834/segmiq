@@ -212,7 +212,7 @@ export async function requestListingCollaboration(input: {
 }): Promise<{ ok: true } | Fail> {
   const board = await readListingCollaboration(input);
   if (!board.ok) return board;
-  if (!board.board.buyerIds.includes(input.searchId)) {
+  if (!board.board.buyers.some((buyer) => buyer.id === input.searchId)) {
     return { ok: false, error: "Choose a buyer you have for this listing.", status: 400 };
   }
   const created = await createCollaborationRequest({
