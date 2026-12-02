@@ -6,6 +6,7 @@ import AuthMarketingPanel, {
   type AuthMarketingVariant,
 } from "@/components/auth/AuthMarketingPanel";
 import AuthThemeToggle from "@/components/auth/AuthThemeToggle";
+import { useMarketingTheme } from "@/components/marketing/MarketingThemeProvider";
 
 export default function AuthLayout({
   variant,
@@ -16,45 +17,43 @@ export default function AuthLayout({
   children: ReactNode;
   formMaxWidthClass?: string;
 }) {
+  const { theme } = useMarketingTheme();
+  const dark = theme === "dark";
+
   return (
-    <div className="auth-shell grid h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--marketing-bg)] lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,0.95fr)]">
-      <AuthMarketingPanel variant={variant} />
+    <div className="auth-shell auth-desk">
+      <div className="auth-desk-card">
+        <AuthMarketingPanel variant={variant} />
 
-      <main className="relative flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[var(--marketing-bg-subtle)] lg:bg-[var(--marketing-surface)]">
-        {/* Mobile header */}
-        <header className="flex h-14 shrink-0 items-center justify-end px-5 sm:px-8 lg:hidden">
-          <AuthThemeToggle />
-        </header>
+        <main className="auth-desk-pane">
+          <header className="auth-desk-bar">
+            <img
+              src={dark ? "/segmiq-wordmark.png" : "/segmiq-wordmark-black.png"}
+              alt="SegmiQ"
+              className="auth-desk-mark"
+            />
+            <AuthThemeToggle />
+          </header>
 
-        {/* Desktop header — same height as left logo row */}
-        <header className="auth-panel-header relative z-10 hidden h-14 shrink-0 items-center justify-end px-10 xl:px-14 lg:flex">
-          <AuthThemeToggle />
-        </header>
-
-        <div className="relative flex min-h-0 flex-1 flex-col justify-center overflow-y-auto px-5 pb-8 pt-12 sm:px-8 lg:justify-start lg:overflow-hidden lg:px-10 lg:pb-4 lg:pt-2 xl:px-14">
-          <div className={`mx-auto w-full ${formMaxWidthClass} lg:mx-0`}>{children}</div>
-        </div>
-
-        <footer className="shrink-0 px-5 pb-4 pt-1 text-[12px] text-[var(--marketing-text-muted)] sm:px-8 lg:px-10 xl:px-14">
-          <div className={`flex flex-wrap gap-x-4 gap-y-2 ${formMaxWidthClass}`}>
-            <Link
-              href="/privacy"
-              className="transition-colors hover:text-[var(--marketing-text)]"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/terms"
-              className="transition-colors hover:text-[var(--marketing-text)]"
-            >
-              Terms
-            </Link>
-            <Link href="/" className="transition-colors hover:text-[var(--marketing-text)]">
-              Back to segmiq.com
-            </Link>
+          <div className="auth-desk-scroll">
+            <div className={`mx-auto w-full ${formMaxWidthClass}`}>{children}</div>
           </div>
-        </footer>
-      </main>
+
+          <footer className="auth-desk-foot">
+            <div className={`mx-auto flex w-full flex-wrap gap-x-4 gap-y-2 ${formMaxWidthClass}`}>
+              <Link href="/privacy" className="transition-colors hover:text-[var(--marketing-text)]">
+                Privacy
+              </Link>
+              <Link href="/terms" className="transition-colors hover:text-[var(--marketing-text)]">
+                Terms
+              </Link>
+              <Link href="/" className="transition-colors hover:text-[var(--marketing-text)]">
+                Back to segmiq.com
+              </Link>
+            </div>
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }

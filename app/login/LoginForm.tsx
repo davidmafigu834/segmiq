@@ -207,14 +207,14 @@ function LoginFormInner() {
           className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[var(--marketing-text-heading)] sm:text-[30px]"
           style={{ fontWeight: 650 }}
         >
-          {mfaStep ? "Two-step verification" : "Welcome back"}
+          {mfaStep ? "Two-step verification" : "Sign in"}
         </h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[var(--marketing-text-secondary)]">
           {mfaStep
             ? useRecovery
               ? "Enter one of your recovery codes."
               : "Enter the 6-digit code from your authenticator app."
-            : "Sign in to your SegmiQ account."}
+            : "Use the email on your SegmiQ account."}
         </p>
       </div>
 
