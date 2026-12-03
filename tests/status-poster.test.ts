@@ -5,6 +5,7 @@ import {
   privateStatusPhotoKeys,
   publicStatusPhotoUrls,
   statusPosterCopy,
+  statusPosterTemplate,
   usesLandlordsJunctionPoster,
 } from "../lib/real-estate/funnels/status-poster";
 
@@ -62,6 +63,13 @@ describe("status poster copy", () => {
     assert.equal(usesLandlordsJunctionPoster("landlords   junction"), true);
     assert.equal(usesLandlordsJunctionPoster("Charter Estates"), false);
     assert.equal(usesLandlordsJunctionPoster(null), false);
+  });
+
+  it("keeps an unknown template on Night desk", () => {
+    assert.equal(statusPosterTemplate("bill"), "bill");
+    assert.equal(statusPosterTemplate("estate"), "estate");
+    assert.equal(statusPosterTemplate("logo"), "night");
+    assert.equal(statusPosterTemplate(null), "night");
   });
 });
 

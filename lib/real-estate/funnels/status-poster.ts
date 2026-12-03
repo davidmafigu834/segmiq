@@ -66,6 +66,21 @@ export function usesLandlordsJunctionPoster(clientName: unknown): boolean {
   return typeof clientName === "string" && /landlords\s+junction/i.test(clientName);
 }
 
+export const STATUS_POSTER_TEMPLATES = [
+  { id: "night", name: "Night desk" },
+  { id: "bill", name: "Billboard" },
+  { id: "roof", name: "Roof line" },
+  { id: "price", name: "Price first" },
+  { id: "estate", name: "Estate card" },
+] as const;
+
+export type StatusPosterTemplate = (typeof STATUS_POSTER_TEMPLATES)[number]["id"];
+
+export function statusPosterTemplate(value: unknown): StatusPosterTemplate {
+  const id = typeof value === "string" ? value : "";
+  return STATUS_POSTER_TEMPLATES.some((item) => item.id === id) ? (id as StatusPosterTemplate) : "night";
+}
+
 export function statusPosterCopy(input: {
   shareTitle?: unknown;
   shareSummary?: unknown;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Copy, Download, MessageCircle } from "lucide-react";
 import { bigBtn, bigLime, displayUrl, PropertyThumb, Sheet, useCopied } from "@/components/real-estate/funnels/agent/ui";
+import { STATUS_POSTER_TEMPLATES, usesLandlordsJunctionPoster, type StatusPosterTemplate } from "@/lib/real-estate/funnels/status-poster";
 
 export type ShareProperty = {
   listingId: string;
@@ -30,9 +31,11 @@ function messageFor(tone: Tone, property: ShareProperty, me: { name: string; fir
 export function ShareSheet({ property, me, agencyName, url, onClose }: { property: ShareProperty; me: { name: string; first: string }; agencyName: string; url: string; onClose: () => void }) {
   const [tab, setTab] = useState<"message" | "status">("message");
   const [tone, setTone] = useState<Tone>("personal");
+  const [template, setTemplate] = useState<StatusPosterTemplate>("night");
   const [text, setText] = useState(() => messageFor("personal", property, me, agencyName, url));
   const { copied, copy } = useCopied();
-  const statusImage = `/api/sales/funnels/${property.listingId}/status-image`;
+  const branded = usesLandlordsJunctionPoster(agencyName);
+  const statusImage = `/api/sales/funnels/${property.listingId}/status-image${branded ? `?template=${template}` : ""}`;
 
   function pickTone(next: Tone) {
     setTone(next);
@@ -85,11 +88,20 @@ export function ShareSheet({ property, me, agencyName, url, onClose }: { propert
         </div>
       ) : (
         <div className="mt-4 space-y-4">
+          {branded ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Status template">
+              {STATUS_POSTER_TEMPLATES.map((item) => (
+                <button key={item.id} type="button" aria-pressed={template === item.id} onClick={() => setTemplate(item.id)} className={`inline-flex h-9 items-center rounded-full px-3 text-[13px] font-medium ${template === item.id ? "bg-sales-text-primary text-sales-surface" : "border border-sales-border text-sales-text-secondary"}`}>
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="flex justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={statusImage} alt={`Status image for ${property.heading}`} className="aspect-[9/16] w-[220px] rounded-[12px] border border-sales-border-subtle bg-sales-bg object-cover" />
           </div>
-          <p className="text-center text-[12px] text-sales-text-muted">Post it to your Status, then paste your link as the caption.</p>
+          <p className="text-center text-[12px] text-sales-text-muted">{branded ? "Choose a template, save the image, then paste your link as the caption." : "Post it to your Status, then paste your link as the caption."}</p>
           <div className="grid grid-cols-2 gap-2">
             <a href={statusImage} download className={bigLime}>
               <Download size={16} strokeWidth={2} aria-hidden />
