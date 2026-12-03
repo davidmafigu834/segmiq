@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,6 +9,8 @@ import {
   privateStatusPhotoKeys,
   publicStatusPhotoUrls,
   statusPosterCopy,
+  usesLandlordsJunctionPoster,
+  type StatusPosterCopy,
 } from "@/lib/real-estate/funnels/status-poster";
 
 export const runtime = "nodejs";
@@ -15,6 +19,18 @@ export const dynamic = "force-dynamic";
 const PAPER = "#f4f0e8";
 const INK = "#16181c";
 const MUTED = "#5c5348";
+const LJP_BLACK = "#05070c";
+const LJP_NAVY = "#071833";
+const LJP_ORANGE = "#f47b20";
+
+async function landlordsJunctionLogo(): Promise<string | null> {
+  try {
+    const bytes = await readFile(path.join(process.cwd(), "public/brand/landlords-junction-properties.png"));
+    return `data:image/png;base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
 
 async function signedPhotos(photos: unknown, clientId: string, listingId: string, slots: number): Promise<string[]> {
   if (slots <= 0) return [];
@@ -31,6 +47,53 @@ async function signedPhotos(photos: unknown, clientId: string, listingId: string
     })
   );
   return signed.filter((url): url is string => Boolean(url));
+}
+
+function landlordsJunctionPoster(input: {
+  logo: string;
+  photo: string | null;
+  copy: StatusPosterCopy;
+  first: string;
+  agency: string;
+}) {
+  const headlineSize = input.copy.headline.length > 42 ? 52 : 64;
+  return (
+    <div style={{ width: 1080, height: 1920, display: "flex", flexDirection: "column", background: LJP_BLACK, color: "#ffffff", fontFamily: "sans-serif" }}>
+      <div style={{ display: "flex", height: 248, alignItems: "center", justifyContent: "center", background: "#000000", padding: "24px 90px" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={input.logo} alt="" width={760} height={180} style={{ width: 760, height: 180, objectFit: "contain" }} />
+      </div>
+      {input.photo ? (
+        <div style={{ display: "flex", width: 1080, height: 980 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={input.photo} alt="" width={1080} height={980} style={{ width: 1080, height: 980, objectFit: "cover" }} />
+        </div>
+      ) : (
+        <div style={{ display: "flex", width: 1080, height: 280, background: LJP_NAVY }} />
+      )}
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, background: LJP_NAVY, padding: "40px 64px 28px" }}>
+        <div style={{ display: "flex", alignSelf: "flex-start", padding: "12px 22px", borderRadius: 8, background: LJP_ORANGE, color: "#ffffff", fontSize: 24, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" }}>{input.copy.kicker}</div>
+        <div style={{ display: "flex", width: 952, marginTop: 22, fontSize: headlineSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1 }}>{input.copy.headline}</div>
+        {input.copy.summary ? (
+          <div style={{ display: "flex", width: 952, marginTop: 16, color: "#d5deee", fontSize: 28, lineHeight: 1.35 }}>{input.copy.summary}</div>
+        ) : null}
+        {input.copy.price ? (
+          <div style={{ display: "flex", width: 952, marginTop: 22, paddingBottom: 12, borderBottom: "4px solid #f47b20", fontSize: 46, fontWeight: 700 }}>{input.copy.price}</div>
+        ) : null}
+        {input.copy.facts ? (
+          <div style={{ display: "flex", width: 952, marginTop: 16, color: "#ffffff", fontSize: 26 }}>{input.copy.facts}</div>
+        ) : null}
+      </div>
+      <div style={{ display: "flex", height: 168, alignItems: "center", background: "#000000", padding: "0 56px" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={input.logo} alt="" width={168} height={72} style={{ width: 168, height: 72, objectFit: "contain" }} />
+        <div style={{ display: "flex", flexDirection: "column", marginLeft: 28 }}>
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>{`Message ${input.first}`}</div>
+          <div style={{ display: "flex", marginTop: 4, color: LJP_ORANGE, fontSize: 24, fontWeight: 700 }}>{input.agency}</div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** 9:16 WhatsApp Status image: headline, short description, and up to three photographs. */
@@ -104,9 +167,11 @@ export async function GET(req: Request, { params }: { params: { listingId: strin
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "A";
   const heroHeight = photos.length >= 3 ? 700 : photos.length === 2 ? 780 : photos.length === 1 ? 920 : 0;
   const fileName = copy.headline.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "property";
+  const logo = usesLandlordsJunctionPoster(agency) ? await landlordsJunctionLogo() : null;
 
   return new ImageResponse(
     (
+      logo ? landlordsJunctionPoster({ logo, photo: photos[0] ?? null, copy, first, agency }) :
       <div style={{ width: 1080, height: 1920, display: "flex", flexDirection: "column", background: PAPER, color: INK, fontFamily: "sans-serif" }}>
         {photos.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", height: 420, padding: "0 72px 56px", background: "#1c1915" }}>

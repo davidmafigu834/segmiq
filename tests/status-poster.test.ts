@@ -5,6 +5,7 @@ import {
   privateStatusPhotoKeys,
   publicStatusPhotoUrls,
   statusPosterCopy,
+  usesLandlordsJunctionPoster,
 } from "../lib/real-estate/funnels/status-poster";
 
 const origin = "https://app.segmiq.com";
@@ -54,6 +55,13 @@ describe("status poster copy", () => {
     assert.equal(composed.kicker, "To let");
     assert.equal(composed.price, "US$800");
     assert.equal(composed.facts, "3 bed");
+  });
+
+  it("uses the branded poster only for Landlords Junction", () => {
+    assert.equal(usesLandlordsJunctionPoster("Landlords Junction Properties"), true);
+    assert.equal(usesLandlordsJunctionPoster("landlords   junction"), true);
+    assert.equal(usesLandlordsJunctionPoster("Charter Estates"), false);
+    assert.equal(usesLandlordsJunctionPoster(null), false);
   });
 });
 

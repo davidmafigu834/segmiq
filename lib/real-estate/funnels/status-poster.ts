@@ -61,6 +61,11 @@ function composedSummary(input: {
   return `A ${beds}${kind ?? "property"}${place}.`;
 }
 
+/** Landlords Junction Properties gets its own status poster. Other agencies keep the shared layout. */
+export function usesLandlordsJunctionPoster(clientName: unknown): boolean {
+  return typeof clientName === "string" && /landlords\s+junction/i.test(clientName);
+}
+
 export function statusPosterCopy(input: {
   shareTitle?: unknown;
   shareSummary?: unknown;
