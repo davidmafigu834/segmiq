@@ -1,6 +1,5 @@
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
-import { MarketingRegister } from "@/components/sales/marketing/MarketingScreens";
 import { listProducts } from "@/lib/products/service";
 import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
@@ -37,24 +36,23 @@ export default async function SalesProductsPage() {
   if (marketing) {
     return (
       <SolarSalesFrame shell={shell} title="Service catalogue" breadcrumb="Marketing / Service catalogue">
-        <MarketingRegister
-          kicker="Prices for new proposals"
-          title="Service catalogue"
-          detail="Changing a price does not rewrite an open deal or an old proposal."
-          columns={["Service", "Price"]}
-          rows={rows.map((row) => ({
-            id: row.id,
-            title: row.name,
-            meta: row.meta,
-            values: [row.fact],
-            queues: ["all"],
-          }))}
-          views={[{ id: "all", label: "Active" }]}
-          searchPlaceholder="Search a service"
-          noun="service"
-          emptyTitle="No services yet."
-          emptyDetail="Active services for this company show here."
-        />
+        <div className="space-y-4">
+          <Head kicker="Prices for new proposals" title="Service catalogue" detail="Changing a price does not rewrite an open deal or an old proposal." />
+          {rows.length === 0 ? (
+            <p className="text-[14px] text-sales-text-secondary">Active services for this company show here.</p>
+          ) : (
+            <ul className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
+              {rows.map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 border-t border-sales-border-subtle px-4 py-3 first:border-t-0">
+                  <span>
+                    <span className="block font-semibold">{row.name}</span>
+                    <span className="block text-[13px] text-sales-text-secondary">{row.meta} · {row.fact}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </SolarSalesFrame>
     );
   }

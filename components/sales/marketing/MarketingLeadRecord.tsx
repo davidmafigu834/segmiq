@@ -1,0 +1,180 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import type { LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
+import type { LeadStatus } from "@/types";
+import "./marketing-desk.css";
+
+const STEPS: { id: LeadStatus; label: string }[] = [
+  { id: "NEW", label: "New lead" },
+  { id: "CONTACTED", label: "Contacted" },
+  { id: "QUALIFIED", label: "Qualified" },
+  { id: "CONVERTED_TO_DEAL", label: "Converted" },
+];
+
+export function MarketingLeadRecord({
+  row,
+  onBack,
+}: {
+  row: LeadDirectoryRow;
+  onBack: () => void;
+}) {
+  const router = useRouter();
+  const [status, setStatus] = useState<LeadStatus>(row.status);
+  const [followUp, setFollowUp] = useState(row.followUpDate?.slice(0, 10) ?? "");
+  const [note, setNote] = useState("");
+  const [sheet, setSheet] = useState<null | "call" | "convert">(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const index = STEPS.findIndex((step) => step.id === status);
+
+  async function move(next: LeadStatus) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/leads/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: next }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(json.error || "Could not move this lead.");
+      return;
+    }
+    setStatus(next);
+  }
+
+  async function saveFollowUp(day: string) {
+    setFollowUp(day);
+    const res = await fetch(`/api/leads/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ follow_up_date: day || null }),
+    });
+    if (!res.ok) setError("Could not save the follow-up.");
+  }
+
+  async function logCall() {
+    const callbackAt = followUp ? new Date(`${followUp}T09:00:00`).toISOString() : new Date(Date.now() + 86400000).toISOString();
+    setBusy(true);
+    const res = await fetch(`/api/leads/${row.id}/log-call`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reachOutcome: "reached",
+        result: "follow_up",
+        reason: note.trim() || "Follow up",
+        callbackAt,
+        notes: note.trim() || undefined,
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError("Could not log the call.");
+      return;
+    }
+    setStatus((current) => (current === "NEW" ? "CONTACTED" : current));
+    setSheet(null);
+    setNote("");
+  }
+
+  async function convert() {
+    setBusy(true);
+    const res = await fetch(`/api/leads/${row.id}/create-deal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: row.company || row.name || "Deal", stage: "QUALIFIED" }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(json.error || "Could not convert this lead.");
+      return;
+    }
+    const json = (await res.json().catch(() => ({}))) as { deal?: { id?: string } };
+    if (json.deal?.id) router.push(`/sales/pipeline?deal=${json.deal.id}`);
+    else router.push("/sales/pipeline");
+  }
+
+  return (
+    <div className="mk-rec">
+      <button type="button" className="mk-back" onClick={onBack}>Leads</button>
+      <header className="mk-rec-head">
+        <div className="min-w-0">
+          <p className="mk-log-kicker">{row.sourceLabel || "Lead"}</p>
+          <h1 className="mk-rec-title">{row.company || row.name || "Lead"}</h1>
+          <p className="mk-rec-sub">{[row.name, row.phone].filter(Boolean).join(" · ") || "No contact yet"}</p>
+        </div>
+        <div className="mk-rec-actions">
+          {status === "QUALIFIED" ? (
+            <button type="button" className={limeBtn} disabled={busy} onClick={() => setSheet("convert")}>Convert to deal</button>
+          ) : (
+            <button type="button" className={limeBtn} disabled={busy} onClick={() => setSheet("call")}>Log a call</button>
+          )}
+        </div>
+      </header>
+      {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
+      {status === "NOT_QUALIFIED" ? <p className="mk-rec-banner">Disqualified.</p> : null}
+      <div className="mk-steps" role="tablist" aria-label="Lead stage">
+        {STEPS.map((step, stepIndex) => (
+          <button key={step.id} type="button" className={index > stepIndex ? "mk-step is-past" : "mk-step"} aria-current={status === step.id ? "step" : undefined} disabled={busy || step.id === "CONVERTED_TO_DEAL"} onClick={() => void move(step.id)}>
+            {step.label}
+          </button>
+        ))}
+      </div>
+      <div className="mk-quiet">
+        {status !== "CONVERTED_TO_DEAL" && status !== "NOT_QUALIFIED" ? <button type="button" onClick={() => void move("NOT_QUALIFIED")}>Disqualify</button> : null}
+        {status !== "QUALIFIED" && status !== "CONVERTED_TO_DEAL" ? <button type="button" onClick={() => void move("QUALIFIED")}>Mark qualified</button> : null}
+      </div>
+      <div className="mk-dash">
+        <aside className="mk-panel">
+          <h2>Next</h2>
+          <label className="mk-next-when" htmlFor="lead-follow">Follow-up</label>
+          <input id="lead-follow" className="mk-field mt-2" type="date" value={followUp} onChange={(event) => void saveFollowUp(event.target.value)} />
+        </aside>
+        <div className="mk-dash-main">
+          <section className="mk-panel">
+            <h2>Contact</h2>
+            <p className="text-[16px] font-semibold">{row.name || "No contact"}</p>
+            <div className="mt-2 flex flex-col gap-1 text-[14px]">
+              {row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : null}
+              {row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : null}
+            </div>
+          </section>
+          <section className="mk-panel">
+            <h2>Business</h2>
+            <dl className="mk-facts">
+              <div><dt>Company</dt><dd>{row.company || "—"}</dd></div>
+              <div><dt>Source</dt><dd>{row.sourceLabel || "—"}</dd></div>
+              <div><dt>Location</dt><dd>{row.location || "—"}</dd></div>
+              <div><dt>Budget</dt><dd>{row.budget || "—"}</dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+      {sheet === "call" ? (
+        <section className="mk-panel">
+          <h2>Log a call</h2>
+          <textarea className="mk-field mt-2" style={{ height: 88, paddingTop: 8 }} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was said" aria-label="Call note" />
+          <div className="mt-3 flex gap-2">
+            <button type="button" className={inkBtn} disabled={busy} onClick={() => void logCall()}>Save call</button>
+            <button type="button" className={lineBtn} onClick={() => setSheet(null)}>Cancel</button>
+          </div>
+        </section>
+      ) : null}
+      {sheet === "convert" ? (
+        <section className="mk-panel">
+          <h2>Convert to deal</h2>
+          <p className="mk-next-when">This writes a deal on the live pipeline and marks the lead converted.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className={limeBtn} disabled={busy} onClick={() => void convert()}>Create deal</button>
+            <button type="button" className={lineBtn} onClick={() => setSheet(null)}>Cancel</button>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

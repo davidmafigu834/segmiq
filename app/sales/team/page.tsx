@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
-import { MarketingRegister } from "@/components/sales/marketing/MarketingScreens";
 import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
 export const dynamic = "force-dynamic";
@@ -29,29 +28,23 @@ export default async function SalesTeamPage() {
   if (marketing) {
     return (
       <SolarSalesFrame shell={shell} title="Team & permissions" breadcrumb="Marketing / Team">
-        <MarketingRegister
-          kicker="Configuration"
-          title="Team & permissions"
-          detail="Everyone on this company."
-          columns={["Person", "Role", "Status"]}
-          rows={rows.map((row) => ({
-            id: row.id,
-            title: row.name,
-            meta: row.meta,
-            values: [row.meta, row.fact || "—"],
-            queues: ["all", row.fact === "Inactive" ? "inactive" : "active"],
-          }))}
-          views={[
-            { id: "all", label: "All" },
-            { id: "active", label: "Active" },
-            { id: "inactive", label: "Inactive" },
-          ]}
-          searchPlaceholder="Search a person"
-          noun="person"
-          nounPlural="people"
-          emptyTitle="No teammates yet."
-          emptyDetail="People invited to the company show here."
-        />
+        <div className="space-y-4">
+          <Head kicker={shell.userName} title="Team & permissions" detail="Roles use the people already in this company." />
+          <ul className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
+            {rows.map((person) => (
+              <li key={person.id} className="border-t border-sales-border-subtle px-4 py-3 first:border-t-0">
+                <p className="font-semibold">{person.name}</p>
+                <p className="text-[13px] text-sales-text-secondary">{person.meta} · {person.fact}</p>
+              </li>
+            ))}
+          </ul>
+          <ul className="space-y-2 text-[14px] text-sales-text-secondary">
+            <li>Administrator. All records, catalogue, workflow rules, overrides.</li>
+            <li>Sales manager. The team’s leads and deals, assignment, and reopening a lost deal.</li>
+            <li>Salesperson. Records they own.</li>
+            <li>Account manager. Clients they own, onboarding, and renewal deals.</li>
+          </ul>
+        </div>
       </SolarSalesFrame>
     );
   }

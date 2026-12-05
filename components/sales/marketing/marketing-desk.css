@@ -220,8 +220,49 @@ button.mk-line:hover { background: var(--sales-surface-hover); }
 @media (min-width: 960px) {
   .mk-dash { grid-template-columns: minmax(0, 1fr) 320px; }
 }
+.mk-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-rec { display: flex; flex-direction: column; gap: 16px; }
+.mk-back {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--sales-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-rec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mk-rec-title { margin: 4px 0 0; font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.mk-rec-sub { margin: 8px 0 0; color: var(--sales-text-secondary); font-size: 14px; }
+.mk-rec-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-steps { display: flex; overflow-x: auto; border-bottom: 1px solid var(--sales-border); }
+.mk-step {
+  height: 40px;
+  flex: 1 0 auto;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  padding: 0 12px;
+  color: var(--sales-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mk-step[aria-current="step"] { border-bottom-color: var(--sales-text-primary); color: var(--sales-text-primary); }
+.mk-rec-banner { margin: 0; border: 1px solid var(--sales-border); border-radius: 10px; background: var(--sales-surface); padding: 12px 14px; font-size: 14px; line-height: 20px; }
+.mk-quiet { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.mk-quiet button { border: 0; background: transparent; padding: 0; color: var(--sales-text-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.mk-ask { display: flex; align-items: center; gap: 8px; }
+.mk-ask .mk-field { flex: 1 1 auto; max-width: none; }
+.mk-log-kicker { margin: 0; color: var(--sales-text-muted); font-size: 12px; font-weight: 600; }
 @media (max-width: 767px) {
   .mk-metrics { grid-template-columns: 1fr 1fr; }
   .mk-stack { display: flex; flex-direction: column; gap: 8px; }
   .mk-desk { display: none; }
+  .mk-ask { flex-direction: column; align-items: stretch; }
 }

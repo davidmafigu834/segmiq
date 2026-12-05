@@ -1,7 +1,6 @@
 import { listDocuments } from "@/lib/documents/service";
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
-import { MarketingRegister } from "@/components/sales/marketing/MarketingScreens";
 import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
 export const dynamic = "force-dynamic";
@@ -24,24 +23,21 @@ export default async function SalesDocumentsPage() {
   if (marketing) {
     return (
       <SolarSalesFrame shell={shell} title="Proposals & contracts" breadcrumb="Marketing / Proposals & contracts">
-        <MarketingRegister
-          kicker="Sales activities"
-          title="Proposals & contracts"
-          detail="Files stored for this company. Proposal drafts and sent offers stay on Proposals."
-          columns={["File", "Status"]}
-          rows={rows.map((row) => ({
-            id: row.id,
-            title: row.name,
-            meta: row.meta,
-            values: [row.fact || "—"],
-            queues: ["all"],
-          }))}
-          views={[{ id: "all", label: "All" }]}
-          searchPlaceholder="Search a file"
-          noun="file"
-          emptyTitle="No documents yet."
-          emptyDetail="Uploaded company files show here."
-        />
+        <div className="space-y-4">
+          <Head kicker="Files" title="Proposals & contracts" detail="Proposal drafts and sent offers stay on the proposals register. Files stored for the company are listed here." />
+          {rows.length === 0 ? (
+            <p className="text-[14px] text-sales-text-secondary">Uploaded company files show here.</p>
+          ) : (
+            <ul className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
+              {rows.map((row) => (
+                <li key={row.id} className="border-t border-sales-border-subtle px-4 py-3 first:border-t-0">
+                  <p className="font-semibold">{row.name}</p>
+                  <p className="text-[13px] text-sales-text-secondary">{row.meta} · {row.fact || "file"}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </SolarSalesFrame>
     );
   }

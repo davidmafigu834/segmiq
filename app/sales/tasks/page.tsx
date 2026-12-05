@@ -39,8 +39,8 @@ export default async function SalesTasksPage() {
 
   return (
     <Layout
-      breadcrumb="Sales / Tasks"
-      pageTitle="Tasks"
+      breadcrumb={marketing ? "Marketing / Activities" : "Sales / Tasks"}
+      pageTitle={marketing ? "Activities" : "Tasks"}
       hideShellHeader
       hideShellSidebar
       contentFlush
@@ -50,7 +50,7 @@ export default async function SalesTasksPage() {
         className="sales-tasks-page"
         breadcrumb={marketing ? "Marketing / Activities" : "Sales / Tasks"}
         title={marketing ? "Activities" : "Tasks"}
-        description="Know what needs attention now and keep every opportunity moving."
+        description="Calls, meetings, and follow-ups on the leads you own."
         showDefaultHeader={!marketing}
         searchPlaceholder="Search leads, customers, tasks..."
         mobileFullBleed

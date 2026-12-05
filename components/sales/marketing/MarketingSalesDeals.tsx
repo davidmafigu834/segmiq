@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DealDetailDrawer } from "@/components/sales/deals/DealDetailDrawer";
-import { Head } from "@/components/sales/solar/desk";
+import { Head, inkBtn, lineBtn } from "@/components/sales/solar/desk";
+import { MarketingDealRecord } from "@/components/sales/marketing/MarketingDealRecord";
 import type { DealBoardItem } from "@/components/sales/pipeline/DealsBoard";
 import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import { DEAL_ACTIVE_STAGES } from "@/lib/sales/deals";
@@ -62,6 +62,9 @@ export function MarketingSalesDeals({
   const [queue, setQueue] = useState<Queue>("open");
   const [mode, setMode] = useState<"board" | "list">("board");
   const [query, setQuery] = useState("");
+  const [stage, setStage] = useState("");
+  const [sort, setSort] = useState<"attention" | "value" | "newest">("attention");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
   const narrowed = useMemo(() => {
@@ -83,11 +86,27 @@ export function MarketingSalesDeals({
     return tally;
   }, [narrowed]);
 
-  const rows = narrowed.filter((item) => inQueue(item, queue));
+  const rows = narrowed.filter((item) => inQueue(item, queue) && (!stage || item.deal.stage === stage)).sort((a, b) => {
+    if (sort === "value") return moneyAmount(b) - moneyAmount(a);
+    if (sort === "newest") return b.deal.created_at.localeCompare(a.deal.created_at);
+    const aDue = a.deal.next_action_at || "9999";
+    const bDue = b.deal.next_action_at || "9999";
+    return aDue.localeCompare(bDue);
+  });
   const estimated = rows.reduce((sum, item) => sum + moneyAmount(item), 0);
   const columns: DealStage[] =
     queue === "won" ? ["WON"] : queue === "lost" ? ["LOST"] : [...DEAL_ACTIVE_STAGES];
   const selectedItem = items.find((item) => item.deal.id === selected) ?? null;
+  if (selectedItem) {
+    return (
+      <MarketingDealRecord
+        item={selectedItem}
+        repName={repName}
+        onBack={() => setSelected(null)}
+        onDealUpdated={(deal) => setItems((current) => current.map((item) => (item.deal.id === deal.id ? { ...item, deal } : item)))}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -114,7 +133,27 @@ export function MarketingSalesDeals({
           <button type="button" aria-pressed={mode === "board"} onClick={() => setMode("board")}>Board</button>
           <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>List</button>
         </div>
+        <button type="button" className={filtersOpen || stage ? inkBtn : lineBtn} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+          {stage ? "Filters 1" : "Filters"}
+        </button>
+        <label>
+          <span className="sr-only">Sort</span>
+          <select className="mk-field" value={sort} aria-label="Sort" onChange={(event) => setSort(event.target.value as "attention" | "value" | "newest")}>
+            <option value="attention">Needs attention</option>
+            <option value="value">Highest value</option>
+            <option value="newest">Newest</option>
+          </select>
+        </label>
       </div>
+      {filtersOpen ? (
+        <div className="mk-filters">
+          <select className="mk-field" value={stage} aria-label="Stage" onChange={(event) => setStage(event.target.value)}>
+            <option value="">All stages</option>
+            {Object.entries(MARKETING_DEAL_STAGE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          {stage ? <button type="button" className={lineBtn} onClick={() => setStage("")}>Clear filters</button> : null}
+        </div>
+      ) : null}
       {rows.length === 0 ? (
         <div className="rounded-[12px] border border-sales-border bg-sales-surface px-4 py-8">
           <p className="text-[15px] font-semibold">Nothing in this view.</p>
@@ -178,14 +217,6 @@ export function MarketingSalesDeals({
           })}
         </div>
       )}
-      <DealDetailDrawer
-        dealId={selected}
-        open={Boolean(selected)}
-        seed={selectedItem}
-        repName={repName}
-        onClose={() => setSelected(null)}
-        onDealUpdated={(deal) => setItems((current) => current.map((item) => (item.deal.id === deal.id ? { ...item, deal } : item)))}
-      />
     </div>
   );
 }

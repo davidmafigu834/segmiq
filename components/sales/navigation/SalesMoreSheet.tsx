@@ -141,7 +141,7 @@ export function SalesMoreSheet({
   }
 
   const more = salesMobileMoreItems(items);
-  const solarGrouped = Boolean(solarWorkflow) && !isRealEstate(businessType);
+  const studioGrouped = (Boolean(solarWorkflow) || Boolean(marketingWorkflow)) && !isRealEstate(businessType);
   const moreGroups = salesNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow }).map((id) => ({
     id,
     label: salesNavSectionLabel(id, { solarWorkflow, marketingWorkflow }),
@@ -155,7 +155,7 @@ export function SalesMoreSheet({
   return (
     <PremiumSheet
       title="More"
-      description={solarGrouped ? "The rest of the solar workspace." : "Sales pages, tools and account."}
+      description={studioGrouped ? "The rest of this workspace." : "Sales pages, tools and account."}
       onClose={close}
       size="md"
     >
@@ -178,7 +178,7 @@ export function SalesMoreSheet({
               {group.label}
             </p>
             <NavRows items={group.items} pathname={pathname} onNavigate={close} />
-            {!solarGrouped && group.id === "tools" ? (
+            {!studioGrouped && group.id === "tools" ? (
               <Link
                 href="/sales/training"
                 onClick={close}
@@ -196,7 +196,7 @@ export function SalesMoreSheet({
           <p className="mb-1.5 px-3 text-[11px] font-medium text-sales-text-muted">
             Account
           </p>
-          {solarGrouped ? (
+          {studioGrouped ? (
             <Link
               href="/sales/training"
               onClick={close}

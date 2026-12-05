@@ -5,14 +5,17 @@ import { SOLAR_SALES_STAGES, SOLAR_SALES_STAGE_LABEL } from "@/lib/sales/solar-w
 import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import type { DealStage } from "@/types";
 import { useSalesToast } from "@/components/sales/ui";
+import { Head } from "@/components/sales/solar/desk";
+import "@/components/sales/marketing/marketing-desk.css";
 
 const PRESETS = [
-  { id: "GENERAL_TRADES", label: "General Trades", detail: "Qualified, scoping, proposal sent, and negotiating." },
-  { id: "SOLAR_INSTALLATION", label: "Solar Installation", detail: "New lead through site visit, quotation, and close." },
-  { id: "MARKETING_AGENCY", label: "Marketing agency", detail: "Leads, proposals, retainers, and client handover on this company's own records." },
+  { id: "GENERAL_TRADES", label: "General trades", detail: "Qualified, scoping, proposal sent, and negotiating." },
+  { id: "SOLAR_INSTALLATION", label: "Solar installation", detail: "New lead through site visit, quotation, and close." },
+  { id: "MARKETING_AGENCY", label: "Marketing agency", detail: "Discovery, solution, proposal, negotiation, and close." },
 ] as const;
 
 const MARKETING_STAGES: DealStage[] = ["QUALIFIED", "SCOPING", "PROPOSAL_SENT", "NEGOTIATING", "WON", "LOST"];
+const TRADES_STAGES: DealStage[] = ["QUALIFIED", "SCOPING", "PROPOSAL_SENT", "NEGOTIATING", "WON", "LOST"];
 
 export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
   const { toast } = useSalesToast();
@@ -45,14 +48,20 @@ export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
     toast({ title: "Sales workflow updated", tone: "success" });
   }
 
+  const marketing = preset === "MARKETING_AGENCY";
+
   return (
     <section className="space-y-5">
-      <div>
-        <h2 className="text-[18px] font-semibold text-sales-text-primary">Active sales workflow</h2>
-        <p className="mt-1 max-w-xl text-[13px] text-sales-text-secondary">
-          Each company uses one sales workflow. Existing opportunities stay on their current records and are not rewritten.
-        </p>
-      </div>
+      {marketing ? (
+        <Head kicker="Company" title="Workflow settings" detail="These are the stages the deal buttons use. Changing the workflow does not rewrite open deals." />
+      ) : (
+        <div>
+          <h2 className="text-[18px] font-semibold text-sales-text-primary">Active sales workflow</h2>
+          <p className="mt-1 max-w-xl text-[13px] text-sales-text-secondary">
+            Pick the workflow for this company. Existing opportunities are not rewritten.
+          </p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {PRESETS.map((item) => {
           const active = preset === item.id;
@@ -71,28 +80,17 @@ export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
           );
         })}
       </div>
-      {preset === "SOLAR_INSTALLATION" ? (
+      <section className="mk-panel">
+        <h2>Deal stages</h2>
         <ol className="space-y-1 text-[14px] text-sales-text-primary">
-          {SOLAR_SALES_STAGES.filter((stage) => stage !== "WON" && stage !== "LOST").map((stage, index) => (
-            <li key={stage}>{index + 1}. {SOLAR_SALES_STAGE_LABEL[stage]}</li>
-          ))}
-          <li>9. Won / Lost</li>
+          {preset === "SOLAR_INSTALLATION"
+            ? SOLAR_SALES_STAGES.map((stage, index) => <li key={stage}>{index + 1}. {SOLAR_SALES_STAGE_LABEL[stage]}</li>)
+            : preset === "MARKETING_AGENCY"
+              ? MARKETING_STAGES.map((stage, index) => <li key={stage}>{index + 1}. {MARKETING_DEAL_STAGE_LABEL[stage]}</li>)
+              : TRADES_STAGES.map((stage, index) => <li key={stage}>{index + 1}. {MARKETING_DEAL_STAGE_LABEL[stage].replace("Discovery & consultation", "Qualified").replace("Solution development", "Scoping").replace("Negotiation", "Negotiating")}</li>)}
         </ol>
-      ) : preset === "MARKETING_AGENCY" ? (
-        <ol className="space-y-1 text-[14px] text-sales-text-primary">
-          {MARKETING_STAGES.map((stage, index) => (
-            <li key={stage}>{index + 1}. {MARKETING_DEAL_STAGE_LABEL[stage]}</li>
-          ))}
-        </ol>
-      ) : (
-        <ol className="space-y-1 text-[14px] text-sales-text-primary">
-          <li>1. Qualified</li>
-          <li>2. Scoping</li>
-          <li>3. Proposal sent</li>
-          <li>4. Negotiating</li>
-          <li>5. Won / Lost</li>
-        </ol>
-      )}
+        {marketing ? <p className="mk-next-when">Lead stages stay New lead, Contacted, Qualified, Converted, and Disqualified.</p> : null}
+      </section>
     </section>
   );
 }

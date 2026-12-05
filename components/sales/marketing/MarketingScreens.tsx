@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Head, inkBtn } from "@/components/sales/solar/desk";
+import { Head, inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
 import type { SalesDashboardData } from "@/lib/sales/get-sales-dashboard-data";
 import type { QuoteListRow, QuotesPayload } from "@/lib/sales/quotes/types";
+import type { LeadsDirectoryPayload, LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
 import type { SalesTaskItem, SalesTasksPayload } from "@/lib/sales/tasks/types";
 import "./marketing-desk.css";
 
@@ -235,6 +236,10 @@ export function MarketingActivities() {
   const [filter, setFilter] = useState<(typeof ACTIVITY_VIEWS)[number]["id"]>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [leadId, setLeadId] = useState("");
+  const [note, setNote] = useState("");
+  const [leadChoices, setLeadChoices] = useState<LeadDirectoryRow[]>([]);
   const today = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
@@ -257,6 +262,15 @@ export function MarketingActivities() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!creating || leadChoices.length > 0) return;
+    const params = new URLSearchParams({ period: "all", page: "1", pageSize: "100", stage: "all", source: "all", intent: "all", attention: "none" });
+    void fetch(`/api/sales/leads?${params}`).then((res) => res.json()).then((json: LeadsDirectoryPayload) => {
+      setLeadChoices(json.leads ?? []);
+      setLeadId((current) => current || json.leads?.[0]?.id || "");
+    }).catch(() => undefined);
+  }, [creating, leadChoices.length]);
 
   const rows = tasks.filter((task) => filter === "all" || taskQueue(task, today) === filter);
 
@@ -286,9 +300,26 @@ export function MarketingActivities() {
     setTasks((current) => current.map((row) => (row.id === task.id ? { ...row, dueAt: due, deadlineAt: due, status: "pending" } : row)));
   }
 
+  async function logActivity() {
+    if (!leadId) return;
+    const callbackAt = new Date(Date.now() + 86400000).toISOString();
+    const res = await fetch(`/api/leads/${leadId}/log-call`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reachOutcome: "reached", result: "follow_up", reason: note.trim() || "Follow up", callbackAt, notes: note.trim() || undefined }),
+    });
+    if (!res.ok) {
+      setError("Could not log that activity.");
+      return;
+    }
+    setCreating(false);
+    setNote("");
+    window.location.assign("/sales/tasks");
+  }
+
   return (
     <div className="space-y-4">
-      <Head kicker={String(tasks.length)} title="Activities" detail="Calls, meetings, follow-ups and notes. Completing one clears the follow-up date on the lead." />
+      <Head kicker={String(tasks.length)} title="Activities" detail="Calls, meetings, follow-ups and notes. Completing one clears the follow-up date on the lead." action="Log activity" onAction={() => setCreating(true)} />
       <div className="mk-views" role="toolbar" aria-label="Activity views">
         {ACTIVITY_VIEWS.map((view) => (
           <button key={view.id} type="button" className="mk-view" aria-pressed={filter === view.id} onClick={() => setFilter(view.id)}>{view.label}</button>
@@ -319,6 +350,19 @@ export function MarketingActivities() {
           ))}
         </ul>
       )}
+      {creating ? (
+        <section className="mk-panel">
+          <h2>Log activity</h2>
+          <select className="mk-field mt-2" value={leadId} aria-label="Lead" onChange={(event) => setLeadId(event.target.value)}>
+            {leadChoices.map((lead) => <option key={lead.id} value={lead.id}>{lead.company || lead.name || "Lead"}</option>)}
+          </select>
+          <textarea className="mk-field mt-2" style={{ height: 88, paddingTop: 8 }} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What happened" aria-label="Activity note" />
+          <div className="mt-3 flex gap-2">
+            <button type="button" className={inkBtn} onClick={() => void logActivity()}>Save</button>
+            <button type="button" className={lineBtn} onClick={() => setCreating(false)}>Cancel</button>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -449,9 +493,10 @@ const PROPOSAL_VIEWS = [
 ] as const;
 
 function proposalQueue(status: string) {
-  if (status === "DRAFT") return "draft";
-  if (status === "ACCEPTED") return "accepted";
-  if (status === "SENT" || status === "VIEWED") return "sent";
+  const value = status.toLowerCase();
+  if (value === "draft" || value === "pending_approval" || value === "approved") return "draft";
+  if (value === "accepted") return "accepted";
+  if (value === "sent" || value === "viewed") return "sent";
   return "all";
 }
 
@@ -460,6 +505,7 @@ export function MarketingProposals() {
   const [quotes, setQuotes] = useState<QuoteListRow[]>([]);
   const [queue, setQueue] = useState<(typeof PROPOSAL_VIEWS)[number]["id"]>("all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"company" | "value">("company");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -483,7 +529,11 @@ export function MarketingProposals() {
     if (queue !== "all" && bucket !== queue) return false;
     const blob = `${quote.quoteNumber ?? ""} ${quote.customerName ?? ""} ${quote.customerSecondary ?? ""}`.toLowerCase();
     return !query || blob.includes(query.toLowerCase());
+  }).sort((a, b) => {
+    if (sort === "value") return (b.total ?? 0) - (a.total ?? 0);
+    return (a.customerSecondary || a.customerName || "").localeCompare(b.customerSecondary || b.customerName || "");
   });
+  const listed = visible.reduce((sum, quote) => sum + (quote.total ?? 0), 0);
 
   return (
     <div className="space-y-4">
@@ -498,7 +548,18 @@ export function MarketingProposals() {
       </div>
       <div className="mk-tools">
         <input className="mk-field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search proposal or company" aria-label="Search proposals" />
+        <label>
+          <span className="sr-only">Sort</span>
+          <select className="mk-field" value={sort} aria-label="Sort" onChange={(event) => setSort(event.target.value as "company" | "value")}>
+            <option value="company">Company</option>
+            <option value="value">Highest value</option>
+          </select>
+        </label>
       </div>
+      <p className="text-[13px] text-sales-text-secondary">
+        <b className="font-semibold text-sales-text-primary">{visible.length}</b> {visible.length === 1 ? "proposal" : "proposals"}
+        {listed > 0 ? <> · <b className="font-semibold text-sales-text-primary">{new Intl.NumberFormat("en-US", { style: "currency", currency: visible.find((quote) => quote.currency)?.currency || "USD", maximumFractionDigits: 0 }).format(listed)}</b></> : null}
+      </p>
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
       {loading ? <p className="mk-next-when">Loading proposals</p> : visible.length === 0 ? (
         <div className="mk-panel">
@@ -575,6 +636,88 @@ export function MarketingReports({
         <h2>Open deals by stage</h2>
         <Bars rows={stages} />
         <p className="mk-next-when">{open} open · {won} won · {lost} lost</p>
+      </section>
+    </div>
+  );
+}
+
+const COPILOT_PROMPTS = [
+  { q: "What should I focus on today?", hint: "Overdue follow-ups, new leads, and deals that need a move." },
+  { q: "Which proposals need a follow-up?", hint: "Sent proposals with no completed follow-up." },
+  { q: "Which leads are still new?", hint: "New leads with no stage movement." },
+  { q: "Which leads are ready to convert?", hint: "Qualified leads that can become deals." },
+];
+
+export function MarketingCopilot() {
+  const [draft, setDraft] = useState("");
+  const [asked, setAsked] = useState("");
+  const [answer, setAnswer] = useState<string[]>([]);
+  const [leads, setLeads] = useState<LeadDirectoryRow[]>([]);
+  const [tasks, setTasks] = useState<SalesTaskItem[]>([]);
+  const [quotes, setQuotes] = useState<QuoteListRow[]>([]);
+
+  useEffect(() => {
+    const leadParams = new URLSearchParams({ period: "all", page: "1", pageSize: "100", stage: "all", source: "all", intent: "all", attention: "none" });
+    void fetch(`/api/sales/leads?${leadParams}`).then((res) => res.json()).then((json: LeadsDirectoryPayload) => setLeads(json.leads ?? [])).catch(() => undefined);
+    void fetch("/api/sales/tasks?view=mine").then((res) => res.json()).then((json: SalesTasksPayload) => setTasks(json.tasks ?? [])).catch(() => undefined);
+    void fetch("/api/sales/quotes?period=this_year&source=all&status=all").then((res) => res.json()).then((json: QuotesPayload) => setQuotes(json.quotes ?? [])).catch(() => undefined);
+  }, []);
+
+  function ask(text: string) {
+    const needle = text.toLowerCase();
+    const overdue = tasks.filter((task) => task.status === "overdue" || task.schedule.overdue);
+    const fresh = leads.filter((lead) => lead.status === "NEW");
+    const ready = leads.filter((lead) => lead.status === "QUALIFIED");
+    const sent = quotes.filter((quote) => proposalQueue(quote.effectiveStatus) === "sent" || quote.needsFollowUp);
+    setDraft(text);
+    setAsked(text.trim());
+    if (needle.includes("proposal")) {
+      setAnswer(sent.length ? sent.slice(0, 6).map((quote) => `${quote.quoteNumber || "Proposal"}: ${quote.customerName || "No contact"} is still out.`) : ["Nothing is waiting on a sent proposal."]);
+      return;
+    }
+    if (needle.includes("new")) {
+      setAnswer(fresh.length ? [`${fresh.length} new lead${fresh.length === 1 ? "" : "s"} with no stage movement: ${fresh.slice(0, 6).map((lead) => lead.company || lead.name || "Lead").join(", ")}.`] : ["No untouched new leads."]);
+      return;
+    }
+    if (needle.includes("convert") || needle.includes("qualified")) {
+      setAnswer(ready.length ? [`${ready.length} qualified lead${ready.length === 1 ? "" : "s"} ready to convert: ${ready.slice(0, 6).map((lead) => lead.company || lead.name || "Lead").join(", ")}.`] : ["No qualified lead is waiting to convert."]);
+      return;
+    }
+    setAnswer([
+      overdue.length ? `${overdue.length} follow-up${overdue.length === 1 ? "" : "s"} overdue, starting with ${overdue[0].title}.` : "No overdue follow-ups.",
+      fresh.length ? `${fresh.length} new lead${fresh.length === 1 ? "" : "s"} still at New lead.` : "No untouched new leads.",
+      ready.length ? `${ready.length} qualified lead${ready.length === 1 ? "" : "s"} can become a deal.` : "No qualified lead is waiting to convert.",
+      sent.length ? `${sent.length} proposal${sent.length === 1 ? "" : "s"} still out.` : "No sent proposal is waiting.",
+    ]);
+  }
+
+  return (
+    <div className="space-y-4">
+      <Head kicker="From the records, not a model" title="Sales Copilot" detail="Answers come from the leads, follow-ups, and proposals on your desk. It will not change a price, sign a contract, or mark a deal won." />
+      <section className="mk-panel">
+        <h2>Ask</h2>
+        <form className="mk-ask" onSubmit={(event) => { event.preventDefault(); ask(draft); }}>
+          <input className="mk-field" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about this desk" aria-label="Ask the copilot" />
+          <button type="submit" className={limeBtn}>Ask</button>
+        </form>
+      </section>
+      {answer.length > 0 ? (
+        <section className="mk-panel" aria-live="polite">
+          <h2>Answer</h2>
+          <p className="text-[16px] font-semibold">{asked || "This desk"}</p>
+          {answer.map((line) => <p key={line} className="mk-line"><span className="mk-line-name">{line}</span></p>)}
+        </section>
+      ) : null}
+      <section className="mk-panel">
+        <h2>Suggested</h2>
+        {COPILOT_PROMPTS.map((prompt) => (
+          <button key={prompt.q} type="button" className={asked === prompt.q ? "mk-line is-on" : "mk-line"} aria-pressed={asked === prompt.q} onClick={() => ask(prompt.q)}>
+            <span>
+              <span className="mk-line-name">{prompt.q}</span>
+              <span className="mk-line-meta">{prompt.hint}</span>
+            </span>
+          </button>
+        ))}
       </section>
     </div>
   );

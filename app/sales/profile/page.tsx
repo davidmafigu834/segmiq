@@ -30,15 +30,15 @@ export default async function SalesProfilePage() {
 
   return (
     <Layout
-      breadcrumb="Sales / PROFILE"
-      pageTitle="Profile"
+      breadcrumb={marketing ? "Marketing / Settings" : "Sales / PROFILE"}
+      pageTitle={marketing ? "Settings" : "Profile"}
       hideShellHeader
       hideShellSidebar
       contentFlush
     >
       <SalesAppShell
         {...shell}
-        breadcrumb="Sales / Profile"
+        breadcrumb={marketing ? "Marketing / Settings" : "Sales / Profile"}
         title={realEstate || marketing ? undefined : "My profile"}
         description={realEstate || marketing ? undefined : "Manage your personal details and sales preferences."}
         showDefaultHeader={!marketing}
@@ -48,10 +48,12 @@ export default async function SalesProfilePage() {
       >
         {marketing ? (
           <div className="space-y-4">
-            <Head kicker="Configuration" title="Settings" detail="Your name, sign-in, and how this desk addresses you." />
+            <Head kicker={shell.userName} title="Settings" detail="Your account on this desk. Company workflow rules stay with the manager." />
             <section className="mk-panel">
+              <h2>Your account</h2>
               <SalesProfileClient initialEmail={session.user.email} realEstate={realEstate} roleLabel={roleLabel} />
             </section>
+            <p className="text-[13px] text-sales-text-muted">WhatsApp, email and Google Calendar stay in the integrations that already exist for this company.</p>
           </div>
         ) : (
           <SalesProfileClient initialEmail={session.user.email} realEstate={realEstate} roleLabel={roleLabel} />

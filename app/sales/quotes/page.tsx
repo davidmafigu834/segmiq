@@ -80,9 +80,7 @@ export default async function SalesQuotesPage() {
         searchPlaceholder="Search leads, customers, quotes..."
       >
         <Suspense fallback={<QuotesFallback solar={solar} />}>
-          {marketing ? <MarketingProposals /> : solar ? <SolarQuotesDesk /> : (
-            <SalesQuotesClient />
-          )}
+          {marketing ? <MarketingProposals /> : solar ? <SolarQuotesDesk /> : <SalesQuotesClient />}
         </Suspense>
       </SalesAppShell>
     </Layout>
