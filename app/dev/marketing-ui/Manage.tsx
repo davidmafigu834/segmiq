@@ -10,10 +10,10 @@ import { Denied, Empty, Field, field, inkBtn, limeBtn, lineBtn, useView } from "
 
 export function Reports({ onOpen }: { onOpen: (screen: Screen, id?: string) => void }) {
   const view = useView();
-  if (view.user?.role === "salesperson" || view.user?.role === "account") return <Denied detail="Reports are for managers and administrators." />;
   const [from, setFrom] = useState("2026-11-01");
   const [to, setTo] = useState(TODAY);
   const [owner, setOwner] = useState("");
+  if (view.user?.role === "salesperson" || view.user?.role === "account") return <Denied detail="Reports are for managers and administrators." />;
   const inRange = (iso: string) => iso >= from && iso <= to;
   const leads = view.leads.filter((lead) => inRange(lead.createdAt) && (!owner || lead.ownerId === owner));
   const deals = view.deals.filter((deal) => (!owner || deal.ownerId === owner));

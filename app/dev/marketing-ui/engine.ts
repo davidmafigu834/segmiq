@@ -40,6 +40,12 @@ import type {
 } from "./types";
 import { TODAY } from "./types";
 
+function omit<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
+  const next = { ...value };
+  for (const key of keys) delete next[key];
+  return next;
+}
+
 export type Action =
   | { type: "setUser"; userId: string; workspaceId?: string }
   | { type: "setWorkspace"; workspaceId: string }
@@ -331,8 +337,7 @@ function updateLead(original: Desk, next: Desk, ws: Workspace, user: NonNullable
   const lead = ws.leads.find((row) => row.id === id);
   if (!lead) return fail(original, "That lead is not on this desk.");
   if (!owns(user, lead.ownerId)) return deny(original);
-  const { stage: _stage, convertedDealId: _converted, id: _id, createdAt: _created, ...safe } = patch;
-  Object.assign(lead, safe);
+  Object.assign(lead, omit(patch, ["stage", "convertedDealId", "id", "createdAt"]));
   stamp(lead);
   return ok(next, "Lead updated.");
 }
@@ -430,8 +435,7 @@ function updateDeal(original: Desk, next: Desk, ws: Workspace, user: NonNullable
   if (!deal) return fail(original, "That deal is not on this desk.");
   if (!owns(user, deal.ownerId)) return deny(original);
   const previousOwner = deal.ownerId;
-  const { stage: _stage, id: _id, lines: _lines, contractValue: _value, wonAt: _won, lostAt: _lost, clientId: _client, ...safe } = patch;
-  Object.assign(deal, safe);
+  Object.assign(deal, omit(patch, ["stage", "id", "lines", "contractValue", "wonAt", "lostAt", "clientId"]));
   if (patch.ownerId && patch.ownerId !== previousOwner) {
     audit(ws, user.id, "deal", deal.id, "Owner", previousOwner, patch.ownerId, "");
   }
@@ -818,8 +822,7 @@ function updateClient(original: Desk, next: Desk, ws: Workspace, user: NonNullab
   const allowed = canApprove(user) || (user.role === "account" && client.ownerId === user.id) || ws.deals.some((deal) => client.dealIds.includes(deal.id) && deal.ownerId === user.id);
   if (!allowed) return deny(original);
   const previous = client.status;
-  const { id: _id, dealIds: _deals, companyId: _company, ...safe } = patch;
-  Object.assign(client, safe);
+  Object.assign(client, omit(patch, ["id", "dealIds", "companyId"]));
   if (patch.status && patch.status !== previous) audit(ws, user.id, "client", client.id, "Client status", previous, patch.status, "");
   return ok(next, "Client updated.");
 }
@@ -846,8 +849,7 @@ function updateOnboarding(original: Desk, next: Desk, ws: Workspace, user: NonNu
   const client = ws.clients.find((row) => row.id === record.clientId);
   const allowed = canApprove(user) || record.managerId === user.id || client?.ownerId === user.id;
   if (!allowed) return deny(original);
-  const { id: _id, clientId: _client, dealId: _deal, stage: _stage, ...safe } = patch;
-  Object.assign(record, safe);
+  Object.assign(record, omit(patch, ["id", "clientId", "dealId", "stage"]));
   return ok(next, "Handover notes saved.");
 }
 
