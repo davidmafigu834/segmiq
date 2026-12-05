@@ -7,7 +7,7 @@ import { SoloLayout } from "@/components/layouts/SoloLayout";
 import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { SolarContacts } from "@/components/sales/solar/SolarContacts";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
-import { companyUsesSolarWorkflow } from "@/lib/sales/solar-workflow/service";
+import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -20,8 +20,10 @@ export default async function SalesContactsPage({
   const session = await getOperationalSession();
   if (!session?.userId || !canActAsSalesperson(session)) redirect("/login");
 
-  const solar = session.clientId ? await companyUsesSolarWorkflow(session.clientId) : false;
-  if (!solar) redirect("/sales/leads");
+  const preset = session.clientId ? await readSalesWorkflowPreset(session.clientId) : null;
+  const solar = preset === "SOLAR_INSTALLATION";
+  const marketing = preset === "MARKETING_AGENCY";
+  if (!solar && !marketing) redirect("/sales/leads");
 
   const Layout = session.clientMode === "solo" ? SoloLayout : SalesLayout;
   const shell = await loadSalesShellProps(session);
@@ -52,7 +54,7 @@ export default async function SalesContactsPage({
         assignmentMode={assignmentMode}
         breadcrumb="Sales / Contacts"
         title="Contacts"
-        description="Every person in the account, with the number, the last touch, and where the job stands."
+        description={marketing ? "People at the companies you are selling to." : "Every person in the account, with the number, the last touch, and where the job stands."}
         showDefaultHeader={false}
         searchPlaceholder="Search contacts..."
       >

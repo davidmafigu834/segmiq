@@ -43,20 +43,24 @@ test("a marketing company sees its own menu, and other companies do not", () => 
     "Overview",
     "Leads",
     "Deals",
+    "Companies",
     "Contacts",
-    "Clients",
     "Activities",
     "Calendar",
-    "WhatsApp",
-    "Proposals",
-    "Documents",
+    "Proposals & contracts",
+    "Clients",
+    "Onboarding",
     "Reports",
+    "Sales Copilot",
+    "Service catalogue",
+    "Team & permissions",
     "Settings",
   ]);
   assert.equal(sales.some((item) => item.href === "/agency"), false);
   const company = getCompanyNavigation("trades", { marketingWorkflow: true });
   assert.equal(company.some((item) => item.href === "/client/leads"), true);
-  assert.equal(company.some((item) => item.id === "products"), false);
+  assert.equal(company.some((item) => item.label === "Service catalogue"), true);
+  assert.equal(company.some((item) => item.id === "inventory"), false);
   assert.equal(company.some((item) => item.href === "/agency"), false);
   const trades = getCompanyNavigation("trades");
   assert.equal(trades.some((item) => item.href === "/agency"), false);

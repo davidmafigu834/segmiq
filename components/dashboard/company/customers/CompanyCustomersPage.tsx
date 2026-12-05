@@ -32,7 +32,7 @@ import type {
 } from "./types";
 import { DEFAULT_COMPANY_CUSTOMERS_FILTERS } from "./types";
 
-export function CompanyCustomersPage({ data, unreadNotifications, notificationRole, userName, avatarUrl, companyLogoUrl, whatsappBadge = 0 }: { data: CompanyCustomersPageData; unreadNotifications: number; notificationRole: UserRole; userName: string; avatarUrl?: string | null; companyLogoUrl?: string | null; whatsappBadge?: number }) {
+export function CompanyCustomersPage({ data, unreadNotifications, notificationRole, userName, avatarUrl, companyLogoUrl, whatsappBadge = 0, forcedTab, heading }: { data: CompanyCustomersPageData; unreadNotifications: number; notificationRole: UserRole; userName: string; avatarUrl?: string | null; companyLogoUrl?: string | null; whatsappBadge?: number; forcedTab?: CompanyCustomersTab; heading?: { breadcrumb: string; title: string; description: string } }) {
   const { isRealEstate } = useCompanyWorkspace();
   const router = useRouter();
   const pathname = usePathname();
@@ -43,7 +43,7 @@ export function CompanyCustomersPage({ data, unreadNotifications, notificationRo
   const { openAddHubSheet, addHubSheetProps } = useAddHubSheet();
   const { hubSheet } = addHubSheetProps("direct", { mode: "manager", clientId: data.clientId, defaultType: "customer", lockType: true });
 
-  const [tab, setTab] = useState<CompanyCustomersTab>(() => parseCompanyCustomersTab(searchParams.get("tab")) ?? "all");
+  const [tab, setTab] = useState<CompanyCustomersTab>(() => forcedTab ?? parseCompanyCustomersTab(searchParams.get("tab")) ?? "all");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState<CompanyCustomersFilters>(() => {
@@ -146,7 +146,7 @@ export function CompanyCustomersPage({ data, unreadNotifications, notificationRo
   const panel = <CompanyCustomerDetailPanel row={selectedRow} detail={detail} loading={detailLoading} error={detailError} onRetry={() => selectedId && void loadDetail(selectedId)} onClose={() => setCustomerParam(null)} onCall={() => selectedRow && call(selectedRow)} onWhatsApp={() => selectedRow && whatsapp(selectedRow)} onViewDetails={() => { if (detail?.viewDetailsHref) router.push(detail.viewDetailsHref); else if (selectedRow) router.push(`/client/contacts/${selectedRow.id}`); }} onViewDeals={() => selectedRow && viewDeals(selectedRow)} clientId={data.clientId} overlay={overlayPanel} stacked={stackedSplit} />;
 
   return <CompanyWorkspaceShell companyName={data.clientName} companyLogoUrl={companyLogoUrl} userName={userName} avatarUrl={avatarUrl} unreadNotifications={unreadNotifications} notificationRole={notificationRole} whatsappBadge={whatsappBadge}>
-    <CompanyDashboardHeader unreadNotifications={unreadNotifications} notificationRole={notificationRole} userName={userName} avatarUrl={avatarUrl} canAddLead={false} breadcrumb="Company / Customers" title="Customers" description={isRealEstate ? "People the agency already works with." : "Manage your customers and track all interactions in one place."} primaryAction={<Button variant="primary" size="md" leftIcon={<Plus size={16} />} onClick={openAddHubSheet}>Add Customer</Button>} />
+    <CompanyDashboardHeader unreadNotifications={unreadNotifications} notificationRole={notificationRole} userName={userName} avatarUrl={avatarUrl} canAddLead={false} breadcrumb={heading?.breadcrumb ?? "Company / Customers"} title={heading?.title ?? "Customers"} description={heading?.description ?? (isRealEstate ? "People the agency already works with." : "Manage your customers and track all interactions in one place.")} primaryAction={<Button variant="primary" size="md" leftIcon={<Plus size={16} />} onClick={openAddHubSheet}>{heading?.title === "Companies" ? "Add company" : "Add Customer"}</Button>} />
     {isRealEstate ? null : <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" data-course-target="company-customers-kpis">{data.kpis.map((item) => { const href = notificationRole === "SUPER_ADMIN" && item.href ? `${item.href}${item.href.includes("?") ? "&" : "?"}clientId=${encodeURIComponent(data.clientId)}` : item.href; return <CompanyKpiCard key={item.id} item={href === item.href ? item : { ...item, href }} />; })}</div>}
     {selectedId && !overlayPanel ? <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(370px,30%)]">{table}<div className="min-h-0 xl:sticky xl:top-0">{panel}</div></div> : table}
     {selectedId && overlayPanel ? panel : null}

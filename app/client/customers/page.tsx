@@ -10,10 +10,21 @@ import { CompanyCustomersPageSkeleton } from "@/components/dashboard/company/cus
 
 export const dynamic = "force-dynamic";
 
+export type CustomersPresentation = {
+  title: string;
+  breadcrumbPage: string;
+  breadcrumb: string;
+  description: string;
+  tab?: "companies";
+  wonOnly?: boolean;
+};
+
 export default async function ClientCustomersPage({
   searchParams,
+  presentation,
 }: {
   searchParams: { clientId?: string };
+  presentation?: CustomersPresentation;
 }) {
   const session = await getOperationalSession();
   if (!session?.userId) redirect("/login");
@@ -51,24 +62,29 @@ export default async function ClientCustomersPage({
     (navBadges.hotLeads || 0) +
     (navBadges.needsReply || 0) +
     (navBadges.followUpDue || 0);
+  const pageData = presentation?.wonOnly
+    ? { ...data, rows: data.rows.filter((row) => row.wonDeals > 0) }
+    : data;
 
   return (
     <ClientManagerLayout
-      breadcrumbPage="CUSTOMERS"
-      pageTitle="Customers"
+      breadcrumbPage={presentation?.breadcrumbPage ?? "CUSTOMERS"}
+      pageTitle={presentation?.title ?? "Customers"}
       hideShellHeader
       hideShellSidebar
       navClientId={clientId}
     >
       <Suspense fallback={<CompanyCustomersPageSkeleton />}>
         <CompanyCustomersPage
-          data={data}
+          data={pageData}
           unreadNotifications={unreadRes.count ?? 0}
           notificationRole={session.role}
           userName={session.user?.name ?? "User"}
           avatarUrl={(userRes.data as { avatar_url?: string | null } | null)?.avatar_url ?? null}
           companyLogoUrl={(clientRes.data as { logo_url?: string | null } | null)?.logo_url ?? null}
           whatsappBadge={whatsappBadge}
+          forcedTab={presentation?.tab}
+          heading={presentation ? { breadcrumb: presentation.breadcrumb, title: presentation.title, description: presentation.description } : undefined}
         />
       </Suspense>
     </ClientManagerLayout>

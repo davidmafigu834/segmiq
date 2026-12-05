@@ -901,7 +901,21 @@ function applySolarCompanyNavigation(items: CompanyNavItemConfig[]): CompanyNavI
   return [...ordered, ...extras];
 }
 
-export const MARKETING_COMPANY_SECTION_ORDER: CompanyNavSectionId[] = ["overview", "sales", "follow_up", "tools", "management"];
+export const MARKETING_COMPANY_SECTION_ORDER: CompanyNavSectionId[] = [
+  "overview",
+  "follow_up",
+  "customers",
+  "intelligence",
+  "management",
+];
+
+const MARKETING_COMPANY_SECTION_LABEL: Partial<Record<CompanyNavSectionId, string>> = {
+  overview: "Overview",
+  follow_up: "Sales activities",
+  customers: "Client relationships",
+  intelligence: "Business intelligence",
+  management: "Configuration",
+};
 
 export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
   {
@@ -919,7 +933,7 @@ export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     label: "Leads",
     href: "/client/leads",
     icon: "leads",
-    section: "sales",
+    section: "overview",
     mobileSlot: "primary",
     mobileLabel: "Leads",
     match: (p) => p === "/client/leads" || (p.startsWith("/client/leads/") && !p.startsWith("/client/leads/pipeline")),
@@ -929,30 +943,30 @@ export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     label: "Deals",
     href: "/client/leads/pipeline",
     icon: "pipeline",
-    section: "sales",
+    section: "overview",
     mobileSlot: "primary",
     mobileLabel: "Deals",
     match: (p) => exactOrChild(p, "/client/leads/pipeline"),
+  },
+  {
+    id: "companies",
+    label: "Companies",
+    href: "/client/companies",
+    icon: "customers",
+    section: "overview",
+    mobileSlot: "more",
+    mobileLabel: "Companies",
+    match: (p) => exactOrChild(p, "/client/companies"),
   },
   {
     id: "contacts",
     label: "Contacts",
     href: "/client/contacts",
     icon: "team",
-    section: "sales",
+    section: "overview",
     mobileSlot: "more",
     mobileLabel: "Contacts",
     match: (p) => exactOrChild(p, "/client/contacts"),
-  },
-  {
-    id: "customers",
-    label: "Clients",
-    href: "/client/customers",
-    icon: "customers",
-    section: "sales",
-    mobileSlot: "more",
-    mobileLabel: "Clients",
-    match: (p) => exactOrChild(p, "/client/customers"),
   },
   {
     id: "calendar",
@@ -964,50 +978,82 @@ export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     match: (p) => exactOrChild(p, "/client/calendar"),
   },
   {
-    id: "whatsapp",
-    label: "WhatsApp",
-    href: "/client/inbox",
-    icon: "whatsapp",
+    id: "documents",
+    label: "Proposals & contracts",
+    href: "/client/quotations",
+    icon: "documents",
     section: "follow_up",
     mobileSlot: "more",
-    mobileLabel: "WhatsApp",
-    match: (p) => exactOrChild(p, "/client/inbox"),
-  },
-  {
-    id: "quotations",
-    label: "Proposals",
-    href: "/client/quotations",
-    icon: "quotations",
-    section: "tools",
-    mobileSlot: "more",
     mobileLabel: "Proposals",
-    match: (p) => exactOrChild(p, "/client/quotations"),
+    match: (p) => exactOrChild(p, "/client/quotations") || exactOrChild(p, "/client/documents"),
   },
   {
-    id: "documents",
-    label: "Documents",
-    href: "/client/documents",
-    icon: "documents",
-    section: "tools",
+    id: "customers",
+    label: "Clients",
+    href: "/client/customers",
+    icon: "customers",
+    section: "customers",
     mobileSlot: "more",
-    match: (p) => exactOrChild(p, "/client/documents"),
+    mobileLabel: "Clients",
+    match: (p) => exactOrChild(p, "/client/customers"),
+  },
+  {
+    id: "onboarding",
+    label: "Onboarding",
+    href: "/client/onboarding",
+    icon: "myWork",
+    section: "customers",
+    mobileSlot: "more",
+    mobileLabel: "Onboarding",
+    match: (p) => exactOrChild(p, "/client/onboarding"),
   },
   {
     id: "reports",
     label: "Reports",
     href: "/client/reports",
     icon: "reports",
-    section: "tools",
+    section: "intelligence",
     mobileSlot: "more",
     match: (p) => exactOrChild(p, "/client/reports"),
   },
   {
+    id: "agent",
+    label: "Sales Copilot",
+    href: "/client/agent",
+    icon: "agent",
+    section: "intelligence",
+    mobileSlot: "more",
+    mobileLabel: "Copilot",
+    match: (p) => exactOrChild(p, "/client/agent"),
+  },
+  {
+    id: "products",
+    label: "Service catalogue",
+    href: "/client/products",
+    icon: "products",
+    section: "management",
+    mobileSlot: "more",
+    mobileLabel: "Services",
+    match: (p) => exactOrChild(p, "/client/products"),
+  },
+  {
+    id: "workflows",
+    label: "Workflow settings",
+    href: "/client/settings/company/sales-workflow",
+    icon: "settings",
+    section: "management",
+    mobileSlot: "more",
+    mobileLabel: "Workflow",
+    match: (p) => p.includes("/sales-workflow"),
+  },
+  {
     id: "team",
-    label: "Team",
+    label: "Team & permissions",
     href: "/client/team",
     icon: "team",
     section: "management",
     mobileSlot: "more",
+    mobileLabel: "Team",
     match: (p) => exactOrChild(p, "/client/team"),
   },
   {
@@ -1017,14 +1063,17 @@ export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     icon: "settings",
     section: "management",
     mobileSlot: "more",
-    match: (p) => exactOrChild(p, "/client/settings"),
+    match: (p) => exactOrChild(p, "/client/settings") && !p.includes("/sales-workflow"),
   },
 ];
 
 export function companySectionLabel(
   section: CompanyNavSectionId,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): string {
+  if (options?.marketingWorkflow && MARKETING_COMPANY_SECTION_LABEL[section]) {
+    return MARKETING_COMPANY_SECTION_LABEL[section]!;
+  }
   if (options?.solarWorkflow && SOLAR_COMPANY_SECTION_LABEL[section]) {
     return SOLAR_COMPANY_SECTION_LABEL[section]!;
   }

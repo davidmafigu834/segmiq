@@ -542,7 +542,21 @@ const SOLAR_ONLY_ITEMS: SalesNavItemConfig[] = [
   },
 ];
 
-export const MARKETING_SALES_SECTION_ORDER: SalesNavSectionId[] = ["overview", "sales", "follow_up", "tools", "management"];
+export const MARKETING_SALES_SECTION_ORDER: SalesNavSectionId[] = [
+  "overview",
+  "follow_up",
+  "customers",
+  "intelligence",
+  "management",
+];
+
+const MARKETING_SALES_SECTION_LABEL: Partial<Record<SalesNavSectionId, string>> = {
+  overview: "Overview",
+  follow_up: "Sales activities",
+  customers: "Client relationships",
+  intelligence: "Business intelligence",
+  management: "Configuration",
+};
 
 export const MARKETING_SALES_NAVIGATION: SalesNavItemConfig[] = [
   {
@@ -560,7 +574,7 @@ export const MARKETING_SALES_NAVIGATION: SalesNavItemConfig[] = [
     label: "Leads",
     href: "/sales/leads",
     icon: "leads",
-    section: "sales",
+    section: "overview",
     mobileSlot: "primary",
     mobileLabel: "Leads",
     match: (p) => exactOrChild(p, "/sales/leads") || exactOrChild(p, "/sales/call-now"),
@@ -570,30 +584,30 @@ export const MARKETING_SALES_NAVIGATION: SalesNavItemConfig[] = [
     label: "Deals",
     href: "/sales/pipeline",
     icon: "pipeline",
-    section: "sales",
+    section: "overview",
     mobileSlot: "primary",
     mobileLabel: "Deals",
     match: (p) => exactOrChild(p, "/sales/pipeline") || exactOrChild(p, "/sales/deals"),
+  },
+  {
+    id: "companies",
+    label: "Companies",
+    href: "/sales/companies",
+    icon: "customers",
+    section: "overview",
+    mobileSlot: "more",
+    mobileLabel: "Companies",
+    match: (p) => exactOrChild(p, "/sales/companies"),
   },
   {
     id: "contacts",
     label: "Contacts",
     href: "/sales/contacts",
     icon: "leads",
-    section: "sales",
+    section: "overview",
     mobileSlot: "more",
     mobileLabel: "Contacts",
     match: (p) => exactOrChild(p, "/sales/contacts"),
-  },
-  {
-    id: "customers",
-    label: "Clients",
-    href: "/sales/customers",
-    icon: "customers",
-    section: "sales",
-    mobileSlot: "more",
-    mobileLabel: "Clients",
-    match: (p) => exactOrChild(p, "/sales/customers"),
   },
   {
     id: "tasks",
@@ -616,43 +630,72 @@ export const MARKETING_SALES_NAVIGATION: SalesNavItemConfig[] = [
     match: (p) => exactOrChild(p, "/sales/calendar"),
   },
   {
-    id: "whatsapp",
-    label: "WhatsApp",
-    href: "/sales/inbox",
-    icon: "whatsapp",
-    section: "follow_up",
-    badgeKey: "whatsapp",
-    mobileSlot: "more",
-    mobileLabel: "WhatsApp",
-    match: (p) => p === "/sales/inbox" || p.startsWith("/sales/inbox/"),
-  },
-  {
-    id: "quotes",
-    label: "Proposals",
+    id: "documents",
+    label: "Proposals & contracts",
     href: "/sales/quotes",
-    icon: "quotes",
-    section: "tools",
+    icon: "documents",
+    section: "follow_up",
     mobileSlot: "more",
     mobileLabel: "Proposals",
-    match: (p) => exactOrChild(p, "/sales/quotes"),
+    match: (p) => exactOrChild(p, "/sales/quotes") || exactOrChild(p, "/sales/documents"),
   },
   {
-    id: "documents",
-    label: "Documents",
-    href: "/sales/documents",
-    icon: "documents",
-    section: "tools",
+    id: "customers",
+    label: "Clients",
+    href: "/sales/customers",
+    icon: "customers",
+    section: "customers",
     mobileSlot: "more",
-    match: (p) => exactOrChild(p, "/sales/documents"),
+    mobileLabel: "Clients",
+    match: (p) => exactOrChild(p, "/sales/customers"),
+  },
+  {
+    id: "onboarding",
+    label: "Onboarding",
+    href: "/sales/onboarding",
+    icon: "tasks",
+    section: "customers",
+    mobileSlot: "more",
+    mobileLabel: "Onboarding",
+    match: (p) => exactOrChild(p, "/sales/onboarding"),
   },
   {
     id: "reports",
     label: "Reports",
     href: "/sales/reports",
     icon: "reports",
-    section: "tools",
+    section: "intelligence",
     mobileSlot: "more",
     match: (p) => exactOrChild(p, "/sales/reports"),
+  },
+  {
+    id: "agent",
+    label: "Sales Copilot",
+    href: "/sales/agent",
+    icon: "agent",
+    section: "intelligence",
+    mobileSlot: "more",
+    mobileLabel: "Copilot",
+    match: (p) => exactOrChild(p, "/sales/agent"),
+  },
+  {
+    id: "products",
+    label: "Service catalogue",
+    href: "/sales/products",
+    icon: "products",
+    section: "management",
+    mobileSlot: "more",
+    mobileLabel: "Services",
+    match: (p) => exactOrChild(p, "/sales/products"),
+  },
+  {
+    id: "team",
+    label: "Team & permissions",
+    href: "/sales/team",
+    icon: "team",
+    section: "management",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/sales/team"),
   },
   {
     id: "settings",
@@ -990,7 +1033,10 @@ export function salesNavSectionLabel(
   section: SalesNavSectionId,
   options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): string {
-  if ((options?.solarWorkflow || options?.marketingWorkflow) && section === "overview") return "Overview";
+  if (options?.marketingWorkflow && MARKETING_SALES_SECTION_LABEL[section]) {
+    return MARKETING_SALES_SECTION_LABEL[section]!;
+  }
+  if (options?.solarWorkflow && section === "overview") return "Overview";
   return SALES_NAV_SECTION_LABEL[section];
 }
 

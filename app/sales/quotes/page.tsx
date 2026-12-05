@@ -8,7 +8,7 @@ import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { SalesQuotesClient } from "@/components/sales/quotes/SalesQuotesClient";
 import { Skeleton } from "@/components/sales/ui";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
-import { companyUsesSolarWorkflow } from "@/lib/sales/solar-workflow/service";
+import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
 import { SolarPageBones } from "@/components/sales/solar/desk";
 import { SolarQuotesDesk } from "@/components/sales/solar/SolarQuotesDesk";
 
@@ -57,12 +57,14 @@ export default async function SalesQuotesPage() {
 
   const Layout = session.clientMode === "solo" ? SoloLayout : SalesLayout;
   const shell = await loadSalesShellProps(session);
-  const solar = session.clientId ? await companyUsesSolarWorkflow(session.clientId) : false;
+  const preset = session.clientId ? await readSalesWorkflowPreset(session.clientId) : null;
+  const solar = preset === "SOLAR_INSTALLATION";
+  const marketing = preset === "MARKETING_AGENCY";
 
   return (
     <Layout
-      breadcrumb="Sales / QUOTATIONS"
-      pageTitle="Quotations"
+      breadcrumb={marketing ? "Marketing / PROPOSALS" : "Sales / QUOTATIONS"}
+      pageTitle={marketing ? "Proposals" : "Quotations"}
       hideShellHeader
       hideShellSidebar
       contentFlush
@@ -70,9 +72,9 @@ export default async function SalesQuotesPage() {
       <SalesAppShell
         {...shell}
         dense
-        breadcrumb="Sales / Quotations"
-        title="Quotations"
-        description={solar ? "Open the quotation for a lead. Sending it is what moves that lead to Quote sent." : "Create, send and follow up on commercial offers for active Deals."}
+        breadcrumb={marketing ? "Marketing / Proposals" : "Sales / Quotations"}
+        title={marketing ? "Proposals" : "Quotations"}
+        description={marketing ? "Create and follow up on proposals for open deals." : solar ? "Open the quotation for a lead. Sending it is what moves that lead to Quote sent." : "Create, send and follow up on commercial offers for active Deals."}
         showDefaultHeader={!solar}
         searchPlaceholder="Search leads, customers, quotes..."
       >

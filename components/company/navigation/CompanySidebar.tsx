@@ -13,6 +13,7 @@ import { SalesNavSection } from "@/components/sales/navigation/SalesNavItem";
 import {
   COMPANY_NAV_LUCIDE,
   COMPANY_NAV_SECTION_LABEL,
+  companySectionLabel,
   companyNavBySection,
   companyNavIsActive,
   getCompanyNavigation,
@@ -177,10 +178,12 @@ export function CompanySidebar({
     crmTheme?.theme === "light" ? "/segmiq-wordmark-black.png" : "/segmiq-wordmark.png";
   const navigation = getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow });
   const realEstate = isRealEstate(businessType);
+  const marketing = Boolean(marketingWorkflow) && !realEstate;
+  const desk = realEstate || marketing;
   const sectionOrder = getCompanyNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow });
   const [find, setFind] = useState("");
   const findQuery = find.trim().toLowerCase();
-  const shownNavigation = realEstate && findQuery
+  const shownNavigation = desk && findQuery
     ? navigation.filter((item) => item.label.toLowerCase().includes(findQuery))
     : navigation;
 
@@ -190,11 +193,11 @@ export function CompanySidebar({
 
   function body(opts: { drawer: boolean; collapsedMode: boolean }) {
     const { drawer, collapsedMode } = opts;
-    if (realEstate) {
+    if (desk) {
       const groups = sectionOrder
         .map((sectionId) => ({
           id: sectionId,
-          label: COMPANY_NAV_SECTION_LABEL[sectionId],
+          label: companySectionLabel(sectionId, { solarWorkflow, marketingWorkflow: marketing }),
           items: companyNavBySection(shownNavigation, sectionId),
         }))
         .filter((group) => group.items.length > 0);
@@ -203,8 +206,9 @@ export function CompanySidebar({
           name={companyName?.trim() || userName}
           personName={userName}
           userId={userId}
-          planBadge={planBadge}
+          planBadge={planBadge ?? (marketing ? { label: "Marketing", overdue: false } : null)}
           role={userRoleLabel}
+          status={marketing ? "Marketing agency" : undefined}
           homeHref="/client/dashboard"
           helpHref="/client/settings/profile"
           notificationRole={notificationRole}

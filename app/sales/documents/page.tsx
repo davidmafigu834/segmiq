@@ -1,12 +1,13 @@
 import { listDocuments } from "@/lib/documents/service";
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
-import { loadSolarSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
+import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function SalesDocumentsPage() {
-  const { session, shell, clientId } = await loadSolarSalesPage();
+  const { session, shell, clientId, preset } = await loadPresetSalesPage(["SOLAR_INSTALLATION", "MARKETING_AGENCY"]);
+  const marketing = preset === "MARKETING_AGENCY";
   const listed = await listDocuments({
     clientId,
     actor: { userId: session.userId, role: String(session.role ?? "SALESPERSON"), clientId },
@@ -20,9 +21,9 @@ export default async function SalesDocumentsPage() {
   }));
 
   return (
-    <SolarSalesFrame shell={shell} title="Documents" breadcrumb="Sales / Documents">
+    <SolarSalesFrame shell={shell} title={marketing ? "Proposals & contracts" : "Documents"} breadcrumb={marketing ? "Marketing / Proposals & contracts" : "Sales / Documents"}>
       <div className="space-y-8">
-        <Head kicker="Management" title="Documents" detail="Files you are allowed to see for this company." />
+        <Head kicker={marketing ? "Sales activities" : "Management"} title={marketing ? "Proposals & contracts" : "Documents"} detail={marketing ? "Proposal files and contracts for this company." : "Files you are allowed to see for this company."} />
         <RegisterList
           title="Files"
           rows={rows}

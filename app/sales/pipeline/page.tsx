@@ -22,6 +22,7 @@ import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import type { DealRow, QuotationRow } from "@/types";
 import { demoStageLabels } from "@/lib/demo/stage-labels";
 import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
+import { MarketingSalesDeals } from "@/components/sales/marketing/MarketingSalesDeals";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -265,6 +266,23 @@ export default async function SalesPipelinePage() {
     (navBadges.needsReply || 0) +
     (navBadges.followUpDue || 0);
   const tasksBadge = navBadges.followUpsToday || navBadges.callNow || 0;
+
+  if (workflowPreset === "MARKETING_AGENCY") {
+    const shell = await loadSalesShellProps(session);
+    return (
+      <SalesLayout breadcrumb="Sales / DEALS" pageTitle="Deals" hideShellHeader hideShellSidebar contentFlush>
+        <SalesAppShell
+          {...shell}
+          breadcrumb="Marketing / Deals"
+          title="Deals"
+          showDefaultHeader={false}
+          searchPlaceholder="Search deal, company, or contact"
+        >
+          <MarketingSalesDeals initialItems={boardItems} repName={session.user?.name ?? "Sales"} />
+        </SalesAppShell>
+      </SalesLayout>
+    );
+  }
 
   return (
     <SalesLayout

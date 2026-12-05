@@ -1,12 +1,13 @@
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
 import { getCompanyCustomersPageData } from "@/lib/sales/get-company-customers-page-data";
-import { loadSolarSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
+import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function SalesCustomersPage() {
-  const { shell, clientId } = await loadSolarSalesPage();
+  const { shell, clientId, preset } = await loadPresetSalesPage(["SOLAR_INSTALLATION", "MARKETING_AGENCY"]);
+  const marketing = preset === "MARKETING_AGENCY";
   const data = await getCompanyCustomersPageData({ clientId }).catch(() => null);
   const rows = (data?.rows ?? []).map((row) => ({
     id: row.id,
@@ -16,18 +17,18 @@ export default async function SalesCustomersPage() {
   }));
 
   return (
-    <SolarSalesFrame shell={shell} title="Customers" breadcrumb="Sales / Customers">
+    <SolarSalesFrame shell={shell} title={marketing ? "Clients" : "Customers"} breadcrumb={marketing ? "Marketing / Clients" : "Sales / Customers"}>
       <div className="space-y-8">
         <Head
-          kicker="Customers"
-          title="Customers"
-          detail="People who already bought, or whose deal is still open. Open a lead from Sales when you need the stage, the visit, or the quotation."
+          kicker={marketing ? "Client relationships" : "Customers"}
+          title={marketing ? "Clients" : "Customers"}
+          detail={marketing ? "Companies with an open deal or a won contract." : "People who already bought, or whose deal is still open. Open a lead from Sales when you need the stage, the visit, or the quotation."}
         />
         <RegisterList
-          title="Customers"
+          title={marketing ? "Clients" : "Customers"}
           rows={rows}
-          emptyTitle="No customers yet"
-          emptyDetail="A lead becomes a customer when the deal is won."
+          emptyTitle={marketing ? "No clients yet" : "No customers yet"}
+          emptyDetail={marketing ? "A company becomes a client when a deal is open or won." : "A lead becomes a customer when the deal is won."}
         />
       </div>
     </SolarSalesFrame>

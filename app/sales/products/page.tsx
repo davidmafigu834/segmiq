@@ -1,7 +1,7 @@
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
 import { listProducts } from "@/lib/products/service";
-import { loadSolarSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
+import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,8 @@ function price(currency: string | null | undefined, amount: number | null | unde
 }
 
 export default async function SalesProductsPage() {
-  const { shell, clientId } = await loadSolarSalesPage();
+  const { shell, clientId, preset } = await loadPresetSalesPage(["SOLAR_INSTALLATION", "MARKETING_AGENCY"]);
+  const marketing = preset === "MARKETING_AGENCY";
   const result = await listProducts({ clientId, status: "ACTIVE", limit: 80, canSeeCost: false });
   const items = "items" in result ? result.items : [];
   const rows = items.map((item) => {
@@ -33,12 +34,12 @@ export default async function SalesProductsPage() {
   });
 
   return (
-    <SolarSalesFrame shell={shell} title="Products" breadcrumb="Sales / Products">
+    <SolarSalesFrame shell={shell} title={marketing ? "Service catalogue" : "Products"} breadcrumb={marketing ? "Marketing / Service catalogue" : "Sales / Products"}>
       <div className="space-y-8">
         <Head
-          kicker="Products & stock"
-          title="Products"
-          detail="Panels, inverters, batteries, and services you can put on a quotation."
+          kicker={marketing ? "Configuration" : "Products & stock"}
+          title={marketing ? "Service catalogue" : "Products"}
+          detail={marketing ? "Services you can put on a proposal." : "Panels, inverters, batteries, and services you can put on a quotation."}
         />
         <RegisterList
           title="Catalogue"

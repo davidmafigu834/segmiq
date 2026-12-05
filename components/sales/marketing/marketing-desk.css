@@ -1,0 +1,125 @@
+.mk-views {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.mk-view {
+  display: inline-flex;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--sales-border);
+  border-radius: 999px;
+  background: var(--sales-surface);
+  padding: 0 10px 0 12px;
+  color: var(--sales-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mk-view:hover { background: var(--sales-surface-hover); }
+.mk-view[aria-pressed="true"] {
+  border-color: var(--sales-text-primary);
+  background: var(--sales-text-primary);
+  color: var(--sales-surface);
+}
+.mk-view b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mk-field {
+  height: 36px;
+  min-width: 0;
+  flex: 1 1 220px;
+  max-width: 360px;
+  border: 1px solid var(--sales-border);
+  border-radius: 8px;
+  background: var(--sales-bg);
+  padding: 0 12px;
+  color: var(--sales-text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+.mk-table { width: 100%; border-collapse: collapse; }
+.mk-table th,
+.mk-table td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--sales-border-subtle);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  vertical-align: top;
+}
+.mk-table th { color: var(--sales-text-muted); font-size: 12px; font-weight: 600; }
+.mk-table tbody tr.mk-row { cursor: pointer; }
+.mk-table tbody tr.mk-row:hover { background: var(--sales-surface-hover); }
+.mk-lead { display: grid; gap: 1px; }
+.mk-lead strong { font-size: 14px; font-weight: 600; line-height: 20px; }
+.mk-lead span { color: var(--sales-text-muted); font-size: 12px; line-height: 16px; }
+.mk-stage {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--sales-bg);
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.mk-stage.is-ready { box-shadow: inset 0 0 0 1px var(--sales-text-primary); }
+.mk-stage.is-stop { color: var(--sales-danger-fg, var(--sales-danger)); }
+.mk-due.is-over { color: var(--sales-danger-fg, var(--sales-danger)); font-weight: 600; }
+.mk-due.is-today { font-weight: 600; }
+.mk-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--sales-border);
+  border-radius: 8px;
+}
+.mk-seg button {
+  height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--sales-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-seg button[aria-pressed="true"] {
+  background: var(--sales-text-primary);
+  color: var(--sales-surface);
+}
+.mk-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+}
+.mk-col {
+  min-width: 220px;
+  border: 1px solid var(--sales-border);
+  border-radius: 12px;
+  background: var(--sales-surface);
+  padding: 12px;
+}
+.mk-col h2 { font-size: 14px; font-weight: 600; }
+.mk-card {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  border: 1px solid var(--sales-border);
+  border-radius: 10px;
+  background: var(--sales-bg);
+  padding: 10px 12px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mk-card strong { font-size: 14px; font-weight: 600; }
+.mk-card span { color: var(--sales-text-muted); font-size: 12px; }

@@ -73,7 +73,7 @@ export function SalesSidebar({
     { title: "Today", body: "Leads and deals that need a move today.", action: "Open Today", href: dashboardHref },
     { title: "Leads", body: "New enquiries before they become deals.", action: "Open leads", href: "/sales/leads" },
     { title: "Deals", body: "Discovery through proposal, negotiation, and close.", action: "Open deals", href: "/sales/pipeline" },
-    { title: "WhatsApp", body: "A conversation opens the same lead.", action: "Open WhatsApp", href: "/sales/inbox" },
+    { title: "Companies", body: "The businesses behind the leads and deals.", action: "Open companies", href: "/sales/companies" },
   ];
   const solarGuide = [
     { title: "Find a screen", body: "Press F, then type the page you need.", action: "Try Find", focusSearch: true },
