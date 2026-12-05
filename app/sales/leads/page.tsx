@@ -11,7 +11,8 @@ import { SolarSalesLeads } from "@/components/sales/solar/SolarSalesLeads";
 import { Skeleton } from "@/components/sales/ui";
 import { SolarPageBones } from "@/components/sales/solar/desk";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
-import { companyUsesSolarWorkflow } from "@/lib/sales/solar-workflow/service";
+import { MarketingSalesLeads } from "@/components/sales/marketing/MarketingSalesLeads";
+import { companyUsesMarketingWorkflow, companyUsesSolarWorkflow } from "@/lib/sales/solar-workflow/service";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -48,6 +49,7 @@ export default async function SalesLeadsDirectoryPage() {
   const Layout = session.clientMode === "solo" ? SoloLayout : SalesLayout;
   const shell = await loadSalesShellProps(session);
   const solar = session.clientId ? await companyUsesSolarWorkflow(session.clientId) : false;
+  const marketing = session.clientId ? await companyUsesMarketingWorkflow(session.clientId) : false;
 
   let assignmentMode: "direct" | "pool" | "round_robin" = "direct";
   if (session.clientId && !session.demoGuest) {
@@ -74,12 +76,14 @@ export default async function SalesLeadsDirectoryPage() {
         assignmentMode={assignmentMode}
         breadcrumb="Sales / Leads"
         title="Leads"
-        description={solar ? "New, contacted, and qualified stay on those stages until a visit or a quotation exists." : "All your inbound and captured leads in one place. Engage, qualify and convert."}
-        showDefaultHeader={!solar}
+        description={marketing ? "Open is the working queue. A first call, an overdue follow-up, and a lead ready to convert stay on this register." : solar ? "New, contacted, and qualified stay on those stages until a visit or a quotation exists." : "All your inbound and captured leads in one place. Engage, qualify and convert."}
+        showDefaultHeader={!solar && !marketing}
         searchPlaceholder="Search leads, customers, quotes..."
       >
         <Suspense fallback={<LeadsFallback solar={solar} />}>
-          {solar ? (
+          {marketing ? (
+            <MarketingSalesLeads assignmentMode={assignmentMode} />
+          ) : solar ? (
             <SolarSalesLeads assignmentMode={assignmentMode} />
           ) : (
             <SalesLeadsClient

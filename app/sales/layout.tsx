@@ -4,8 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CompanyWorkspaceProvider } from "@/components/company/CompanyWorkspaceContext";
 import { loadWorkspacePlanBadge } from "@/lib/billing/workspace-plan";
 import { isSalesWorkflowPreset } from "@/lib/sales/solar-workflow/types";
-import { loadMarketingDesk } from "@/lib/sales/marketing-desk";
-import { MarketingProductionDesk } from "@/components/sales/marketing/MarketingProductionDesk";
 
 export const dynamic = "force-dynamic";
 
@@ -32,17 +30,9 @@ export default async function SalesRootLayout({ children }: { children: React.Re
     marketingWorkflow = isSalesWorkflowPreset(preset) && preset === "MARKETING_AGENCY";
   }
   const planBadge = await loadWorkspacePlanBadge(session?.clientId);
-  const marketingDesk = marketingWorkflow && session?.clientId && session.userId
-    ? await loadMarketingDesk({
-        clientId: session.clientId,
-        userId: session.userId,
-        userName: session.user?.name ?? "Sales",
-        role: session.role ?? "SALESPERSON",
-      }).catch(() => null)
-    : null;
   return (
     <CompanyWorkspaceProvider businessType={businessType} solarWorkflow={solarWorkflow} marketingWorkflow={marketingWorkflow} clientId={session?.clientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
-      {marketingDesk ? <MarketingProductionDesk desk={marketingDesk} base="sales" /> : children}
+      {children}
     </CompanyWorkspaceProvider>
   );
 }

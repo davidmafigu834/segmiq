@@ -145,6 +145,11 @@ export async function companyUsesSolarWorkflow(clientId: string | null | undefin
   return (await readSalesWorkflowPreset(clientId)) === "SOLAR_INSTALLATION";
 }
 
+export async function companyUsesMarketingWorkflow(clientId: string | null | undefined): Promise<boolean> {
+  if (!clientId) return false;
+  return (await readSalesWorkflowPreset(clientId)) === "MARKETING_AGENCY";
+}
+
 export async function readSalesWorkflowPreset(clientId: string): Promise<SalesWorkflowPreset> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
