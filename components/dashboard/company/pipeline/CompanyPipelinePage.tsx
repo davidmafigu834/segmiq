@@ -35,7 +35,6 @@ import type {
 } from "./types";
 import { DEFAULT_COMPANY_PIPELINE_FILTERS } from "./types";
 import type { UserRole } from "@/types";
-import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 
 type DialogKind =
   | { type: "log"; leadId: string }

@@ -700,7 +700,7 @@ function clientProfile(client: ReturnType<typeof useView>["clients"][number], vi
   const won = view.ws.deals.filter((deal) => client.dealIds.includes(deal.id) && deal.stage === "won");
   const priced = won.map((deal) => finance(deal, view.ws.payments));
   const mrr = priced.reduce((sum, row) => sum + row.mrr, 0);
-  const contracted = priced.reduce((sum, row) => sum + row.contracted, 0);
+  const contracted = priced.reduce((sum, row) => sum + (row.contracted ?? 0), 0);
   const onboarding = view.ws.onboardings.find((row) => row.clientId === client.id);
   return {
     client,
@@ -727,7 +727,7 @@ export function ClientRecord({ id, onOpen }: { id: string; onOpen: (screen: Scre
   const deals = view.ws.deals.filter((deal) => client.dealIds.includes(deal.id));
   const won = deals.filter((deal) => deal.stage === "won");
   const priced = won.map((deal) => finance(deal, view.ws.payments));
-  const contracted = priced.reduce((sum, row) => sum + row.contracted, 0);
+  const contracted = priced.reduce((sum, row) => sum + (row.contracted ?? 0), 0);
   const received = priced.reduce((sum, row) => sum + row.received, 0);
   const contract = view.ws.contracts.find((row) => won.some((deal) => deal.id === row.dealId) && row.end);
   const onboarding = view.ws.onboardings.find((row) => row.clientId === client.id);
