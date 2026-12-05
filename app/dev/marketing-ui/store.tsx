@@ -31,23 +31,35 @@ function load(): Desk {
   }
 }
 
-export function DeskProvider({ children }: { children: ReactNode }) {
-  const [desk, setDesk] = useState<Desk>(freshDesk);
+export function DeskProvider({
+  children,
+  initial = null,
+  persist = true,
+}: {
+  children: ReactNode;
+  initial?: Desk | null;
+  persist?: boolean;
+}) {
+  const [desk, setDesk] = useState<Desk>(initial ?? freshDesk);
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [pending, setPending] = useState<OpenTarget | null>(null);
   const deskRef = useRef(desk);
   deskRef.current = desk;
+  const seeded = useRef(false);
 
   useEffect(() => {
-    setDesk(load());
+    if (seeded.current) return;
+    seeded.current = true;
+    if (persist) setDesk(load());
+    else if (initial) setDesk(initial);
     setReady(true);
-  }, []);
+  }, [initial, persist]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !persist) return;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk));
-  }, [desk, ready]);
+  }, [desk, ready, persist]);
 
   useEffect(() => {
     if (!toast) return;

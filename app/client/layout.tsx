@@ -6,6 +6,8 @@ import { loadWorkspacePlanBadge } from "@/lib/billing/workspace-plan";
 import { CompanyClientProviders } from "@/components/dashboard/company/CompanyClientProviders";
 import { normalizeBusinessType } from "@/lib/terminology";
 import { isSalesWorkflowPreset } from "@/lib/sales/solar-workflow/types";
+import { loadMarketingDesk } from "@/lib/sales/marketing-desk";
+import { MarketingProductionDesk } from "@/components/sales/marketing/MarketingProductionDesk";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +35,19 @@ export default async function ClientRootLayout({ children }: { children: React.R
   }
 
   const planBadge = await loadWorkspacePlanBadge(session?.clientId);
+  const marketingDesk = marketingWorkflow && session?.clientId && session.userId
+    ? await loadMarketingDesk({
+        clientId: session.clientId,
+        userId: session.userId,
+        userName: session.user?.name ?? "Manager",
+        role: session.role ?? "CLIENT_MANAGER",
+      }).catch(() => null)
+    : null;
   return (
     <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} marketingWorkflow={marketingWorkflow} clientId={session?.clientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
-      <CompanyClientProviders>{children}</CompanyClientProviders>
+      <CompanyClientProviders>
+        {marketingDesk ? <MarketingProductionDesk desk={marketingDesk} base="company" /> : children}
+      </CompanyClientProviders>
     </CompanyWorkspaceProvider>
   );
 }
