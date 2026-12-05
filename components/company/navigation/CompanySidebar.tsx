@@ -172,12 +172,12 @@ export function CompanySidebar({
 }) {
   const pathname = usePathname();
   const crmTheme = useCrmThemeOptional();
-  const { businessType, solarWorkflow, userId, planBadge } = useCompanyWorkspace();
+  const { businessType, solarWorkflow, marketingWorkflow, userId, planBadge } = useCompanyWorkspace();
   const wordmarkSrc =
     crmTheme?.theme === "light" ? "/segmiq-wordmark-black.png" : "/segmiq-wordmark.png";
-  const navigation = getCompanyNavigation(businessType, { solarWorkflow });
+  const navigation = getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow });
   const realEstate = isRealEstate(businessType);
-  const sectionOrder = getCompanyNavSectionOrder(businessType, { solarWorkflow });
+  const sectionOrder = getCompanyNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow });
   const [find, setFind] = useState("");
   const findQuery = find.trim().toLowerCase();
   const shownNavigation = realEstate && findQuery

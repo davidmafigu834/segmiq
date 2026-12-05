@@ -3,7 +3,6 @@ import {
   BarChart3,
   Bot,
   Box,
-  Briefcase,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -76,7 +75,6 @@ export type CompanyNavIconId =
   | "offers"
   | "transactions"
   | "marketing"
-  | "agency"
   | "sources"
   | "website"
   | "compliance"
@@ -165,7 +163,6 @@ export const COMPANY_NAV_LUCIDE: Record<Exclude<CompanyNavIconId, "whatsapp">, L
   offers: Handshake,
   transactions: Landmark,
   marketing: Megaphone,
-  agency: Briefcase,
   sources: Radio,
   website: Globe,
   compliance: Shield,
@@ -437,16 +434,6 @@ export const COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     section: "tools",
     mobileSlot: "more",
     match: (p) => exactOrChild(p, "/client/reports"),
-  },
-  {
-    id: "agency",
-    label: "Agency desk",
-    href: "/agency",
-    icon: "agency",
-    section: "tools",
-    mobileSlot: "more",
-    mobileLabel: "Agency",
-    match: (p) => exactOrChild(p, "/agency"),
   },
   {
     id: "billing",
@@ -914,6 +901,126 @@ function applySolarCompanyNavigation(items: CompanyNavItemConfig[]): CompanyNavI
   return [...ordered, ...extras];
 }
 
+export const MARKETING_COMPANY_SECTION_ORDER: CompanyNavSectionId[] = ["overview", "sales", "follow_up", "tools", "management"];
+
+export const MARKETING_COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
+  {
+    id: "dashboard",
+    label: "Overview",
+    href: "/client/dashboard",
+    icon: "dashboard",
+    section: "overview",
+    mobileSlot: "primary",
+    mobileLabel: "Overview",
+    match: (p) => exactOrChild(p, "/client/dashboard"),
+  },
+  {
+    id: "leads",
+    label: "Leads",
+    href: "/client/leads",
+    icon: "leads",
+    section: "sales",
+    mobileSlot: "primary",
+    mobileLabel: "Leads",
+    match: (p) => p === "/client/leads" || (p.startsWith("/client/leads/") && !p.startsWith("/client/leads/pipeline")),
+  },
+  {
+    id: "pipeline",
+    label: "Deals",
+    href: "/client/leads/pipeline",
+    icon: "pipeline",
+    section: "sales",
+    mobileSlot: "primary",
+    mobileLabel: "Deals",
+    match: (p) => exactOrChild(p, "/client/leads/pipeline"),
+  },
+  {
+    id: "contacts",
+    label: "Contacts",
+    href: "/client/contacts",
+    icon: "team",
+    section: "sales",
+    mobileSlot: "more",
+    mobileLabel: "Contacts",
+    match: (p) => exactOrChild(p, "/client/contacts"),
+  },
+  {
+    id: "customers",
+    label: "Clients",
+    href: "/client/customers",
+    icon: "customers",
+    section: "sales",
+    mobileSlot: "more",
+    mobileLabel: "Clients",
+    match: (p) => exactOrChild(p, "/client/customers"),
+  },
+  {
+    id: "calendar",
+    label: "Calendar",
+    href: "/client/calendar",
+    icon: "calendar",
+    section: "follow_up",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/client/calendar"),
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    href: "/client/inbox",
+    icon: "whatsapp",
+    section: "follow_up",
+    mobileSlot: "more",
+    mobileLabel: "WhatsApp",
+    match: (p) => exactOrChild(p, "/client/inbox"),
+  },
+  {
+    id: "quotations",
+    label: "Proposals",
+    href: "/client/quotations",
+    icon: "quotations",
+    section: "tools",
+    mobileSlot: "more",
+    mobileLabel: "Proposals",
+    match: (p) => exactOrChild(p, "/client/quotations"),
+  },
+  {
+    id: "documents",
+    label: "Documents",
+    href: "/client/documents",
+    icon: "documents",
+    section: "tools",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/client/documents"),
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    href: "/client/reports",
+    icon: "reports",
+    section: "tools",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/client/reports"),
+  },
+  {
+    id: "team",
+    label: "Team",
+    href: "/client/team",
+    icon: "team",
+    section: "management",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/client/team"),
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    href: "/client/settings",
+    icon: "settings",
+    section: "management",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/client/settings"),
+  },
+];
+
 export function companySectionLabel(
   section: CompanyNavSectionId,
   options?: { solarWorkflow?: boolean }
@@ -926,9 +1033,10 @@ export function companySectionLabel(
 
 export function getCompanyNavigation(
   businessType?: BusinessType | string | null,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): CompanyNavItemConfig[] {
   if (isRealEstate(businessType)) return presentRealEstateCompanyNavigation(REAL_ESTATE_COMPANY_NAVIGATION);
+  if (options?.marketingWorkflow) return MARKETING_COMPANY_NAVIGATION;
   if (!options?.solarWorkflow) {
     return COMPANY_NAVIGATION.filter((item) => !SOLAR_COMPANY_NAV_IDS.has(item.id));
   }
@@ -937,9 +1045,10 @@ export function getCompanyNavigation(
 
 export function getCompanyNavSectionOrder(
   businessType?: BusinessType | string | null,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): CompanyNavSectionId[] {
   if (isRealEstate(businessType)) return COMPANY_NAV_SECTION_ORDER.real_estate;
+  if (options?.marketingWorkflow) return MARKETING_COMPANY_SECTION_ORDER;
   if (options?.solarWorkflow) return SOLAR_COMPANY_SECTION_ORDER;
   return COMPANY_NAV_SECTION_ORDER.trades;
 }

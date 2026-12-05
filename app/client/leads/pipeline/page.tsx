@@ -13,6 +13,7 @@ import {
   SOLAR_SALES_PAGE_NOTE,
 } from "@/components/sales/solar/SolarWorkflowNavigator";
 import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import { CompanyPipelinePageSkeleton } from "@/components/dashboard/company/pipeline/CompanyPipelinePageSkeleton";
 import { RealEstatePipelineBoard } from "@/components/real-estate/RealEstatePipelineBoard";
 import { getRealEstatePipelineData } from "@/lib/sales/get-real-estate-pipeline-data";
@@ -198,18 +199,28 @@ export default async function ClientPipelinePage({
 
   const whatsappBadge =
     (navBadges.hotLeads || 0) + (navBadges.needsReply || 0) + (navBadges.followUpDue || 0);
+  const marketing = (await readSalesWorkflowPreset(clientId)) === "MARKETING_AGENCY";
+  const pipelineData = marketing
+    ? {
+        ...data,
+        rows: data.rows.map((row) => ({
+          ...row,
+          stageLabel: MARKETING_DEAL_STAGE_LABEL[row.stage] ?? row.stageLabel,
+        })),
+      }
+    : data;
 
   return (
     <ClientManagerLayout
       breadcrumbPage="PIPELINE"
-      pageTitle="Pipeline"
+      pageTitle={marketing ? "Deals" : "Pipeline"}
       hideShellHeader
       hideShellSidebar
       navClientId={clientId}
     >
       <Suspense fallback={<CompanyPipelinePageSkeleton />}>
         <CompanyPipelinePage
-          data={data}
+          data={pipelineData}
           unreadNotifications={unreadRes.count ?? 0}
           notificationRole={session.role}
           userName={session.user?.name ?? "User"}

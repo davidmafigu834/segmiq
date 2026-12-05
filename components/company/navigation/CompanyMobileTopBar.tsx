@@ -30,7 +30,7 @@ export function CompanyMobileTopBar({
   onOpenMenu?: () => void;
 }) {
   const crmTheme = useCrmThemeOptional();
-  const { isRealEstate: realEstate, businessType, solarWorkflow } = useCompanyWorkspace();
+  const { isRealEstate: realEstate, businessType, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
   const wordmarkSrc =
     crmTheme?.theme === "light" ? "/segmiq-wordmark-black.png" : "/segmiq-wordmark.png";
 
@@ -65,7 +65,7 @@ export function CompanyMobileTopBar({
         </button>
         <div className="min-w-0 flex-1 text-[14px] font-medium text-sales-text-primary">
           <ReMobileHeaderTitle
-            entries={getCompanyNavigation(businessType, { solarWorkflow })}
+            entries={getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow })}
             homeHref="/client/dashboard"
             home={<span className="truncate">Today</span>}
             extra={[{ label: "Profile", href: "/client/settings/profile" }]}
@@ -80,7 +80,7 @@ export function CompanyMobileTopBar({
     <header className="sales-mobile-top-bar sticky top-0 z-[30] flex shrink-0 items-center justify-between gap-2 border-b border-sales-border-subtle bg-sales-surface px-4 layout:hidden">
       {realEstate ? (
         <ReMobileHeaderTitle
-          entries={getCompanyNavigation(businessType, { solarWorkflow })}
+          entries={getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow })}
           homeHref="/client/dashboard"
           home={wordmark}
           extra={[{ label: "Profile", href: "/client/settings/profile" }]}

@@ -14,6 +14,7 @@ type CompanyWorkspaceValue = {
   terminology: Terminology;
   isRealEstate: boolean;
   solarWorkflow: boolean;
+  marketingWorkflow: boolean;
   clientId: string | null;
   userId: string | null;
   planBadge: WorkspacePlanBadge | null;
@@ -24,6 +25,7 @@ const CompanyWorkspaceContext = createContext<CompanyWorkspaceValue>({
   terminology: getTerminology("trades"),
   isRealEstate: false,
   solarWorkflow: false,
+  marketingWorkflow: false,
   clientId: null,
   userId: null,
   planBadge: null,
@@ -32,6 +34,7 @@ const CompanyWorkspaceContext = createContext<CompanyWorkspaceValue>({
 export function CompanyWorkspaceProvider({
   businessType,
   solarWorkflow = false,
+  marketingWorkflow = false,
   clientId = null,
   userId = null,
   planBadge = null,
@@ -39,6 +42,7 @@ export function CompanyWorkspaceProvider({
 }: {
   businessType: BusinessType | string | null | undefined;
   solarWorkflow?: boolean;
+  marketingWorkflow?: boolean;
   clientId?: string | null;
   userId?: string | null;
   planBadge?: WorkspacePlanBadge | null;
@@ -50,6 +54,7 @@ export function CompanyWorkspaceProvider({
     terminology: getTerminology(normalized),
     isRealEstate: normalized === "real_estate",
     solarWorkflow,
+    marketingWorkflow,
     clientId,
     userId,
     planBadge,

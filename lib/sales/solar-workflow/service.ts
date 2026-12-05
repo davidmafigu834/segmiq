@@ -159,7 +159,7 @@ export async function readSalesWorkflowPreset(clientId: string): Promise<SalesWo
 
 export async function setSalesWorkflowPreset(actor: SolarActor, preset: SalesWorkflowPreset) {
   if (!manager(actor)) return fail(403, "Only a manager can change the sales workflow.");
-  if (!isSalesWorkflowPreset(preset)) return fail(400, "Choose General Trades or Solar Installation.");
+  if (!isSalesWorkflowPreset(preset)) return fail(400, "Choose General Trades, Solar Installation, or Marketing agency.");
   const supabase = createAdminClient();
   const { error } = await supabase
     .from("clients")

@@ -67,6 +67,7 @@ export async function ClientManagerLayout({
   let logoUrl: string | null = null;
   let businessType: string = "trades";
   let solarWorkflow = false;
+  let marketingWorkflow = false;
   if (cid) {
     const { data: c } = await supabase
       .from("clients")
@@ -78,6 +79,7 @@ export async function ClientManagerLayout({
     businessType = (c?.business_type as string) ?? "trades";
     const preset = (c as { sales_workflow_preset?: string | null } | null)?.sales_workflow_preset;
     solarWorkflow = isSalesWorkflowPreset(preset) && preset === "SOLAR_INSTALLATION";
+    marketingWorkflow = isSalesWorkflowPreset(preset) && preset === "MARKETING_AGENCY";
   }
 
     const breadcrumb =
@@ -187,7 +189,7 @@ export async function ClientManagerLayout({
 
   const planBadge = await loadWorkspacePlanBadge(session?.clientId ?? navClientId ?? null);
   const pageContent = workspaceShell ? (
-    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} clientId={session?.clientId ?? navClientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
+    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} marketingWorkflow={marketingWorkflow} clientId={session?.clientId ?? navClientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
       <CompanyWorkspaceShell
       companyName={clientName ?? undefined}
       companyLogoUrl={logoUrl}
@@ -198,6 +200,7 @@ export async function ClientManagerLayout({
       whatsappBadge={whatsappBadge}
       immersive={immersive}
       solarWorkflow={solarWorkflow}
+      marketingWorkflow={marketingWorkflow}
     >
       {workspaceTitle ? (
         <CompanyDashboardHeader

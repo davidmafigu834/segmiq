@@ -16,8 +16,8 @@ import { PremiumSheet } from "@/components/sales/PremiumSheet";
 import { useSalesMobileChrome } from "@/components/sales/navigation/SalesMobileChromeContext";
 import {
   REAL_ESTATE_SALES_SECTION_ORDER,
-  SOLAR_SALES_SECTION_ORDER,
   resolveSalesNavItems,
+  salesNavSectionOrder,
   SALES_NAV_SECTION_LABEL,
   salesNavSectionLabel,
   salesMobileMoreItems,
@@ -89,10 +89,10 @@ export function SalesMoreSheet({
 }) {
   const pathname = usePathname();
   const { moreOpen, setMoreOpen } = useSalesMobileChrome();
-  const { businessType, solarWorkflow } = useCompanyWorkspace();
+  const { businessType, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
   if (!moreOpen) return null;
 
-  const items = resolveSalesNavItems(isSolo, businessType, { solarWorkflow });
+  const items = resolveSalesNavItems(isSolo, businessType, { solarWorkflow, marketingWorkflow });
 
   if (isRealEstate(businessType)) {
     const close = () => setMoreOpen(false);
@@ -142,9 +142,9 @@ export function SalesMoreSheet({
 
   const more = salesMobileMoreItems(items);
   const solarGrouped = Boolean(solarWorkflow) && !isRealEstate(businessType);
-  const moreGroups = (solarGrouped ? SOLAR_SALES_SECTION_ORDER : (["sales", "tools"] as const)).map((id) => ({
+  const moreGroups = salesNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow }).map((id) => ({
     id,
-    label: salesNavSectionLabel(id, { solarWorkflow }),
+    label: salesNavSectionLabel(id, { solarWorkflow, marketingWorkflow }),
     items: salesNavItemsBySection(more, id),
   })).filter((group) => group.items.length > 0);
 

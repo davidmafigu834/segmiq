@@ -82,11 +82,11 @@ export function CompanyDashboardHeader({
   hideTitleBlock?: boolean;
   fictional?: boolean;
 }) {
-  const { terminology, isRealEstate, businessType, solarWorkflow } = useCompanyWorkspace();
+  const { terminology, isRealEstate, businessType, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
   const pathname = usePathname() ?? "";
   const mobileHeaderNamesPage =
     isRealEstate &&
-    getCompanyNavigation(businessType, { solarWorkflow }).some(
+    getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow }).some(
       (item) => item.href !== "/client/dashboard" && item.match(pathname)
     );
   const router = useRouter();

@@ -52,18 +52,18 @@ export function SalesSidebar({
   unreadNotifications?: number;
   notificationRole?: UserRole;
 }) {
-  const { businessType, solarWorkflow, userId, planBadge } = useCompanyWorkspace();
+  const { businessType, solarWorkflow, marketingWorkflow, userId, planBadge } = useCompanyWorkspace();
   const pathname = usePathname();
   const crmTheme = useCrmThemeOptional();
   const wordmarkSrc =
     crmTheme?.theme === "light" ? "/segmiq-wordmark-black.png" : "/segmiq-wordmark.png";
-  const items = resolveSalesNavItems(isSolo, businessType, { solarWorkflow });
+  const items = resolveSalesNavItems(isSolo, businessType, { solarWorkflow, marketingWorkflow });
   const realEstate = isRealEstate(businessType);
   const solarGrouped = Boolean(solarWorkflow) && !realEstate;
   const groups: Array<{ id: SalesNavSectionId; label: string; items: ReturnType<typeof salesNavItemsBySection> }> =
-    salesNavSectionOrder(businessType, { solarWorkflow }).map((id) => ({
+    salesNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow }).map((id) => ({
       id,
-      label: salesNavSectionLabel(id, { solarWorkflow }),
+      label: salesNavSectionLabel(id, { solarWorkflow, marketingWorkflow }),
       items: salesNavItemsBySection(items, id),
     })).filter((group) => group.items.length > 0);
   const dashboardHref = isSolo ? "/solo/dashboard" : "/sales/dashboard";

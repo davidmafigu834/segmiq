@@ -6,7 +6,7 @@
  * Proposal Prepared, Won, and Lost come from quotations, visits, and deals.
  */
 
-export const SALES_WORKFLOW_PRESETS = ["GENERAL_TRADES", "SOLAR_INSTALLATION"] as const;
+export const SALES_WORKFLOW_PRESETS = ["GENERAL_TRADES", "SOLAR_INSTALLATION", "MARKETING_AGENCY"] as const;
 export type SalesWorkflowPreset = (typeof SALES_WORKFLOW_PRESETS)[number];
 
 export const SOLAR_SALES_STAGES = [
@@ -83,7 +83,7 @@ export type SolarTransitionAction =
   | "none";
 
 export function isSalesWorkflowPreset(value: string | null | undefined): value is SalesWorkflowPreset {
-  return value === "GENERAL_TRADES" || value === "SOLAR_INSTALLATION";
+  return value === "GENERAL_TRADES" || value === "SOLAR_INSTALLATION" || value === "MARKETING_AGENCY";
 }
 
 export function isSolarSalesStage(value: string | null | undefined): value is SolarSalesStage {

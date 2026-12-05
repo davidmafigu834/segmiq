@@ -13,10 +13,12 @@ export default async function ClientRootLayout({ children }: { children: React.R
   const session = await getOperationalSession();
   let businessType: string = "trades";
   let solarWorkflow = false;
+  let marketingWorkflow = false;
   if (session?.demoGuest && session.clientId) {
     const pinned = await readPinnedDemoWorkspace(session.clientId);
     businessType = pinned?.businessType ?? "trades";
     solarWorkflow = isSalesWorkflowPreset(pinned?.salesWorkflowPreset) && pinned?.salesWorkflowPreset === "SOLAR_INSTALLATION";
+    marketingWorkflow = isSalesWorkflowPreset(pinned?.salesWorkflowPreset) && pinned?.salesWorkflowPreset === "MARKETING_AGENCY";
   } else if (session?.clientId) {
     const supabase = createAdminClient();
     const { data } = await supabase
@@ -27,11 +29,12 @@ export default async function ClientRootLayout({ children }: { children: React.R
     businessType = (data?.business_type as string) ?? "trades";
     const preset = (data as { sales_workflow_preset?: string | null } | null)?.sales_workflow_preset;
     solarWorkflow = isSalesWorkflowPreset(preset) && preset === "SOLAR_INSTALLATION";
+    marketingWorkflow = isSalesWorkflowPreset(preset) && preset === "MARKETING_AGENCY";
   }
 
   const planBadge = await loadWorkspacePlanBadge(session?.clientId);
   return (
-    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} clientId={session?.clientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
+    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={solarWorkflow} marketingWorkflow={marketingWorkflow} clientId={session?.clientId ?? null} userId={session?.userId ?? null} planBadge={planBadge}>
       <CompanyClientProviders>{children}</CompanyClientProviders>
     </CompanyWorkspaceProvider>
   );

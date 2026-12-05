@@ -183,7 +183,6 @@ describe("real estate stage 1 navigation", () => {
       "settings",
       "toolbox",
       "help",
-      "agency",
     ]);
     assert.equal(solar.find((item) => item.id === "customers")?.href, "/sales/customers");
     assert.equal(solar.find((item) => item.id === "settings")?.href, "/sales/profile");

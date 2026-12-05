@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { SOLAR_SALES_STAGES, SOLAR_SALES_STAGE_LABEL } from "@/lib/sales/solar-workflow";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
+import type { DealStage } from "@/types";
 import { useSalesToast } from "@/components/sales/ui";
 
 const PRESETS = [
   { id: "GENERAL_TRADES", label: "General Trades", detail: "Qualified, scoping, proposal sent, and negotiating." },
   { id: "SOLAR_INSTALLATION", label: "Solar Installation", detail: "New lead through site visit, quotation, and close." },
+  { id: "MARKETING_AGENCY", label: "Marketing agency", detail: "Leads, proposals, retainers, and client handover on this company's own records." },
 ] as const;
+
+const MARKETING_STAGES: DealStage[] = ["QUALIFIED", "SCOPING", "PROPOSAL_SENT", "NEGOTIATING", "WON", "LOST"];
 
 export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
   const { toast } = useSalesToast();
@@ -45,10 +50,10 @@ export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
       <div>
         <h2 className="text-[18px] font-semibold text-sales-text-primary">Active sales workflow</h2>
         <p className="mt-1 max-w-xl text-[13px] text-sales-text-secondary">
-          Solar Installation is a preset. Other trades keep the general pipeline. Existing opportunities are not rewritten.
+          Each company uses one sales workflow. Existing opportunities stay on their current records and are not rewritten.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         {PRESETS.map((item) => {
           const active = preset === item.id;
           return (
@@ -72,6 +77,12 @@ export function SalesWorkflowSettings({ clientId }: { clientId: string }) {
             <li key={stage}>{index + 1}. {SOLAR_SALES_STAGE_LABEL[stage]}</li>
           ))}
           <li>9. Won / Lost</li>
+        </ol>
+      ) : preset === "MARKETING_AGENCY" ? (
+        <ol className="space-y-1 text-[14px] text-sales-text-primary">
+          {MARKETING_STAGES.map((stage, index) => (
+            <li key={stage}>{index + 1}. {MARKETING_DEAL_STAGE_LABEL[stage]}</li>
+          ))}
         </ol>
       ) : (
         <ol className="space-y-1 text-[14px] text-sales-text-primary">

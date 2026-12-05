@@ -10,6 +10,8 @@ import { CompanyPipelineTableCard } from "./CompanyPipelineTableCard";
 import { CompanyPipelineDealPanel } from "./CompanyPipelineDealPanel";
 import { useMediaQuery } from "@/components/dashboard/company/team/CompanyTeamInviteDialog";
 import { Button, useSalesToast } from "@/components/sales/ui";
+import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import { PremiumSheet } from "@/components/sales/PremiumSheet";
 import { LogCallForm } from "@/components/leads/LogCallForm";
 import { LOST_REASONS } from "@/lib/call-log-constants";
@@ -531,6 +533,7 @@ function StageDialog({
   onSave: (stage: DealStage) => Promise<void>;
 }) {
   const [next, setNext] = useState(stage);
+  const { marketingWorkflow } = useCompanyWorkspace();
   return (
     <PremiumSheet title="Change Stage" onClose={onClose} size="sm">
       <select
@@ -540,7 +543,15 @@ function StageDialog({
       >
         {(["QUALIFIED", "SCOPING", "PROPOSAL_SENT", "NEGOTIATING"] as const).map((s) => (
           <option key={s} value={s}>
-            {s === "PROPOSAL_SENT" ? "Proposal sent" : s === "NEGOTIATING" ? "Negotiating" : s === "SCOPING" ? "Scoping" : "Qualified"}
+            {marketingWorkflow
+              ? MARKETING_DEAL_STAGE_LABEL[s]
+              : s === "PROPOSAL_SENT"
+                ? "Proposal sent"
+                : s === "NEGOTIATING"
+                  ? "Negotiating"
+                  : s === "SCOPING"
+                    ? "Scoping"
+                    : "Qualified"}
           </option>
         ))}
       </select>

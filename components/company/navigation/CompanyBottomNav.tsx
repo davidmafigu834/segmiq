@@ -79,8 +79,8 @@ export function CompanyBottomNav({
   menuOpen?: boolean;
 }) {
   const pathname = usePathname();
-  const { businessType, solarWorkflow } = useCompanyWorkspace();
-  const navigation = getCompanyNavigation(businessType, { solarWorkflow });
+  const { businessType, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
+  const navigation = getCompanyNavigation(businessType, { solarWorkflow, marketingWorkflow });
   const [moreOpen, setMoreOpen] = useState(false);
   const items = companyMobilePrimaryItems(navigation);
   const moreItems = companyMobileMoreItems(navigation);

@@ -28,7 +28,7 @@ export async function PUT(req: Request) {
   const actor = await solarActor(req);
   if (!actor) return solarError(401, "Unauthorised.");
   const body = (await req.json().catch(() => null)) as { preset?: string } | null;
-  if (!isSalesWorkflowPreset(body?.preset)) return solarError(400, "Choose General Trades or Solar Installation.");
+  if (!isSalesWorkflowPreset(body?.preset)) return solarError(400, "Choose General Trades, Solar Installation, or Marketing agency.");
   const result = await setSalesWorkflowPreset(actor, body.preset);
   if (!result.ok) return solarError(result.status, result.error);
   return NextResponse.json({ preset: result.preset });

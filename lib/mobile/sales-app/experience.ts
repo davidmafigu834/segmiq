@@ -1,7 +1,7 @@
 import { isRealEstate, normalizeBusinessType, type BusinessType } from "@/lib/terminology";
 import { isSalesWorkflowPreset, type SalesWorkflowPreset } from "@/lib/sales/solar-workflow/types";
 
-export const SALES_EXPERIENCES = ["GENERAL", "REAL_ESTATE", "SOLAR"] as const;
+export const SALES_EXPERIENCES = ["GENERAL", "REAL_ESTATE", "SOLAR", "MARKETING"] as const;
 export type SalesExperienceId = (typeof SALES_EXPERIENCES)[number];
 
 /** Which home screen the salesperson lands on (web: /solo/dashboard vs /sales/dashboard). */
@@ -46,7 +46,7 @@ export function normalizeSalesWorkflowPreset(value: unknown): SalesWorkflowPrese
  * Same precedence as app/sales/layout.tsx + middleware:
  * solo selects the home variant (only a SALESPERSON in a solo organisation is
  * routed to /solo), demo workspaces resolve from their own business_type and
- * preset like any organisation, real estate wins over solar, then general.
+ * preset like any organisation, real estate wins, then marketing, then solar, then general.
  * Callers must have validated the session and salesperson eligibility first.
  */
 export function resolveSalesExperience(input: SalesExperienceInput): ResolvedSalesExperience {
@@ -64,6 +64,9 @@ export function resolveSalesExperience(input: SalesExperienceInput): ResolvedSal
   };
   if (isRealEstate(businessType)) {
     return { ...base, id: "REAL_ESTATE", resolvedBy: "BUSINESS_TYPE" };
+  }
+  if (salesWorkflowPreset === "MARKETING_AGENCY") {
+    return { ...base, id: "MARKETING", resolvedBy: "SALES_WORKFLOW_PRESET" };
   }
   if (salesWorkflowPreset === "SOLAR_INSTALLATION") {
     return { ...base, id: "SOLAR", resolvedBy: "SALES_WORKFLOW_PRESET" };

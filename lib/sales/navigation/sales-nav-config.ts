@@ -12,7 +12,6 @@ import {
   Files,
   FolderKanban,
   Funnel,
-  Briefcase,
   Layers,
   Package,
   KeyRound,
@@ -72,7 +71,6 @@ export type SalesNavIconId =
   | "viewings"
   | "commissions"
   | "marketing"
-  | "agency"
   | "funnels"
   | "customers"
   | "products"
@@ -164,7 +162,6 @@ export const SALES_NAV_LUCIDE: Record<Exclude<SalesNavIconId, "whatsapp">, Lucid
   transactions: Landmark,
   compliance: Shield,
   marketing: Megaphone,
-  agency: Briefcase,
   funnels: Funnel,
   customers: Users,
   products: Package,
@@ -343,10 +340,12 @@ export const SALES_MOBILE_PRIMARY_IDS = ["dashboard", "pipeline", "whatsapp", "t
 export function salesMobilePrimaryItems(
   items: SalesNavItemConfig[],
   businessType?: BusinessType | string | null,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): SalesNavItemConfig[] {
   const order = isRealEstate(businessType)
     ? (["dashboard", "listings", "calendar", "transactions"] as const)
+    : options?.marketingWorkflow
+      ? (["dashboard", "leads", "pipeline", "tasks"] as const)
     : options?.solarWorkflow
       ? (["dashboard", "pipeline", "whatsapp", "tasks"] as const)
       : SALES_MOBILE_PRIMARY_IDS;
@@ -541,21 +540,134 @@ const SOLAR_ONLY_ITEMS: SalesNavItemConfig[] = [
     mobileLabel: "Help",
     match: (p) => exactOrChild(p, "/sales/training"),
   },
+];
+
+export const MARKETING_SALES_SECTION_ORDER: SalesNavSectionId[] = ["overview", "sales", "follow_up", "tools", "management"];
+
+export const MARKETING_SALES_NAVIGATION: SalesNavItemConfig[] = [
   {
-    id: "agency",
-    label: "Agency desk",
-    href: "/agency",
-    icon: "agency",
+    id: "dashboard",
+    label: "Overview",
+    href: "/sales/dashboard",
+    icon: "dashboard",
+    section: "overview",
+    mobileSlot: "primary",
+    mobileLabel: "Overview",
+    match: (p) => p === "/sales/dashboard" || p === "/solo/dashboard",
+  },
+  {
+    id: "leads",
+    label: "Leads",
+    href: "/sales/leads",
+    icon: "leads",
+    section: "sales",
+    mobileSlot: "primary",
+    mobileLabel: "Leads",
+    match: (p) => exactOrChild(p, "/sales/leads") || exactOrChild(p, "/sales/call-now"),
+  },
+  {
+    id: "pipeline",
+    label: "Deals",
+    href: "/sales/pipeline",
+    icon: "pipeline",
+    section: "sales",
+    mobileSlot: "primary",
+    mobileLabel: "Deals",
+    match: (p) => exactOrChild(p, "/sales/pipeline") || exactOrChild(p, "/sales/deals"),
+  },
+  {
+    id: "contacts",
+    label: "Contacts",
+    href: "/sales/contacts",
+    icon: "leads",
+    section: "sales",
+    mobileSlot: "more",
+    mobileLabel: "Contacts",
+    match: (p) => exactOrChild(p, "/sales/contacts"),
+  },
+  {
+    id: "customers",
+    label: "Clients",
+    href: "/sales/customers",
+    icon: "customers",
+    section: "sales",
+    mobileSlot: "more",
+    mobileLabel: "Clients",
+    match: (p) => exactOrChild(p, "/sales/customers"),
+  },
+  {
+    id: "tasks",
+    label: "Activities",
+    href: "/sales/tasks",
+    icon: "tasks",
+    section: "follow_up",
+    badgeKey: "tasks",
+    mobileSlot: "primary",
+    mobileLabel: "Activities",
+    match: (p) => exactOrChild(p, "/sales/tasks") || p === "/sales/followups" || p.startsWith("/sales/followups"),
+  },
+  {
+    id: "calendar",
+    label: "Calendar",
+    href: "/sales/calendar",
+    icon: "calendar",
+    section: "follow_up",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/sales/calendar"),
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    href: "/sales/inbox",
+    icon: "whatsapp",
+    section: "follow_up",
+    badgeKey: "whatsapp",
+    mobileSlot: "more",
+    mobileLabel: "WhatsApp",
+    match: (p) => p === "/sales/inbox" || p.startsWith("/sales/inbox/"),
+  },
+  {
+    id: "quotes",
+    label: "Proposals",
+    href: "/sales/quotes",
+    icon: "quotes",
     section: "tools",
     mobileSlot: "more",
-    mobileLabel: "Agency",
-    match: (p) => exactOrChild(p, "/agency"),
+    mobileLabel: "Proposals",
+    match: (p) => exactOrChild(p, "/sales/quotes"),
+  },
+  {
+    id: "documents",
+    label: "Documents",
+    href: "/sales/documents",
+    icon: "documents",
+    section: "tools",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/sales/documents"),
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    href: "/sales/reports",
+    icon: "reports",
+    section: "tools",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/sales/reports"),
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    href: "/sales/profile",
+    icon: "settings",
+    section: "management",
+    mobileSlot: "more",
+    match: (p) => exactOrChild(p, "/sales/profile") || exactOrChild(p, "/sales/settings"),
   },
 ];
 
 function applySolarSalesNavigation(items: SalesNavItemConfig[]): SalesNavItemConfig[] {
   const byId = new Map([...items, ...SOLAR_ONLY_ITEMS].map((item) => [item.id, item]));
-  const placed = SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
+  return SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
     const item = byId.get(id);
     const place = SOLAR_SALES_PLACEMENT[id];
     if (!item || !place) return [];
@@ -567,16 +679,14 @@ function applySolarSalesNavigation(items: SalesNavItemConfig[]): SalesNavItemCon
       mobileSlot: place.mobileSlot,
     }];
   });
-  const agency = byId.get("agency");
-  if (!agency) return placed;
-  return [...placed, { ...agency, section: "tools", mobileSlot: "more" as const, mobileLabel: "Agency" }];
 }
 
 export function salesNavSectionOrder(
   businessType?: BusinessType | string | null,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): SalesNavSectionId[] {
   if (isRealEstate(businessType)) return REAL_ESTATE_SALES_SECTION_ORDER;
+  if (options?.marketingWorkflow) return MARKETING_SALES_SECTION_ORDER;
   if (options?.solarWorkflow) return SOLAR_SALES_SECTION_ORDER;
   return ["sales", "tools"];
 }
@@ -584,8 +694,15 @@ export function salesNavSectionOrder(
 export function resolveSalesNavItems(
   isSolo: boolean,
   businessType?: BusinessType | string | null,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): SalesNavItemConfig[] {
+  if (options?.marketingWorkflow && !isRealEstate(businessType)) {
+    return MARKETING_SALES_NAVIGATION.map((item) =>
+      item.id === "dashboard"
+        ? { ...item, href: isSolo ? "/solo/dashboard" : "/sales/dashboard" }
+        : item
+    );
+  }
   const items = SALES_NAVIGATION.map((item) => {
     if (item.id === "dashboard") {
       return {
@@ -746,7 +863,7 @@ export function resolveSalesNavItems(
     match: (p) => exactOrChild(p, "/sales/compliance"),
   };
   const mapped = items.flatMap((item) => {
-    if (item.id === "quotes" || item.id === "agency") return [];
+    if (item.id === "quotes") return [];
     if (item.id === "projects" || item.id === "myWork") return [];
     if (item.id === "leads") {
       return [
@@ -871,9 +988,9 @@ export const SALES_NAV_SECTION_LABEL: Record<SalesNavSectionId, string> = {
 
 export function salesNavSectionLabel(
   section: SalesNavSectionId,
-  options?: { solarWorkflow?: boolean }
+  options?: { solarWorkflow?: boolean; marketingWorkflow?: boolean }
 ): string {
-  if (options?.solarWorkflow && section === "overview") return "Overview";
+  if ((options?.solarWorkflow || options?.marketingWorkflow) && section === "overview") return "Overview";
   return SALES_NAV_SECTION_LABEL[section];
 }
 

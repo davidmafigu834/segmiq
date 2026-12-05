@@ -27,6 +27,7 @@ export function CompanyWorkspaceShell({
   preferCollapsedSidebar = false,
   businessType,
   solarWorkflow,
+  marketingWorkflow,
 }: {
   children: ReactNode;
   companyName?: string;
@@ -44,9 +45,11 @@ export function CompanyWorkspaceShell({
   preferCollapsedSidebar?: boolean;
   businessType?: BusinessType | string | null;
   solarWorkflow?: boolean;
+  marketingWorkflow?: boolean;
 }) {
   const parentWorkspace = useCompanyWorkspace();
   const resolvedSolarWorkflow = solarWorkflow ?? parentWorkspace.solarWorkflow;
+  const resolvedMarketingWorkflow = marketingWorkflow ?? parentWorkspace.marketingWorkflow;
   const { collapsed, toggleCollapsed, width } = useCompanySidebarCollapsed({
     preferCollapsedOnFirstVisit: preferCollapsedSidebar,
   });
@@ -133,7 +136,7 @@ export function CompanyWorkspaceShell({
 
   if (businessType == null) return shell;
   return (
-    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={resolvedSolarWorkflow} clientId={parentWorkspace.clientId} userId={parentWorkspace.userId} planBadge={parentWorkspace.planBadge}>
+    <CompanyWorkspaceProvider businessType={normalizeBusinessType(businessType)} solarWorkflow={resolvedSolarWorkflow} marketingWorkflow={resolvedMarketingWorkflow} clientId={parentWorkspace.clientId} userId={parentWorkspace.userId} planBadge={parentWorkspace.planBadge}>
       {shell}
     </CompanyWorkspaceProvider>
   );

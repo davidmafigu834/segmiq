@@ -21,6 +21,7 @@ import { SolarPipelineDesk } from "@/components/sales/solar/SolarPipelineDesk";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import type { DealRow, QuotationRow } from "@/types";
 import { demoStageLabels } from "@/lib/demo/stage-labels";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -54,7 +55,8 @@ export default async function SalesPipelinePage() {
   const session = await getOperationalSession();
   if (!session?.userId || !canActAsSalesperson(session)) redirect("/login");
 
-  if (session.clientId && (await readSalesWorkflowPreset(session.clientId)) === "SOLAR_INSTALLATION") {
+  const workflowPreset = session.clientId ? await readSalesWorkflowPreset(session.clientId) : "GENERAL_TRADES";
+  if (workflowPreset === "SOLAR_INSTALLATION") {
     const shell = await loadSalesShellProps(session);
     return (
       <SalesLayout breadcrumb="Sales / SOLAR PIPELINE" pageTitle="Solar Pipeline" hideShellHeader hideShellSidebar contentFlush>
@@ -281,9 +283,11 @@ export default async function SalesPipelinePage() {
         tasksBadge={tasksBadge}
         isSolo={session.clientMode === "solo"}
         breadcrumb="Sales / Pipeline"
-        title={demo?.industry === "vehicle_hire" ? "Booking pipeline" : "My pipeline"}
+        title={workflowPreset === "MARKETING_AGENCY" ? "Deals" : demo?.industry === "vehicle_hire" ? "Booking pipeline" : "My pipeline"}
         description={
-          demo?.industry === "vehicle_hire"
+          workflowPreset === "MARKETING_AGENCY"
+            ? "Your company's opportunities, from discovery through proposal, negotiation, and close."
+            : demo?.industry === "vehicle_hire"
             ? "Fictional booking enquiries by stage. Vehicle availability in this demonstration is not a live calendar."
             : "Track and manage the Deals you're actively working to win."
         }
@@ -294,7 +298,7 @@ export default async function SalesPipelinePage() {
           <DealsBoard
             initialItems={boardItems}
             repName={session.user?.name ?? "Sales"}
-            stageLabels={demoStageLabels(demo?.industry)}
+            stageLabels={workflowPreset === "MARKETING_AGENCY" ? MARKETING_DEAL_STAGE_LABEL : demoStageLabels(demo?.industry)}
           />
         </Suspense>
       </PipelinePageShell>

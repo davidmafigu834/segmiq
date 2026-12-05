@@ -26,6 +26,7 @@ import {
   getNotQualifiedReasons,
 } from "@/lib/call-log-constants";
 import { DEAL_ACTIVE_STAGES, DEAL_CLOSED_STAGES, DEAL_STAGE_LABEL } from "@/lib/sales/deals/display";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import { SOLAR_SALES_STAGES } from "@/lib/sales/solar-workflow/types";
 import { SOLAR_SALES_STAGE_LABEL } from "@/lib/sales/solar-workflow/labels";
 import {
@@ -405,6 +406,17 @@ function pipelineFor(experience: SalesExperienceId): SalesAppBootstrapV1["salesC
       boardColumns: RE_BOARD_COLUMNS.map((col) => ({ id: col.id, label: col.label, stages: [...col.stages] })),
     };
   }
+  if (experience === "MARKETING") {
+    return {
+      model: "DEAL_STAGE",
+      configurable: false,
+      stages: [
+        ...DEAL_ACTIVE_STAGES.map((id) => ({ id, label: MARKETING_DEAL_STAGE_LABEL[id], closed: false })),
+        ...DEAL_CLOSED_STAGES.map((id) => ({ id, label: MARKETING_DEAL_STAGE_LABEL[id], closed: true })),
+      ],
+      boardColumns: null,
+    };
+  }
   if (experience === "SOLAR") {
     return {
       model: "SOLAR_SALES_STAGE",
@@ -446,15 +458,17 @@ function navigationFor(
   salesAccess: SalesAccessV1
 ): SalesAppBootstrapV1["navigation"] {
   const solarWorkflow = experience.id === "SOLAR";
+  const marketingWorkflow = experience.id === "MARKETING";
   const items = resolveSalesNavItems(experience.homeVariant === "SOLO", experience.businessType, {
     solarWorkflow,
+    marketingWorkflow,
   });
   const sectionOrder = [...new Set(items.map((item) => item.section))];
-  const sections = sectionOrder.map((id) => ({ id, label: salesNavSectionLabel(id, { solarWorkflow }) }));
+  const sections = sectionOrder.map((id) => ({ id, label: salesNavSectionLabel(id, { solarWorkflow, marketingWorkflow }) }));
   if (salesAccess === "BLOCKED") {
     return { home: null, primary: [], sections, destinations: [] };
   }
-  const primaryIds = new Set(salesMobilePrimaryItems(items, experience.businessType, { solarWorkflow }).map((i) => i.id));
+  const primaryIds = new Set(salesMobilePrimaryItems(items, experience.businessType, { solarWorkflow, marketingWorkflow }).map((i) => i.id));
   const destinations = items.map((item) => ({
     id: destinationId(item.id),
     label: item.label,
@@ -463,7 +477,7 @@ function navigationFor(
     placement: primaryIds.has(item.id) ? ("PRIMARY" as const) : ("MORE" as const),
     webPath: item.href,
   }));
-  const primary = salesMobilePrimaryItems(items, experience.businessType, { solarWorkflow }).map((i) => destinationId(i.id));
+  const primary = salesMobilePrimaryItems(items, experience.businessType, { solarWorkflow, marketingWorkflow }).map((i) => destinationId(i.id));
   return { home: destinationId("dashboard"), primary, sections, destinations };
 }
 
