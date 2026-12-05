@@ -35,7 +35,7 @@ export function SalesMobileTopBar({
 }) {
   const homeHref = isSolo ? "/solo/dashboard" : "/sales/dashboard";
   const crmTheme = useCrmThemeOptional();
-  const { isRealEstate: realEstate, businessType, solarWorkflow } = useCompanyWorkspace();
+  const { isRealEstate: realEstate, businessType, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
   const wordmarkSrc =
     crmTheme?.theme === "light" ? "/segmiq-wordmark-black.png" : "/segmiq-wordmark.png";
 
@@ -70,7 +70,7 @@ export function SalesMobileTopBar({
         </button>
         <div className="min-w-0 flex-1 text-[14px] font-medium text-sales-text-primary">
           <ReMobileHeaderTitle
-            entries={resolveSalesNavItems(isSolo, businessType, { solarWorkflow })}
+            entries={resolveSalesNavItems(isSolo, businessType, { solarWorkflow, marketingWorkflow })}
             homeHref={homeHref}
             home={<span className="truncate">Today</span>}
             extra={[
@@ -88,7 +88,7 @@ export function SalesMobileTopBar({
     <header className="sales-mobile-top-bar sticky top-0 z-[30] shrink-0 items-center justify-between gap-2 border-b border-sales-border-subtle bg-sales-surface px-4 layout:hidden">
       {realEstate ? (
         <ReMobileHeaderTitle
-          entries={resolveSalesNavItems(isSolo, businessType, { solarWorkflow })}
+          entries={resolveSalesNavItems(isSolo, businessType, { solarWorkflow, marketingWorkflow })}
           homeHref={homeHref}
           home={wordmark}
           extra={[

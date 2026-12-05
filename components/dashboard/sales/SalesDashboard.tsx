@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { UserRole } from "@/types";
+import type { DealStage, UserRole } from "@/types";
 import { useSalesLogSheet } from "@/components/sales/SalesLogFab";
 import { useAddHubSheet } from "@/components/sales/AddToHubSheet";
 import { buildPerformance } from "@/lib/sales/sales-dashboard-view";
@@ -23,6 +23,7 @@ import { SalesCopilotDailyWorkspace } from "./SalesCopilotDailyWorkspace";
 import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { SolarToday } from "@/components/sales/solar/SolarToday";
 import { SolarPageBones } from "@/components/sales/solar/desk";
+import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 
 /** Action-oriented KPIs stay elevated; the rest demote to a dense strip. */
 const PRIMARY_KPI_IDS = new Set(["new-enquiries", "followups", "active-deals"]);
@@ -66,8 +67,15 @@ function SalesDashboardInner({
   const { openLogSheet, logSheetProps } = useSalesLogSheet();
   const { sheet } = logSheetProps(legacy.allActiveLeads);
   const isRealEstate = Boolean(data.realEstate && data.clientId);
-  const { solarWorkflow } = useCompanyWorkspace();
+  const { solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
   const solar = solarWorkflow && !isRealEstate;
+  const marketing = marketingWorkflow && !isRealEstate;
+  const pipelineSnapshot = marketing
+    ? data.pipelineSnapshot.map((stage) => ({
+        ...stage,
+        label: MARKETING_DEAL_STAGE_LABEL[stage.id as DealStage] ?? stage.label,
+      }))
+    : data.pipelineSnapshot;
   const router = useRouter();
   const { openAddHubSheet, addHubSheetProps } = useAddHubSheet();
   const { hubSheet } = addHubSheetProps(legacy.assignmentMode ?? "direct", { realEstate: isRealEstate });
@@ -163,6 +171,8 @@ function SalesDashboardInner({
             onAddLead={openAddHubSheet}
             toolbar
             demoGuest={demoGuest}
+            title={marketing ? "Today" : undefined}
+            breadcrumb={marketing ? "Marketing / Today" : undefined}
           />
 
           <SalesCopilotDailyWorkspace firstName={firstName} />
@@ -170,11 +180,12 @@ function SalesDashboardInner({
           {!data.hasAnyLeads && !data.hasAnyDeals ? (
             <div className="dashboard-panel dashboard-panel--attention overflow-hidden border-0 p-5 shadow-none">
               <p className="text-[15px] font-semibold text-sales-text-primary">
-                No enquiries or Deals yet
+                {marketing ? "No leads or deals yet" : "No enquiries or Deals yet"}
               </p>
               <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-sales-text-secondary">
-                New enquiries will appear here when assigned to you. Qualify them into Deals when a
-                genuine commercial opportunity is confirmed.
+                {marketing
+                  ? "New leads appear here when they are assigned to you. Open a deal once the company is a real opportunity."
+                  : "New enquiries will appear here when assigned to you. Qualify them into Deals when a genuine commercial opportunity is confirmed."}
                 {s?.role === "CLIENT_MANAGER" ? (
                   <>
                     {" "}
@@ -203,7 +214,7 @@ function SalesDashboardInner({
             ) : null}
           </div>
 
-          <PipelineSnapshotCard stages={data.pipelineSnapshot} />
+          <PipelineSnapshotCard stages={pipelineSnapshot} />
 
           {/* Asymmetric analytics: primary funnel + stacked secondary */}
           <div className="grid grid-cols-1 items-start gap-4 layout:grid-cols-12 layout:gap-5">

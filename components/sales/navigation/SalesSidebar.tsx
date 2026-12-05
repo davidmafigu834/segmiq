@@ -60,6 +60,7 @@ export function SalesSidebar({
   const items = resolveSalesNavItems(isSolo, businessType, { solarWorkflow, marketingWorkflow });
   const realEstate = isRealEstate(businessType);
   const solarGrouped = Boolean(solarWorkflow) && !realEstate;
+  const marketing = Boolean(marketingWorkflow) && !realEstate;
   const groups: Array<{ id: SalesNavSectionId; label: string; items: ReturnType<typeof salesNavItemsBySection> }> =
     salesNavSectionOrder(businessType, { solarWorkflow, marketingWorkflow }).map((id) => ({
       id,
@@ -67,7 +68,13 @@ export function SalesSidebar({
       items: salesNavItemsBySection(items, id),
     })).filter((group) => group.items.length > 0);
   const dashboardHref = isSolo ? "/solo/dashboard" : "/sales/dashboard";
-  const studio = realEstate || solarGrouped;
+  const studio = realEstate || solarGrouped || marketing;
+  const marketingGuide = [
+    { title: "Today", body: "Leads and deals that need a move today.", action: "Open Today", href: dashboardHref },
+    { title: "Leads", body: "New enquiries before they become deals.", action: "Open leads", href: "/sales/leads" },
+    { title: "Deals", body: "Discovery through proposal, negotiation, and close.", action: "Open deals", href: "/sales/pipeline" },
+    { title: "WhatsApp", body: "A conversation opens the same lead.", action: "Open WhatsApp", href: "/sales/inbox" },
+  ];
   const solarGuide = [
     { title: "Find a screen", body: "Press F, then type the page you need.", action: "Try Find", focusSearch: true },
     { title: "Today", body: "Overdue reminders, then reminders due today.", action: "Open Today", href: dashboardHref },
@@ -98,7 +105,7 @@ export function SalesSidebar({
           name={userName}
           personName={userName}
           userId={userId}
-          planBadge={planBadge ?? (solarGrouped ? { label: "Solar", overdue: false } : null)}
+          planBadge={planBadge ?? (marketing ? { label: "Marketing", overdue: false } : solarGrouped ? { label: "Solar", overdue: false } : null)}
           role={userRoleLabel}
           homeHref={dashboardHref}
           helpHref="/sales/training"
@@ -109,9 +116,9 @@ export function SalesSidebar({
           onClose={onCloseMobile}
           query={find}
           onQuery={setFind}
-          guide={solarGrouped ? solarGuide : undefined}
-          attentionBody={solarGrouped ? "A reminder is waiting on Today." : undefined}
-          status={solarGrouped ? "Solar installation" : undefined}
+          guide={marketing ? marketingGuide : solarGrouped ? solarGuide : undefined}
+          attentionBody={marketing || solarGrouped ? "A reminder is waiting on Today." : undefined}
+          status={marketing ? "Marketing agency" : solarGrouped ? "Solar installation" : undefined}
         >
           {visibleGroups.length === 0 ? <p className="re-sb-soon-block">No matches.</p> : (
             <ReSidebarSections
