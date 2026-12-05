@@ -708,6 +708,7 @@ function localBlogDevRewrite(path: string): string | null {
     "client",
     "sales",
     "dev",
+    "agency",
     "solo",
     "cloud",
     "blog",

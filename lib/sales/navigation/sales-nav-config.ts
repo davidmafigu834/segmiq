@@ -12,6 +12,7 @@ import {
   Files,
   FolderKanban,
   Funnel,
+  Briefcase,
   Layers,
   Package,
   KeyRound,
@@ -71,6 +72,7 @@ export type SalesNavIconId =
   | "viewings"
   | "commissions"
   | "marketing"
+  | "agency"
   | "funnels"
   | "customers"
   | "products"
@@ -162,6 +164,7 @@ export const SALES_NAV_LUCIDE: Record<Exclude<SalesNavIconId, "whatsapp">, Lucid
   transactions: Landmark,
   compliance: Shield,
   marketing: Megaphone,
+  agency: Briefcase,
   funnels: Funnel,
   customers: Users,
   products: Package,
@@ -538,11 +541,21 @@ const SOLAR_ONLY_ITEMS: SalesNavItemConfig[] = [
     mobileLabel: "Help",
     match: (p) => exactOrChild(p, "/sales/training"),
   },
+  {
+    id: "agency",
+    label: "Agency desk",
+    href: "/agency",
+    icon: "agency",
+    section: "tools",
+    mobileSlot: "more",
+    mobileLabel: "Agency",
+    match: (p) => exactOrChild(p, "/agency"),
+  },
 ];
 
 function applySolarSalesNavigation(items: SalesNavItemConfig[]): SalesNavItemConfig[] {
   const byId = new Map([...items, ...SOLAR_ONLY_ITEMS].map((item) => [item.id, item]));
-  return SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
+  const placed = SOLAR_SALES_ITEM_ORDER.flatMap((id) => {
     const item = byId.get(id);
     const place = SOLAR_SALES_PLACEMENT[id];
     if (!item || !place) return [];
@@ -554,6 +567,9 @@ function applySolarSalesNavigation(items: SalesNavItemConfig[]): SalesNavItemCon
       mobileSlot: place.mobileSlot,
     }];
   });
+  const agency = byId.get("agency");
+  if (!agency) return placed;
+  return [...placed, { ...agency, section: "tools", mobileSlot: "more" as const, mobileLabel: "Agency" }];
 }
 
 export function salesNavSectionOrder(
@@ -730,7 +746,7 @@ export function resolveSalesNavItems(
     match: (p) => exactOrChild(p, "/sales/compliance"),
   };
   const mapped = items.flatMap((item) => {
-    if (item.id === "quotes") return [];
+    if (item.id === "quotes" || item.id === "agency") return [];
     if (item.id === "projects" || item.id === "myWork") return [];
     if (item.id === "leads") {
       return [

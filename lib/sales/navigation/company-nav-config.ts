@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bot,
   Box,
+  Briefcase,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -75,6 +76,7 @@ export type CompanyNavIconId =
   | "offers"
   | "transactions"
   | "marketing"
+  | "agency"
   | "sources"
   | "website"
   | "compliance"
@@ -163,6 +165,7 @@ export const COMPANY_NAV_LUCIDE: Record<Exclude<CompanyNavIconId, "whatsapp">, L
   offers: Handshake,
   transactions: Landmark,
   marketing: Megaphone,
+  agency: Briefcase,
   sources: Radio,
   website: Globe,
   compliance: Shield,
@@ -434,6 +437,16 @@ export const COMPANY_NAVIGATION: CompanyNavItemConfig[] = [
     section: "tools",
     mobileSlot: "more",
     match: (p) => exactOrChild(p, "/client/reports"),
+  },
+  {
+    id: "agency",
+    label: "Agency desk",
+    href: "/agency",
+    icon: "agency",
+    section: "tools",
+    mobileSlot: "more",
+    mobileLabel: "Agency",
+    match: (p) => exactOrChild(p, "/agency"),
   },
   {
     id: "billing",
