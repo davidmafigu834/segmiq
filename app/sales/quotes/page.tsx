@@ -11,6 +11,7 @@ import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
 import { SolarPageBones } from "@/components/sales/solar/desk";
 import { SolarQuotesDesk } from "@/components/sales/solar/SolarQuotesDesk";
+import { MarketingProposals } from "@/components/sales/marketing/MarketingScreens";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -75,11 +76,11 @@ export default async function SalesQuotesPage() {
         breadcrumb={marketing ? "Marketing / Proposals" : "Sales / Quotations"}
         title={marketing ? "Proposals" : "Quotations"}
         description={marketing ? "Create and follow up on proposals for open deals." : solar ? "Open the quotation for a lead. Sending it is what moves that lead to Quote sent." : "Create, send and follow up on commercial offers for active Deals."}
-        showDefaultHeader={!solar}
+        showDefaultHeader={!solar && !marketing}
         searchPlaceholder="Search leads, customers, quotes..."
       >
         <Suspense fallback={<QuotesFallback solar={solar} />}>
-          {solar ? <SolarQuotesDesk /> : (
+          {marketing ? <MarketingProposals /> : solar ? <SolarQuotesDesk /> : (
             <SalesQuotesClient />
           )}
         </Suspense>

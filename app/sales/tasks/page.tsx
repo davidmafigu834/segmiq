@@ -9,6 +9,8 @@ import { SalesTasksClient } from "@/components/sales/tasks/SalesTasksClient";
 import { Skeleton } from "@/components/sales/ui";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import { redirectSolarSalesperson } from "@/lib/sales/solar-workflow/salesperson-home";
+import { companyUsesMarketingWorkflow } from "@/lib/sales/solar-workflow/service";
+import { MarketingActivities } from "@/components/sales/marketing/MarketingScreens";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,7 @@ export default async function SalesTasksPage() {
 
   const Layout = session.clientMode === "solo" ? SoloLayout : SalesLayout;
   const shell = await loadSalesShellProps(session);
+  const marketing = session.clientId ? await companyUsesMarketingWorkflow(session.clientId) : false;
 
   return (
     <Layout
@@ -45,14 +48,15 @@ export default async function SalesTasksPage() {
       <SalesAppShell
         {...shell}
         className="sales-tasks-page"
-        breadcrumb="Sales / Tasks"
-        title="Tasks"
+        breadcrumb={marketing ? "Marketing / Activities" : "Sales / Tasks"}
+        title={marketing ? "Activities" : "Tasks"}
         description="Know what needs attention now and keep every opportunity moving."
+        showDefaultHeader={!marketing}
         searchPlaceholder="Search leads, customers, tasks..."
         mobileFullBleed
       >
         <Suspense fallback={<TasksFallback />}>
-          <SalesTasksClient />
+          {marketing ? <MarketingActivities /> : <SalesTasksClient />}
         </Suspense>
       </SalesAppShell>
     </Layout>

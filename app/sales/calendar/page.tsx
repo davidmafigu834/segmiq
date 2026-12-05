@@ -10,6 +10,7 @@ import { adaptDealToCalendarEvent, adaptLeadsToCalendarEvents } from "@/lib/sale
 import { locationFromFormData } from "@/lib/sales/calendar/location";
 import type { CalendarDealOption, CalendarLeadRow } from "@/lib/sales/calendar/types";
 import { SalesCalendarPage } from "@/components/sales/calendar/SalesCalendarPage";
+import { MarketingCalendar, type CalendarEvent } from "@/components/sales/marketing/MarketingScreens";
 import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { SolarCalendarDesk, type SolarCalendarVisit } from "@/components/sales/solar/SolarCalendarDesk";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
@@ -92,6 +93,45 @@ export default async function SalesCalendarRoutePage({
           searchPlaceholder="Search leads, customers, quotes..."
         >
           <SolarCalendarDesk visits={visits} />
+        </SalesAppShell>
+      </SalesLayout>
+    );
+  }
+
+  if (session.clientId && (await readSalesWorkflowPreset(session.clientId)) === "MARKETING_AGENCY") {
+    const shell = await loadSalesShellProps(session);
+    const events: CalendarEvent[] = [];
+    if (!session.demoGuest) {
+      const supabase = createAdminClient();
+      const [leadsRes, dealsRes] = await Promise.all([
+        supabase.from("leads").select("id, name, follow_up_date").eq("assigned_to_id", session.userId).not("follow_up_date", "is", null).limit(200),
+        supabase.from("deals").select("id, name, next_action_at, next_action_label").eq("owner_id", session.userId).not("next_action_at", "is", null).limit(200),
+      ]);
+      for (const lead of leadsRes.data ?? []) {
+        if (!lead.follow_up_date) continue;
+        events.push({
+          id: `lead-${lead.id}`,
+          title: lead.name || "Lead follow-up",
+          meta: "Lead",
+          day: String(lead.follow_up_date).slice(0, 10),
+          href: `/sales/leads?lead=${lead.id}`,
+        });
+      }
+      for (const deal of dealsRes.data ?? []) {
+        if (!deal.next_action_at) continue;
+        events.push({
+          id: `deal-${deal.id}`,
+          title: deal.name || "Deal",
+          meta: deal.next_action_label || "Next step",
+          day: String(deal.next_action_at).slice(0, 10),
+          href: `/sales/pipeline?deal=${deal.id}`,
+        });
+      }
+    }
+    return (
+      <SalesLayout breadcrumb="Marketing / Calendar" pageTitle="Calendar" hideShellHeader hideShellSidebar contentFlush>
+        <SalesAppShell {...shell} breadcrumb="Marketing / Calendar" title="Calendar" showDefaultHeader={false} searchPlaceholder="Search leads, customers, quotes...">
+          <MarketingCalendar events={events} />
         </SalesAppShell>
       </SalesLayout>
     );

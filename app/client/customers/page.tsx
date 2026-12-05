@@ -6,6 +6,8 @@ import { getCompanyCustomersPageData } from "@/lib/sales/get-company-customers-p
 import { fetchSalesNavBadges } from "@/lib/sales/nav-badges";
 import { ClientManagerLayout } from "@/components/layouts/ClientManagerLayout";
 import { CompanyCustomersPage } from "@/components/dashboard/company/customers/CompanyCustomersPage";
+import { MarketingRegister, type MarketingRow } from "@/components/sales/marketing/MarketingScreens";
+import { readSalesWorkflowPreset } from "@/lib/sales/solar-workflow/service";
 import { CompanyCustomersPageSkeleton } from "@/components/dashboard/company/customers/CompanyCustomersPageSkeleton";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +67,40 @@ export default async function ClientCustomersPage({
   const pageData = presentation?.wonOnly
     ? { ...data, rows: data.rows.filter((row) => row.wonDeals > 0) }
     : data;
+  const marketing = (await readSalesWorkflowPreset(clientId)) === "MARKETING_AGENCY";
+
+  if (marketing) {
+    const source = presentation?.tab === "companies"
+      ? pageData.rows.filter((row) => row.customerType === "company")
+      : presentation?.wonOnly
+        ? pageData.rows
+        : pageData.rows.filter((row) => row.wonDeals > 0 || row.activeDeals > 0);
+    const rows: MarketingRow[] = source.map((row) => ({
+      id: row.id,
+      title: row.name,
+      meta: [row.primaryContactName, row.location].filter(Boolean).join(" · ") || "No contact",
+      stage: row.wonDeals > 0 ? "Client" : row.activeDeals > 0 ? "Open deal" : row.customerTypeLabel,
+      values: [row.industry || "—", row.customerValueLabel || "—"],
+      queues: ["all"],
+    }));
+    const title = presentation?.title ?? "Clients";
+    return (
+      <ClientManagerLayout breadcrumbPage={presentation?.breadcrumbPage ?? "CLIENTS"} pageTitle={title} hideShellHeader hideShellSidebar navClientId={clientId}>
+        <MarketingRegister
+          kicker="Accounts"
+          title={title}
+          detail={presentation?.description ?? "Companies with a won deal, and the ones still in an open deal."}
+          columns={["Company", "Status", "Industry", "Value"]}
+          rows={rows}
+          views={[{ id: "all", label: "All" }]}
+          searchPlaceholder="Search company or person"
+          noun="record"
+          emptyTitle="Nothing here yet."
+          emptyDetail="Records appear when a company or a won deal is on the desk."
+        />
+      </ClientManagerLayout>
+    );
+  }
 
   return (
     <ClientManagerLayout

@@ -1,5 +1,6 @@
 import { Head, RegisterList } from "@/components/sales/solar/desk";
 import { SolarSalesFrame } from "@/components/sales/solar/SolarSalesFrame";
+import { MarketingRegister } from "@/components/sales/marketing/MarketingScreens";
 import { listProducts } from "@/lib/products/service";
 import { loadPresetSalesPage } from "@/lib/sales/solar-workflow/salesperson-page";
 
@@ -33,20 +34,36 @@ export default async function SalesProductsPage() {
     };
   });
 
+  if (marketing) {
+    return (
+      <SolarSalesFrame shell={shell} title="Service catalogue" breadcrumb="Marketing / Service catalogue">
+        <MarketingRegister
+          kicker="Prices for new proposals"
+          title="Service catalogue"
+          detail="Changing a price does not rewrite an open deal or an old proposal."
+          columns={["Service", "Price"]}
+          rows={rows.map((row) => ({
+            id: row.id,
+            title: row.name,
+            meta: row.meta,
+            values: [row.fact],
+            queues: ["all"],
+          }))}
+          views={[{ id: "all", label: "Active" }]}
+          searchPlaceholder="Search a service"
+          noun="service"
+          emptyTitle="No services yet."
+          emptyDetail="Active services for this company show here."
+        />
+      </SolarSalesFrame>
+    );
+  }
+
   return (
-    <SolarSalesFrame shell={shell} title={marketing ? "Service catalogue" : "Products"} breadcrumb={marketing ? "Marketing / Service catalogue" : "Sales / Products"}>
+    <SolarSalesFrame shell={shell} title="Products" breadcrumb="Sales / Products">
       <div className="space-y-8">
-        <Head
-          kicker={marketing ? "Configuration" : "Products & stock"}
-          title={marketing ? "Service catalogue" : "Products"}
-          detail={marketing ? "Services you can put on a proposal." : "Panels, inverters, batteries, and services you can put on a quotation."}
-        />
-        <RegisterList
-          title="Catalogue"
-          rows={rows}
-          emptyTitle="No products yet"
-          emptyDetail="Active products for this company show here."
-        />
+        <Head kicker="Products & stock" title="Products" detail="Panels, inverters, batteries, and services you can put on a quotation." />
+        <RegisterList title="Catalogue" rows={rows} emptyTitle="No products yet" emptyDetail="Active products for this company show here." />
       </div>
     </SolarSalesFrame>
   );

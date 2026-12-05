@@ -24,6 +24,7 @@ import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContex
 import { SolarToday } from "@/components/sales/solar/SolarToday";
 import { SolarPageBones } from "@/components/sales/solar/desk";
 import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
+import { MarketingToday } from "@/components/sales/marketing/MarketingScreens";
 
 /** Action-oriented KPIs stay elevated; the rest demote to a dense strip. */
 const PRIMARY_KPI_IDS = new Set(["new-enquiries", "followups", "active-deals"]);
@@ -159,6 +160,12 @@ function SalesDashboardInner({
           />
       ) : solar ? (
         <SolarToday onAddLead={demoGuest ? undefined : () => router.push("/sales/leads?add=1")} />
+      ) : marketing ? (
+        <MarketingToday
+          firstName={firstName}
+          data={data}
+          onNewLead={demoGuest ? undefined : () => router.push("/sales/leads?add=1")}
+        />
       ) : (
         <>
           <DashboardHeader

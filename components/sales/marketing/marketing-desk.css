@@ -123,3 +123,105 @@
 }
 .mk-card strong { font-size: 14px; font-weight: 600; }
 .mk-card span { color: var(--sales-text-muted); font-size: 12px; }
+.mk-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--sales-border);
+  border-radius: 6px;
+  background: var(--sales-surface);
+}
+.mk-metric {
+  min-width: 0;
+  border: 0;
+  border-right: 1px solid var(--sales-border-subtle);
+  border-bottom: 1px solid var(--sales-border-subtle);
+  background: transparent;
+  padding: 14px 16px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mk-metric:hover { background: var(--sales-surface-hover); }
+.mk-metric strong { display: block; font-size: 24px; font-weight: 600; letter-spacing: -0.04em; line-height: 32px; }
+.mk-metric em { font-style: normal; color: var(--sales-text-muted); font-size: 12px; }
+.mk-panel {
+  border: 1px solid var(--sales-border);
+  border-radius: 12px;
+  background: var(--sales-surface);
+  padding: 16px;
+}
+.mk-panel h2 { margin: 0 0 10px; color: var(--sales-text-muted); font-size: 12px; font-weight: 600; line-height: 16px; }
+.mk-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.mk-facts dt { color: var(--sales-text-muted); font-size: 12px; font-weight: 600; }
+.mk-facts dd { margin: 2px 0 0; font-size: 14px; line-height: 20px; }
+.mk-next-when { margin: 4px 0 0; color: var(--sales-text-secondary); font-size: 13px; line-height: 18px; }
+.mk-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border: 0;
+  border-top: 1px solid var(--sales-border-subtle);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.mk-line { cursor: pointer; }
+button.mk-line:hover { background: var(--sales-surface-hover); }
+.mk-line-name { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+.mk-line-meta { display: block; margin-top: 2px; color: var(--sales-text-muted); font-size: 12px; line-height: 16px; }
+.mk-line-money { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-dash { display: grid; gap: 12px; }
+.mk-dash-main, .mk-dash-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.mk-deal-sum { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: var(--sales-text-secondary); font-size: 13px; }
+.mk-deal-sum b { color: var(--sales-text-primary); font-weight: 600; }
+.mk-bar { height: 8px; border-radius: 99px; background: var(--sales-border-subtle); }
+.mk-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--sales-text-primary); }
+.mk-stack { display: none; margin: 0; padding: 0; list-style: none; }
+.mk-cal { display: grid; gap: 12px; }
+.mk-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.mk-cal-dow { padding-bottom: 4px; color: var(--sales-text-muted); font-size: 11px; font-weight: 600; text-align: center; }
+.mk-cal-day {
+  display: flex;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 4px 2px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mk-cal-day[aria-pressed="true"] { border-color: var(--sales-border); background: var(--sales-surface); }
+.mk-cal-num { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.mk-cal-day.is-today .mk-cal-num { background: var(--sales-brand, #d4ff4f); color: var(--sales-brand-text, #14210a); }
+.mk-cal-dots { display: flex; min-height: 6px; gap: 3px; }
+.mk-cal-dot { width: 4px; height: 4px; border-radius: 99px; background: var(--sales-text-secondary); }
+.mk-cal-dot.is-over { background: var(--sales-danger-fg, var(--sales-danger)); }
+.mk-cal-nav, .mk-cal-agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mk-cal-nav button, .mk-cal-agenda-head button {
+  border: 0;
+  background: transparent;
+  color: var(--sales-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 960px) {
+  .mk-dash { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+@media (max-width: 767px) {
+  .mk-metrics { grid-template-columns: 1fr 1fr; }
+  .mk-stack { display: flex; flex-direction: column; gap: 8px; }
+  .mk-desk { display: none; }
+}
