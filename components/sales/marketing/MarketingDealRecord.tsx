@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { MarketingSheet, SheetActions } from "@/components/sales/marketing/MarketingSheet";
 import type { DealBoardItem } from "@/components/sales/pipeline/DealsBoard";
 import type { DealRow, DealStage } from "@/types";
 import "./marketing-desk.css";
@@ -146,7 +147,7 @@ export function MarketingDealRecord({
 
 type Commercial = {
   lines: { id: string; name: string; billing: string; price: number; quantity: number; discount_pct: number; currency: string }[];
-  contract: { status: string; starts_on: string | null; ends_on: string | null; file_name: string | null } | null;
+  contract: { status: string; starts_on: string | null; ends_on: string | null; terms: string | null; cancellation: string | null; file_name: string | null } | null;
   payments: { id: string; amount: number; currency: string; kind: string; recorded_on: string; note: string | null }[];
   proposals: { id: string; quote_number: string | null; revision_number: number | null; status: string; total: number | null; currency: string | null; revision_note: string | null }[];
   contractValue: number | null;
@@ -154,16 +155,33 @@ type Commercial = {
 
 function DealCommercial({ dealId }: { dealId: string }) {
   const [data, setData] = useState<Commercial | null>(null);
+  const [sheet, setSheet] = useState<null | "service" | "contract" | "payment">(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<"invoice" | "received">("invoice");
+  const [note, setNote] = useState("");
+  const [contractStatus, setContractStatus] = useState<"preparing" | "issued" | "signed">("preparing");
+  const [startsOn, setStartsOn] = useState("");
+  const [endsOn, setEndsOn] = useState("");
+  const [terms, setTerms] = useState("");
+  const [cancellation, setCancellation] = useState("");
+  const [fileName, setFileName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function reload() {
     const res = await fetch(`/api/deals/${dealId}/commercial`);
     if (!res.ok) return;
-    setData(await res.json() as Commercial);
+    const next = await res.json() as Commercial;
+    setData(next);
+    if (next.contract) {
+      setContractStatus(next.contract.status as "preparing" | "issued" | "signed");
+      setStartsOn(next.contract.starts_on ?? "");
+      setEndsOn(next.contract.ends_on ?? "");
+      setTerms(next.contract.terms ?? "");
+      setCancellation(next.contract.cancellation ?? "");
+      setFileName(next.contract.file_name ?? "");
+    }
   }
 
   useEffect(() => {
@@ -202,11 +220,7 @@ function DealCommercial({ dealId }: { dealId: string }) {
             <p className="mk-line-money">{line.price} {line.currency}</p>
           </div>
         ))}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input className="mk-field" value={name} onChange={(event) => setName(event.target.value)} placeholder="Service" aria-label="Service name" />
-          <input className="mk-field" value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" placeholder="Price" aria-label="Service price" />
-          <button type="button" className={inkBtn} onClick={() => { if (!name.trim()) return; void save({ record: "line", name: name.trim(), price: Number(price) || 0 }).then(() => { setName(""); setPrice(""); }); }}>Add service</button>
-        </div>
+        <button type="button" className={`${lineBtn} mt-3`} onClick={() => setSheet("service")}>Add service</button>
       </section>
       <section className="mk-panel">
         <h2>Proposal</h2>
@@ -231,19 +245,56 @@ function DealCommercial({ dealId }: { dealId: string }) {
         <p className="mk-next-when">Contracted {data?.contractValue == null ? "not set" : data.contractValue} · invoiced {invoiced} · received {received}</p>
         <p className="mt-2 text-[14px]">Contract {data?.contract?.status || "none"}{data?.contract?.file_name ? ` · ${data.contract.file_name}` : ""}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(["preparing", "issued", "signed"] as const).map((status) => (
-            <button key={status} type="button" className={data?.contract?.status === status ? inkBtn : lineBtn} onClick={() => void save({ record: "contract", status })}>{status}</button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <select className="mk-field" value={kind} aria-label="Payment kind" onChange={(event) => setKind(event.target.value as "invoice" | "received")}>
-            <option value="invoice">Invoice</option>
-            <option value="received">Received</option>
-          </select>
-          <input className="mk-field" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Amount" aria-label="Amount" />
-          <button type="button" className={inkBtn} onClick={() => { void save({ record: "payment", kind, amount: Number(amount) || 0 }).then(() => setAmount("")); }}>Record</button>
+          <button type="button" className={lineBtn} onClick={() => setSheet("contract")}>{data?.contract ? "Update contract" : "Create contract"}</button>
+          <button type="button" className={lineBtn} onClick={() => setSheet("payment")}>Record invoice or payment</button>
         </div>
       </section>
+      {sheet === "service" ? (
+        <MarketingSheet title="Add to the deal" detail="The price is copied now. A later catalogue change does not rewrite this deal." onClose={() => setSheet(null)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); if (!name.trim()) return; void save({ record: "line", name: name.trim(), price: Number(price) || 0 }).then(() => { setName(""); setPrice(""); setSheet(null); }); }}>
+            <label className="so-label">Service<input className="so-field" value={name} onChange={(event) => setName(event.target.value)} /></label>
+            <label className="so-label">Price<input className="so-field" value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" /></label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Add service" onClose={() => setSheet(null)} />
+          </form>
+        </MarketingSheet>
+      ) : null}
+      {sheet === "contract" ? (
+        <MarketingSheet title="Contract" detail="Electronic signature is not connected. Record the status and the file name you already have." onClose={() => setSheet(null)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); void save({ record: "contract", status: contractStatus, starts_on: startsOn || null, ends_on: endsOn || null, terms: terms || null, cancellation: cancellation || null, file_name: fileName || null }).then(() => setSheet(null)); }}>
+            <label className="so-label">Status
+              <select className="so-field" value={contractStatus} onChange={(event) => setContractStatus(event.target.value as "preparing" | "issued" | "signed")}>
+                <option value="preparing">Preparing</option>
+                <option value="issued">Issued</option>
+                <option value="signed">Signed</option>
+              </select>
+            </label>
+            <label className="so-label">Start<input className="so-field" type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} /></label>
+            <label className="so-label">End<input className="so-field" type="date" value={endsOn} onChange={(event) => setEndsOn(event.target.value)} /></label>
+            <label className="so-label">Payment terms<input className="so-field" value={terms} onChange={(event) => setTerms(event.target.value)} /></label>
+            <label className="so-label">Cancellation<input className="so-field" value={cancellation} onChange={(event) => setCancellation(event.target.value)} /></label>
+            <label className="so-label">Signed file name<span className="so-hint">The name is stored. The file is not uploaded.</span><input className="so-field" value={fileName} onChange={(event) => setFileName(event.target.value)} /></label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Save contract" onClose={() => setSheet(null)} />
+          </form>
+        </MarketingSheet>
+      ) : null}
+      {sheet === "payment" ? (
+        <MarketingSheet title="Invoice or payment" detail="An invoice is not a payment. Received money is recorded on its own line." onClose={() => setSheet(null)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); void save({ record: "payment", kind, amount: Number(amount) || 0, note: note || null }).then(() => { setAmount(""); setNote(""); setSheet(null); }); }}>
+            <label className="so-label">Kind
+              <select className="so-field" value={kind} onChange={(event) => setKind(event.target.value as "invoice" | "received")}>
+                <option value="invoice">Invoice issued</option>
+                <option value="received">Payment received</option>
+              </select>
+            </label>
+            <label className="so-label">Amount<input className="so-field" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" /></label>
+            <label className="so-label">Note<input className="so-field" value={note} onChange={(event) => setNote(event.target.value)} /></label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Save" onClose={() => setSheet(null)} />
+          </form>
+        </MarketingSheet>
+      ) : null}
     </div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { limeBtn } from "@/components/sales/solar/desk";
+import { MarketingSheet, SheetActions } from "@/components/sales/marketing/MarketingSheet";
 import type { LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
 import type { LeadStatus } from "@/types";
 import "./marketing-desk.css";
@@ -33,6 +34,7 @@ export function MarketingLeadRecord({
   const [status, setStatus] = useState<LeadStatus>(row.status);
   const [followUp, setFollowUp] = useState(row.followUpDate?.slice(0, 10) ?? "");
   const [note, setNote] = useState("");
+  const [closeOn, setCloseOn] = useState("");
   const [sheet, setSheet] = useState<null | "call" | "convert">(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,7 +130,11 @@ export function MarketingLeadRecord({
     const res = await fetch(`/api/leads/${row.id}/create-deal`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: row.company || row.name || "Deal", stage: "QUALIFIED" }),
+      body: JSON.stringify({
+        name: row.company || row.name || "Deal",
+        stage: "QUALIFIED",
+        expectedDecisionAt: closeOn || null,
+      }),
     });
     setBusy(false);
     if (!res.ok) {
@@ -208,24 +214,28 @@ export function MarketingLeadRecord({
         </aside>
       </div>
       {sheet === "call" ? (
-        <section className="mk-panel">
-          <h2>Log a call</h2>
-          <textarea className="mk-field mt-2" style={{ height: 88, paddingTop: 8 }} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was said" aria-label="Call note" />
-          <div className="mt-3 flex gap-2">
-            <button type="button" className={inkBtn} disabled={busy} onClick={() => void logCall()}>Save call</button>
-            <button type="button" className={lineBtn} onClick={() => setSheet(null)}>Cancel</button>
-          </div>
-        </section>
+        <MarketingSheet title="Log a call" kicker={row.company || row.name || "Lead"} detail="This stays on the lead. Nothing is sent." onClose={() => setSheet(null)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); void logCall(); }}>
+            <label className="so-label">
+              What was said
+              <textarea className="so-field" value={note} onChange={(event) => setNote(event.target.value)} placeholder="What they said, and what you agreed." />
+            </label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Save call" busy={busy} onClose={() => setSheet(null)} />
+          </form>
+        </MarketingSheet>
       ) : null}
       {sheet === "convert" ? (
-        <section className="mk-panel">
-          <h2>Convert to deal</h2>
-          <p className="mk-next-when">This writes a deal on the live pipeline and marks the lead converted.</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className={limeBtn} disabled={busy} onClick={() => void convert()}>Create deal</button>
-            <button type="button" className={lineBtn} onClick={() => setSheet(null)}>Cancel</button>
-          </div>
-        </section>
+        <MarketingSheet title="Convert to deal" kicker={row.company || row.name || "Lead"} detail="The lead, company, contact and owner stay linked. A second conversion is refused." onClose={() => setSheet(null)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); void convert(); }}>
+            <label className="so-label">
+              Expected close
+              <input className="so-field" type="date" value={closeOn} onChange={(event) => setCloseOn(event.target.value)} />
+            </label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Create deal" busy={busy} onClose={() => setSheet(null)} />
+          </form>
+        </MarketingSheet>
       ) : null}
     </div>
   );

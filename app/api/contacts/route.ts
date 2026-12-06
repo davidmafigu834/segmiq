@@ -41,6 +41,8 @@ const bodySchema = z.object({
   primaryContactName: z.string().max(200).optional(),
   industry: z.string().max(200).optional(),
   location: z.string().max(300).optional(),
+  company: z.string().max(200).optional(),
+  whatsapp: z.string().max(40).optional(),
   source: z.string().min(1).max(80),
   notes: z.string().max(5000).optional(),
   projectType: z.string().max(200).optional(),
@@ -193,7 +195,7 @@ export async function POST(req: Request) {
         location: b.location?.trim() || null,
         customer_type: b.type === "customer" ? b.customerType : null,
         primary_contact_name: b.type === "customer" ? b.primaryContactName?.trim() || null : null,
-        industry: b.type === "customer" ? b.industry?.trim() || null : null,
+        industry: b.industry?.trim() || null,
         relationship_owner_id: b.type === "customer" ? b.assigneeId ?? null : null,
       })
       .select("id")
@@ -253,6 +255,10 @@ export async function POST(req: Request) {
     Phone: normalizedPhone,
   };
   if (emailTrim) formData.Email = emailTrim;
+  if (b.company?.trim()) formData.company = b.company.trim();
+  if (b.industry?.trim()) formData.Industry = b.industry.trim();
+  if (b.location?.trim()) formData.Location = b.location.trim();
+  if (b.whatsapp?.trim()) formData.WhatsApp = b.whatsapp.trim();
   if (b.budget?.trim()) formData.Budget = b.budget.trim();
   if (b.projectType?.trim()) formData["Project type"] = b.projectType.trim();
   if (b.notes?.trim()) formData.Notes = b.notes.trim();

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AddToHubSheet } from "@/components/sales/AddToHubSheet";
+import { MarketingCreateSheet } from "@/components/sales/marketing/MarketingCreateSheet";
 import { Bones, Head, inkBtn, lineBtn } from "@/components/sales/solar/desk";
 import { MarketingLeadRecord } from "@/components/sales/marketing/MarketingLeadRecord";
 import type { LeadsDirectoryPayload, LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
@@ -88,7 +88,7 @@ function LeadCard({ row, showStage = false, onOpen }: { row: LeadDirectoryRow; s
 }
 
 export function MarketingSalesLeads({
-  assignmentMode = "direct",
+  assignmentMode: _assignmentMode = "direct",
 }: {
   assignmentMode?: "direct" | "pool" | "round_robin";
 }) {
@@ -327,10 +327,7 @@ export function MarketingSalesLeads({
         </>
       )}
       {addOpen ? (
-        <AddToHubSheet
-          assignmentMode={assignmentMode}
-          mode="salesperson"
-          defaultType="lead"
+        <MarketingCreateSheet
           onClose={() => setAddOpen(false)}
           onSuccess={() => {
             setAddOpen(false);

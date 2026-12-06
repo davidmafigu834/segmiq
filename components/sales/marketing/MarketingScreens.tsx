@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bones, Head, inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { MarketingSheet, SheetActions } from "@/components/sales/marketing/MarketingSheet";
 import type { SalesDashboardData } from "@/lib/sales/get-sales-dashboard-data";
 import type { QuoteListRow, QuotesPayload } from "@/lib/sales/quotes/types";
 import type { LeadsDirectoryPayload, LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
@@ -362,17 +363,22 @@ export function MarketingActivities() {
         </ul>
       )}
       {creating ? (
-        <section className="mk-panel">
-          <h2>Log activity</h2>
-          <select className="mk-field mt-2" value={leadId} aria-label="Lead" onChange={(event) => setLeadId(event.target.value)}>
-            {leadChoices.map((lead) => <option key={lead.id} value={lead.id}>{lead.company || lead.name || "Lead"}</option>)}
-          </select>
-          <textarea className="mk-field mt-2" style={{ height: 88, paddingTop: 8 }} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What happened" aria-label="Activity note" />
-          <div className="mt-3 flex gap-2">
-            <button type="button" className={inkBtn} onClick={() => void logActivity()}>Save</button>
-            <button type="button" className={lineBtn} onClick={() => setCreating(false)}>Cancel</button>
-          </div>
-        </section>
+        <MarketingSheet title="Log a call" kicker="Activities" detail="This stays on the lead. Nothing is sent." onClose={() => setCreating(false)}>
+          <form className="so-form" onSubmit={(event) => { event.preventDefault(); void logActivity(); }}>
+            <label className="so-label">
+              On this record
+              <select className="so-field" value={leadId} aria-label="Lead" onChange={(event) => setLeadId(event.target.value)}>
+                {leadChoices.map((lead) => <option key={lead.id} value={lead.id}>{lead.company || lead.name || "Lead"}</option>)}
+              </select>
+            </label>
+            <label className="so-label">
+              Notes
+              <textarea className="so-field" value={note} onChange={(event) => setNote(event.target.value)} placeholder="What they said, and what you agreed." />
+            </label>
+            {error ? <p className="so-alert" role="alert">{error}</p> : null}
+            <SheetActions submitLabel="Save" onClose={() => setCreating(false)} />
+          </form>
+        </MarketingSheet>
       ) : null}
     </div>
   );
