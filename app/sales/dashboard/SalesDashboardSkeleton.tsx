@@ -6,8 +6,8 @@ import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { SolarPageBones } from "@/components/sales/solar/desk";
 
 export default function SalesDashboardSkeleton() {
-  const { isRealEstate, solarWorkflow } = useCompanyWorkspace();
-  if (solarWorkflow && !isRealEstate) {
+  const { isRealEstate, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
+  if ((solarWorkflow || marketingWorkflow) && !isRealEstate) {
     return (
       <SalesAppShell
         userName=""

@@ -16,8 +16,8 @@ import { MarketingProposals } from "@/components/sales/marketing/MarketingScreen
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-function QuotesFallback({ solar = false }: { solar?: boolean }) {
-  if (solar) return <SolarPageBones label="Loading quotations" />;
+function QuotesFallback({ solar = false, marketing = false }: { solar?: boolean; marketing?: boolean }) {
+  if (solar || marketing) return <SolarPageBones label={marketing ? "Loading proposals" : "Loading quotations"} />;
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -79,7 +79,7 @@ export default async function SalesQuotesPage() {
         showDefaultHeader={!solar && !marketing}
         searchPlaceholder="Search leads, customers, quotes..."
       >
-        <Suspense fallback={<QuotesFallback solar={solar} />}>
+        <Suspense fallback={<QuotesFallback solar={solar} marketing={marketing} />}>
           {marketing ? <MarketingProposals /> : solar ? <SolarQuotesDesk /> : <SalesQuotesClient />}
         </Suspense>
       </SalesAppShell>

@@ -7,6 +7,7 @@ import { SoloLayout } from "@/components/layouts/SoloLayout";
 import { SalesAppShell } from "@/components/sales/shell/SalesAppShell";
 import { SalesTasksClient } from "@/components/sales/tasks/SalesTasksClient";
 import { Skeleton } from "@/components/sales/ui";
+import { SolarPageBones } from "@/components/sales/solar/desk";
 import { loadSalesShellProps } from "@/lib/sales/sales-shell-props";
 import { redirectSolarSalesperson } from "@/lib/sales/solar-workflow/salesperson-home";
 import { companyUsesMarketingWorkflow } from "@/lib/sales/solar-workflow/service";
@@ -14,7 +15,8 @@ import { MarketingActivities } from "@/components/sales/marketing/MarketingScree
 
 export const dynamic = "force-dynamic";
 
-function TasksFallback() {
+function TasksFallback({ marketing = false }: { marketing?: boolean }) {
+  if (marketing) return <SolarPageBones label="Loading activities" />;
   return (
     <div className="space-y-3 px-4">
       <Skeleton className="h-10 w-full max-w-xl rounded-sales-md" />
@@ -55,7 +57,7 @@ export default async function SalesTasksPage() {
         searchPlaceholder="Search leads, customers, tasks..."
         mobileFullBleed
       >
-        <Suspense fallback={<TasksFallback />}>
+        <Suspense fallback={<TasksFallback marketing={marketing} />}>
           {marketing ? <MarketingActivities /> : <SalesTasksClient />}
         </Suspense>
       </SalesAppShell>

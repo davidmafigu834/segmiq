@@ -17,8 +17,8 @@ import { companyUsesMarketingWorkflow, companyUsesSolarWorkflow } from "@/lib/sa
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-function LeadsFallback({ solar = false }: { solar?: boolean }) {
-  if (solar) return <SolarPageBones label="Loading leads" />;
+function LeadsFallback({ solar = false, marketing = false }: { solar?: boolean; marketing?: boolean }) {
+  if (solar || marketing) return <SolarPageBones label="Loading leads" />;
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -80,7 +80,7 @@ export default async function SalesLeadsDirectoryPage() {
         showDefaultHeader={!solar && !marketing}
         searchPlaceholder="Search leads, customers, quotes..."
       >
-        <Suspense fallback={<LeadsFallback solar={solar} />}>
+        <Suspense fallback={<LeadsFallback solar={solar} marketing={marketing} />}>
           {marketing ? (
             <MarketingSalesLeads assignmentMode={assignmentMode} />
           ) : solar ? (

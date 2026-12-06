@@ -43,8 +43,8 @@ function SolarSalesLoading() {
 }
 
 export default function SalesLoading() {
-  const { isRealEstate, solarWorkflow } = useCompanyWorkspace();
-  if (solarWorkflow && !isRealEstate) return <SolarSalesLoading />;
+  const { isRealEstate, solarWorkflow, marketingWorkflow } = useCompanyWorkspace();
+  if ((solarWorkflow || marketingWorkflow) && !isRealEstate) return <SolarSalesLoading />;
   if (isRealEstate) return <RealEstateSalesLoading />;
 
   return (

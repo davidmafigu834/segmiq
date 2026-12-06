@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Head, inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { Bones, Head, inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
 import type { SalesDashboardData } from "@/lib/sales/get-sales-dashboard-data";
 import type { QuoteListRow, QuotesPayload } from "@/lib/sales/quotes/types";
 import type { LeadsDirectoryPayload, LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
@@ -326,7 +326,7 @@ export function MarketingActivities() {
         ))}
       </div>
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
-      {loading ? <p className="mk-next-when">Loading activities</p> : rows.length === 0 ? (
+      {loading ? <section className="overflow-hidden rounded-[6px] border border-sales-border bg-sales-surface"><Bones /></section> : rows.length === 0 ? (
         <div className="mk-panel">
           <p className="text-[15px] font-semibold">Nothing in this view.</p>
           <p className="mk-next-when">Log a call or a follow-up against a lead.</p>
@@ -561,7 +561,7 @@ export function MarketingProposals() {
         {listed > 0 ? <> · <b className="font-semibold text-sales-text-primary">{new Intl.NumberFormat("en-US", { style: "currency", currency: visible.find((quote) => quote.currency)?.currency || "USD", maximumFractionDigits: 0 }).format(listed)}</b></> : null}
       </p>
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
-      {loading ? <p className="mk-next-when">Loading proposals</p> : visible.length === 0 ? (
+      {loading ? <section className="overflow-hidden rounded-[6px] border border-sales-border bg-sales-surface"><Bones /></section> : visible.length === 0 ? (
         <div className="mk-panel">
           <p className="text-[15px] font-semibold">Nothing in this view.</p>
           <p className="mk-next-when">A proposal appears here after it is created on a deal.</p>

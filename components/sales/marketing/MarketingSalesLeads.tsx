@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AddToHubSheet } from "@/components/sales/AddToHubSheet";
-import { Head, inkBtn, lineBtn } from "@/components/sales/solar/desk";
+import { Bones, Head, inkBtn, lineBtn } from "@/components/sales/solar/desk";
 import { MarketingLeadRecord } from "@/components/sales/marketing/MarketingLeadRecord";
 import type { LeadsDirectoryPayload, LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
 import type { LeadStatus } from "@/types";
@@ -224,7 +224,7 @@ export function MarketingSalesLeads({
         </div>
       ) : null}
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
-      {loading ? <p className="text-[14px] text-sales-text-secondary">Loading leads</p> : visible.length === 0 ? (
+      {loading ? <section className="overflow-hidden rounded-[6px] border border-sales-border bg-sales-surface"><Bones /></section> : visible.length === 0 ? (
         <div className="rounded-[12px] border border-sales-border bg-sales-surface px-4 py-8">
           <p className="text-[15px] font-semibold">Nothing in this view.</p>
           <p className="mt-1 text-[14px] text-sales-text-secondary">Try another view, or clear the search.</p>
