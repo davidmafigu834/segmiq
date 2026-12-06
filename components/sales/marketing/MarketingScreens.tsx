@@ -84,9 +84,17 @@ export function MarketingRegister({
             {visible.map((row) => (
               <li key={row.id}>
                 <RowLink row={row} className="mk-card">
-                  <strong>{row.title}</strong>
-                  <span>{row.meta}</span>
-                  {row.stage ? <span className="mk-stage">{row.stage}</span> : null}
+                  <span className="mk-card-top">
+                    <span className="mk-card-who">
+                      <span className="mk-card-co">{row.title}</span>
+                      <span className="mk-card-person">{row.meta}</span>
+                    </span>
+                    {row.values[0] ? <span className="mk-card-money">{row.values[0]}</span> : null}
+                  </span>
+                  <span className="mk-card-meta">
+                    {row.stage ? <span>{row.stage}</span> : null}
+                    {row.values.slice(1).filter(Boolean).map((value) => <span key={value}>{value}</span>)}
+                  </span>
                 </RowLink>
               </li>
             ))}
@@ -322,7 +330,10 @@ export function MarketingActivities() {
       <Head kicker={String(tasks.length)} title="Activities" detail="Calls, meetings, follow-ups and notes. Completing one clears the follow-up date on the lead." action="Log activity" onAction={() => setCreating(true)} />
       <div className="mk-views" role="toolbar" aria-label="Activity views">
         {ACTIVITY_VIEWS.map((view) => (
-          <button key={view.id} type="button" className="mk-view" aria-pressed={filter === view.id} onClick={() => setFilter(view.id)}>{view.label}</button>
+          <button key={view.id} type="button" className="mk-view" aria-pressed={filter === view.id} onClick={() => setFilter(view.id)}>
+            {view.label}
+            <b>{view.id === "all" ? tasks.length : tasks.filter((task) => taskQueue(task, today) === view.id).length}</b>
+          </button>
         ))}
       </div>
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
@@ -437,6 +448,10 @@ export function MarketingCalendar({ events }: { events: CalendarEvent[] }) {
                 <span className="mk-cal-num">{Number(cell.slice(8))}</span>
                 <span className="mk-cal-dots" aria-hidden>
                   {onDay(cell).slice(0, 3).map((event) => <span key={event.id} className={event.day < today ? "mk-cal-dot is-over" : "mk-cal-dot"} />)}
+                </span>
+                <span className="mk-cal-pills">
+                  {onDay(cell).slice(0, 2).map((event) => <span key={event.id} className={event.day < today ? "mk-cal-pill is-over" : "mk-cal-pill"}>{event.title}</span>)}
+                  {onDay(cell).length > 2 ? <span className="mk-cal-more">+{onDay(cell).length - 2}</span> : null}
                 </span>
               </button>
             ) : <span key={`pad-${index}`} />)}
@@ -556,9 +571,9 @@ export function MarketingProposals() {
           </select>
         </label>
       </div>
-      <p className="text-[13px] text-sales-text-secondary">
-        <b className="font-semibold text-sales-text-primary">{visible.length}</b> {visible.length === 1 ? "proposal" : "proposals"}
-        {listed > 0 ? <> · <b className="font-semibold text-sales-text-primary">{new Intl.NumberFormat("en-US", { style: "currency", currency: visible.find((quote) => quote.currency)?.currency || "USD", maximumFractionDigits: 0 }).format(listed)}</b></> : null}
+      <p className="mk-deal-sum">
+        <span><b>{visible.length}</b> {visible.length === 1 ? "proposal" : "proposals"}</span>
+        {listed > 0 ? <span><b>{new Intl.NumberFormat("en-US", { style: "currency", currency: visible.find((quote) => quote.currency)?.currency || "USD", maximumFractionDigits: 0 }).format(listed)}</b></span> : null}
       </p>
       {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
       {loading ? <section className="overflow-hidden rounded-[6px] border border-sales-border bg-sales-surface"><Bones /></section> : visible.length === 0 ? (
@@ -567,7 +582,24 @@ export function MarketingProposals() {
           <p className="mk-next-when">A proposal appears here after it is created on a deal.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
+        <>
+        <ul className="mk-stack">
+          {visible.map((quote) => (
+            <li key={quote.id}>
+              <button type="button" className="mk-card" onClick={() => router.push(`/sales/quotes/${quote.id}`)}>
+                <span className="mk-card-top">
+                  <span className="mk-card-who">
+                    <span className="mk-card-co">{quote.customerSecondary || quote.customerName || "Proposal"}</span>
+                    <span className="mk-card-person">{quote.quoteNumber || "No number"}</span>
+                  </span>
+                  <span className="mk-card-money">{quote.total == null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: quote.currency || "USD", maximumFractionDigits: 0 }).format(quote.total)}</span>
+                </span>
+                <span className="mk-card-meta"><span>{quote.effectiveStatus.replaceAll("_", " ").toLowerCase()}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="mk-desk overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
           <table className="mk-table">
             <thead>
               <tr>
@@ -594,6 +626,7 @@ export function MarketingProposals() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

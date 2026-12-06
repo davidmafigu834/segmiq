@@ -171,33 +171,24 @@ export function MarketingLeadRecord({
         {status !== "CONVERTED_TO_DEAL" && status !== "NOT_QUALIFIED" ? <button type="button" onClick={() => void move("NOT_QUALIFIED")}>Disqualify</button> : null}
         {status !== "QUALIFIED" && status !== "CONVERTED_TO_DEAL" ? <button type="button" onClick={() => void move("QUALIFIED")}>Mark qualified</button> : null}
       </div>
-      <div className="mk-dash">
-        <aside className="mk-panel">
-          <h2>Next</h2>
-          <label className="mk-next-when" htmlFor="lead-follow">Follow-up</label>
-          <input id="lead-follow" className="mk-field mt-2" type="date" value={followUp} onChange={(event) => void saveFollowUp(event.target.value)} />
-        </aside>
-        <div className="mk-dash-main">
+      <div className="mk-rec-grid">
+        <div className="mk-rec-main">
           <section className="mk-panel">
             <h2>Contact</h2>
-            <p className="text-[16px] font-semibold">{row.name || "No contact"}</p>
-            <div className="mt-2 flex flex-col gap-1 text-[14px]">
+            <p className="mk-person-name">{row.name || "No contact"}</p>
+            <div className="mk-person-links">
               {row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : null}
               {row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : null}
             </div>
           </section>
           <section className="mk-panel">
             <h2>Qualification</h2>
-            <ul className="mt-2 space-y-2">
-              {QUALIFICATION.map(([key, label]) => (
-                <li key={key}>
-                  <label className="flex items-center gap-2 text-[14px]">
-                    <input type="checkbox" checked={checks[key]} onChange={(event) => void toggleCheck(key, event.target.checked)} />
-                    {label}
-                  </label>
-                </li>
-              ))}
-            </ul>
+            {QUALIFICATION.map(([key, label]) => (
+              <button key={key} type="button" className="mk-check" aria-pressed={checks[key]} onClick={() => void toggleCheck(key, !checks[key])}>
+                <span className="mk-check-box" aria-hidden>{checks[key] ? "✓" : ""}</span>
+                {label}
+              </button>
+            ))}
           </section>
           <section className="mk-panel">
             <h2>Business</h2>
@@ -209,6 +200,12 @@ export function MarketingLeadRecord({
             </dl>
           </section>
         </div>
+        <aside className={`mk-next${followUp && followUp < new Date().toISOString().slice(0, 10) ? " is-over" : followUp === new Date().toISOString().slice(0, 10) ? " is-today" : ""}`}>
+          <h2>Next</h2>
+          <p className="mk-next-title">{!followUp ? "No follow-up is scheduled." : followUp < new Date().toISOString().slice(0, 10) ? "Overdue" : followUp === new Date().toISOString().slice(0, 10) ? "Today" : followUp}</p>
+          <label className="mk-next-when" htmlFor="lead-follow">Follow-up</label>
+          <input id="lead-follow" className="mk-field mt-2" type="date" value={followUp} onChange={(event) => void saveFollowUp(event.target.value)} />
+        </aside>
       </div>
       {sheet === "call" ? (
         <section className="mk-panel">

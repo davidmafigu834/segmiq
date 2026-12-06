@@ -304,6 +304,44 @@ button.mk-line:hover { background: var(--sales-surface-hover); }
 .mk-cal-dots { display: flex; min-height: 6px; gap: 3px; }
 .mk-cal-dot { width: 4px; height: 4px; border-radius: 99px; background: var(--sales-text-secondary); }
 .mk-cal-dot.is-over { background: var(--sales-danger-fg, var(--sales-danger)); }
+.mk-cal-pills, .mk-cal-more { display: none; }
+.mk-person-name { margin: 0; font-size: 16px; font-weight: 600; line-height: 22px; }
+.mk-person-links { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 14px; line-height: 20px; }
+.mk-person-links a { color: inherit; text-decoration: none; }
+.mk-check {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border: 0;
+  border-top: 1px solid var(--sales-border-subtle);
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.mk-check:first-child { border-top: 0; }
+.mk-check-box {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--sales-border);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+.mk-check[aria-pressed="true"] .mk-check-box {
+  border-color: var(--sales-text-primary);
+  background: var(--sales-text-primary);
+  color: var(--sales-surface);
+}
 .mk-cal-nav, .mk-cal-agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mk-cal-nav button, .mk-cal-agenda-head button {
   border: 0;
@@ -319,6 +357,24 @@ button.mk-line:hover { background: var(--sales-surface-hover); }
   .mk-rec-grid { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
   .mk-rec-main { grid-column: 1; grid-row: 1; }
   .mk-next { position: sticky; top: 12px; grid-column: 2; grid-row: 1; }
+  .mk-cal { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .mk-cal > .mk-panel { position: sticky; top: 12px; }
+  .mk-cal-day { align-items: stretch; min-height: 78px; }
+  .mk-cal-dots { display: none; }
+  .mk-cal-pills { display: grid; gap: 2px; min-width: 0; }
+  .mk-cal-pill, .mk-cal-more {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: left;
+  }
+  .mk-cal-pill { border-radius: 4px; background: var(--sales-bg); padding: 1px 4px; }
+  .mk-cal-pill.is-over { color: var(--sales-danger-fg, var(--sales-danger)); }
+  .mk-cal-more { color: var(--sales-text-muted); padding: 0 4px; }
 }
 .mk-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .mk-rec { display: flex; flex-direction: column; gap: 16px; }

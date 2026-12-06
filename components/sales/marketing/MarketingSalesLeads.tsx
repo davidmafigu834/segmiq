@@ -51,12 +51,40 @@ function stageClass(status: LeadStatus) {
 }
 
 function followText(row: LeadDirectoryRow) {
-  if (!row.followUpDate) return { text: "None scheduled", tone: "" };
+  if (!row.followUpDate) return { text: "No follow-up", tone: "" };
   if (row.followUpOverdue) return { text: "Overdue", tone: "is-over" };
   const day = row.followUpDate.slice(0, 10);
   const today = new Date().toISOString().slice(0, 10);
   if (day === today) return { text: "Today", tone: "is-today" };
   return { text: day, tone: "" };
+}
+
+const OPEN_STAGES: LeadStatus[] = ["NEW", "CONTACTED", "QUALIFIED"];
+const CLOSED_STAGES: LeadStatus[] = ["CONVERTED_TO_DEAL", "NOT_QUALIFIED"];
+
+function LeadCard({ row, showStage = false, onOpen }: { row: LeadDirectoryRow; showStage?: boolean; onOpen: () => void }) {
+  const due = followText(row);
+  const tone = due.tone === "is-over" ? "is-over" : due.tone === "is-today" ? "is-today" : "";
+  return (
+    <button type="button" className={`mk-card ${tone}`} onClick={onOpen}>
+      <span className="mk-card-top">
+        <span className="mk-card-who">
+          <span className="mk-card-co">{row.company || row.name || "Lead"}</span>
+          <span className="mk-card-person">{row.name || row.phone || "No contact"}</span>
+        </span>
+        {row.budget ? <span className="mk-card-money">{row.budget}</span> : null}
+      </span>
+      <span className="mk-card-meta">
+        {showStage ? <span>{STATUS_LABEL[row.status] ?? row.status}</span> : null}
+        <span>{row.sourceLabel || "Other"}</span>
+      </span>
+      <span className="mk-card-foot">
+        <span className="min-w-0">
+          <span className={`mk-card-when ${due.tone === "is-over" ? "is-over" : ""}`}>{due.text}</span>
+        </span>
+      </span>
+    </button>
+  );
 }
 
 export function MarketingSalesLeads({
@@ -150,7 +178,7 @@ export function MarketingSalesLeads({
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
   const pageRows = visible.slice(safePage * PAGE, safePage * PAGE + PAGE);
-  const boardStages = [...new Set(visible.map((row) => row.status))];
+  const boardStages = queue === "closed" ? CLOSED_STAGES : queue === "qualified" ? (["QUALIFIED"] as LeadStatus[]) : OPEN_STAGES;
 
   if (selected) {
     return <MarketingLeadRecord row={{ ...selected, status: selected.status }} onBack={() => setSelected(null)} />;
@@ -230,23 +258,18 @@ export function MarketingSalesLeads({
           <p className="mt-1 text-[14px] text-sales-text-secondary">Try another view, or clear the search.</p>
         </div>
       ) : mode === "board" ? (
-        <div className="mk-board">
+        <div className={`so-board mk-board ${boardStages.length === 1 ? "is-one" : ""}`}>
           {boardStages.map((id) => {
             const cards = visible.filter((row) => row.status === id);
             return (
-              <section key={id} className="mk-col">
-                <header className="mb-2 flex items-center justify-between gap-2">
-                  <h2>{STATUS_LABEL[id] ?? id}</h2>
-                  <span className="text-[12px] font-semibold text-sales-text-muted">{cards.length}</span>
+              <section key={id} className={cards.length === 0 && boardStages.length > 1 ? "so-col is-empty" : "so-col"}>
+                <header className="so-col-head">
+                  <h2 className="text-[14px] font-semibold">{STATUS_LABEL[id] ?? id}</h2>
+                  <span className="mk-col-count">{cards.length}</span>
                 </header>
-                <ul className="space-y-2">
-                  {cards.map((row) => (
-                    <li key={row.id}>
-                      <button type="button" className="mk-card" onClick={() => setSelected(row)}>
-                        <strong>{row.company || row.name || "Lead"}</strong>
-                        <span>{[row.name, row.sourceLabel].filter(Boolean).join(" · ")}</span>
-                      </button>
-                    </li>
+                <ul className="so-col-list">
+                  {cards.length === 0 ? <li className="px-2 py-6 text-center text-[13px] text-sales-text-muted">None</li> : cards.map((row) => (
+                    <li key={row.id}><LeadCard row={row} onOpen={() => setSelected(row)} /></li>
                   ))}
                 </ul>
               </section>
@@ -255,6 +278,11 @@ export function MarketingSalesLeads({
         </div>
       ) : (
         <>
+          <ul className="mk-stack">
+            {pageRows.map((row) => (
+              <li key={row.id}><LeadCard row={row} showStage onOpen={() => setSelected(row)} /></li>
+            ))}
+          </ul>
           <div className="mk-desk overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
             <table className="mk-table">
               <thead>
