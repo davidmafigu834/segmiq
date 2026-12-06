@@ -73,6 +73,11 @@ const patchSchema = z.object({
   handover_notes: z.string().max(2000).nullable().optional(),
   is_convert_later_pick: z.boolean().optional(),
   not_qualified_reason: z.string().max(2000).nullable().optional(),
+  qualification_need: z.boolean().optional(),
+  qualification_decision: z.boolean().optional(),
+  qualification_budget: z.boolean().optional(),
+  qualification_interest: z.boolean().optional(),
+  qualification_timeline: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: { leadId: string } }) {
@@ -190,6 +195,15 @@ export async function PATCH(req: Request, { params }: { params: { leadId: string
   }
   if (parsed.data.not_qualified_reason !== undefined) {
     updates.not_qualified_reason = parsed.data.not_qualified_reason;
+  }
+  for (const key of [
+    "qualification_need",
+    "qualification_decision",
+    "qualification_budget",
+    "qualification_interest",
+    "qualification_timeline",
+  ] as const) {
+    if (parsed.data[key] !== undefined) updates[key] = parsed.data[key];
   }
 
   const { data: updated } = await supabase.from("leads").update(updates).eq("id", params.leadId).select("*").single();

@@ -1,11 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
 import type { LeadDirectoryRow } from "@/lib/sales/leads-directory/types";
 import type { LeadStatus } from "@/types";
 import "./marketing-desk.css";
+
+const QUALIFICATION = [
+  ["qualification_need", "Need"],
+  ["qualification_decision", "Decision maker"],
+  ["qualification_budget", "Budget"],
+  ["qualification_interest", "Interest"],
+  ["qualification_timeline", "Timeline"],
+] as const;
 
 const STEPS: { id: LeadStatus; label: string }[] = [
   { id: "NEW", label: "New lead" },
@@ -28,7 +36,41 @@ export function MarketingLeadRecord({
   const [sheet, setSheet] = useState<null | "call" | "convert">(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState<Record<(typeof QUALIFICATION)[number][0], boolean>>({
+    qualification_need: false,
+    qualification_decision: false,
+    qualification_budget: false,
+    qualification_interest: false,
+    qualification_timeline: false,
+  });
   const index = STEPS.findIndex((step) => step.id === status);
+
+  useEffect(() => {
+    void fetch(`/api/leads/${row.id}`)
+      .then((res) => res.json())
+      .then((json: { lead?: Record<string, boolean> }) => {
+        const lead = json.lead;
+        if (!lead) return;
+        setChecks({
+          qualification_need: Boolean(lead.qualification_need),
+          qualification_decision: Boolean(lead.qualification_decision),
+          qualification_budget: Boolean(lead.qualification_budget),
+          qualification_interest: Boolean(lead.qualification_interest),
+          qualification_timeline: Boolean(lead.qualification_timeline),
+        });
+      })
+      .catch(() => undefined);
+  }, [row.id]);
+
+  async function toggleCheck(key: (typeof QUALIFICATION)[number][0], value: boolean) {
+    setChecks((current) => ({ ...current, [key]: value }));
+    const res = await fetch(`/api/leads/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [key]: value }),
+    });
+    if (!res.ok) setError("Could not save qualification.");
+  }
 
   async function move(next: LeadStatus) {
     setBusy(true);
@@ -143,6 +185,19 @@ export function MarketingLeadRecord({
               {row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : null}
               {row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : null}
             </div>
+          </section>
+          <section className="mk-panel">
+            <h2>Qualification</h2>
+            <ul className="mt-2 space-y-2">
+              {QUALIFICATION.map(([key, label]) => (
+                <li key={key}>
+                  <label className="flex items-center gap-2 text-[14px]">
+                    <input type="checkbox" checked={checks[key]} onChange={(event) => void toggleCheck(key, event.target.checked)} />
+                    {label}
+                  </label>
+                </li>
+              ))}
+            </ul>
           </section>
           <section className="mk-panel">
             <h2>Business</h2>

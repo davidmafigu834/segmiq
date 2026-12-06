@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
 import type { DealBoardItem } from "@/components/sales/pipeline/DealsBoard";
 import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
@@ -139,13 +139,108 @@ export function MarketingDealRecord({
           </section>
         </div>
       </div>
-      {item.latestQuote ? (
-        <section className="mk-panel">
-          <h2>Proposal</h2>
-          <p className="mk-next-when">The saved quotation on this deal. Opening it uses the existing quote page.</p>
-          <a className={`${inkBtn} mt-3 inline-flex`} href={`/sales/quotes/${item.latestQuote.id}`}>{item.latestQuote.quote_number || "Open proposal"}</a>
-        </section>
-      ) : null}
+      <DealCommercial dealId={deal.id} />
+    </div>
+  );
+}
+
+type Commercial = {
+  lines: { id: string; name: string; billing: string; price: number; quantity: number; discount_pct: number; currency: string }[];
+  contract: { status: string; starts_on: string | null; ends_on: string | null; file_name: string | null } | null;
+  payments: { id: string; amount: number; currency: string; kind: string; recorded_on: string; note: string | null }[];
+  proposals: { id: string; quote_number: string | null; revision_number: number | null; status: string; total: number | null; currency: string | null; revision_note: string | null }[];
+  contractValue: number | null;
+};
+
+function DealCommercial({ dealId }: { dealId: string }) {
+  const [data, setData] = useState<Commercial | null>(null);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [amount, setAmount] = useState("");
+  const [kind, setKind] = useState<"invoice" | "received">("invoice");
+  const [error, setError] = useState<string | null>(null);
+
+  async function reload() {
+    const res = await fetch(`/api/deals/${dealId}/commercial`);
+    if (!res.ok) return;
+    setData(await res.json() as Commercial);
+  }
+
+  useEffect(() => {
+    void reload();
+  }, [dealId]);
+
+  async function save(body: Record<string, unknown>) {
+    setError(null);
+    const res = await fetch(`/api/deals/${dealId}/commercial`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      setError("Could not save that.");
+      return;
+    }
+    setData(await res.json() as Commercial);
+  }
+
+  const invoiced = (data?.payments ?? []).filter((row) => row.kind === "invoice").reduce((sum, row) => sum + Number(row.amount), 0);
+  const received = (data?.payments ?? []).filter((row) => row.kind === "received").reduce((sum, row) => sum + Number(row.amount), 0);
+
+  return (
+    <div className="space-y-4">
+      {error ? <p className="text-[14px] text-sales-danger-fg" role="alert">{error}</p> : null}
+      <section className="mk-panel">
+        <h2>Services</h2>
+        {(data?.lines ?? []).length === 0 ? <p className="mk-next-when">No service yet.</p> : (data?.lines ?? []).map((line) => (
+          <div key={line.id} className="mt-3 flex items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold">{line.name}</p>
+              <p className="mk-next-when">{line.billing} · {line.quantity} × {line.price} {line.currency}{Number(line.discount_pct) > 0 ? ` · ${line.discount_pct}% off` : ""}</p>
+            </div>
+            <button type="button" className={lineBtn} onClick={() => void fetch(`/api/deals/${dealId}/commercial?kind=line&id=${line.id}`, { method: "DELETE" }).then(() => reload())}>Remove</button>
+          </div>
+        ))}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input className="mk-field" value={name} onChange={(event) => setName(event.target.value)} placeholder="Service" aria-label="Service name" />
+          <input className="mk-field" value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" placeholder="Price" aria-label="Service price" />
+          <button type="button" className={inkBtn} onClick={() => { if (!name.trim()) return; void save({ record: "line", name: name.trim(), price: Number(price) || 0 }).then(() => { setName(""); setPrice(""); }); }}>Add service</button>
+        </div>
+      </section>
+      <section className="mk-panel">
+        <h2>Proposal</h2>
+        <p className="mk-next-when">Versions are the quotations already saved on this deal.</p>
+        {(data?.proposals ?? []).length === 0 ? <p className="mk-next-when mt-2">No proposal yet.</p> : (data?.proposals ?? []).map((proposal) => (
+          <article key={proposal.id} className="mt-3">
+            <p className="font-semibold">{proposal.quote_number || "Proposal"} · version {proposal.revision_number || 1}</p>
+            <p className="mk-next-when">{proposal.status}{proposal.total != null ? ` · ${proposal.total} ${proposal.currency || ""}` : ""}{proposal.revision_note ? ` · ${proposal.revision_note}` : ""}</p>
+            <div className="mt-2 flex gap-2">
+              <a className={lineBtn} href={`/sales/quotes/${proposal.id}`}>Open</a>
+              {proposal.status !== "draft" && proposal.status !== "accepted" ? (
+                <button type="button" className={lineBtn} onClick={() => void fetch(`/api/quotations/${proposal.id}/revise`, { method: "POST" }).then(() => reload())}>Revise</button>
+              ) : null}
+            </div>
+          </article>
+        ))}
+      </section>
+      <section className="mk-panel">
+        <h2>Contract and payments</h2>
+        <p className="mk-next-when">Contracted {data?.contractValue == null ? "not set" : data.contractValue} · invoiced {invoiced} · received {received}</p>
+        <p className="mt-2 text-[14px]">Contract {data?.contract?.status || "none"}{data?.contract?.file_name ? ` · ${data.contract.file_name}` : ""}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(["preparing", "issued", "signed"] as const).map((status) => (
+            <button key={status} type="button" className={data?.contract?.status === status ? inkBtn : lineBtn} onClick={() => void save({ record: "contract", status })}>{status}</button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <select className="mk-field" value={kind} aria-label="Payment kind" onChange={(event) => setKind(event.target.value as "invoice" | "received")}>
+            <option value="invoice">Invoice</option>
+            <option value="received">Received</option>
+          </select>
+          <input className="mk-field" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Amount" aria-label="Amount" />
+          <button type="button" className={inkBtn} onClick={() => { void save({ record: "payment", kind, amount: Number(amount) || 0 }).then(() => setAmount("")); }}>Record</button>
+        </div>
+      </section>
     </div>
   );
 }

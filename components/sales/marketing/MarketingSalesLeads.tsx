@@ -175,6 +175,25 @@ export function MarketingSalesLeads({
       </div>
       <div className="mk-tools">
         <input className="mk-field" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder="Search company, contact, or phone" aria-label="Search leads" />
+        <a className={lineBtn} href="/api/sales/leads/export">Export</a>
+        <label className={lineBtn}>
+          Import
+          <input
+            className="sr-only"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              void file.text().then(async (text) => {
+                const res = await fetch("/api/sales/leads/import", { method: "POST", headers: { "Content-Type": "text/csv" }, body: text });
+                if (res.ok) window.location.assign("/sales/leads");
+                else setError("Could not import that file.");
+              });
+            }}
+          />
+        </label>
         <div className="mk-seg" role="group" aria-label="Layout">
           <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>List</button>
           <button type="button" aria-pressed={mode === "board"} onClick={() => setMode("board")}>Board</button>
