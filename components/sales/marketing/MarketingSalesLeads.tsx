@@ -87,11 +87,7 @@ function LeadCard({ row, showStage = false, onOpen }: { row: LeadDirectoryRow; s
   );
 }
 
-export function MarketingSalesLeads({
-  assignmentMode: _assignmentMode = "direct",
-}: {
-  assignmentMode?: "direct" | "pool" | "round_robin";
-}) {
+export function MarketingSalesLeads() {
   const searchParams = useSearchParams();
   const [rows, setRows] = useState<LeadDirectoryRow[]>([]);
   const [queue, setQueue] = useState<Queue>("open");

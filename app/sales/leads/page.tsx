@@ -82,7 +82,7 @@ export default async function SalesLeadsDirectoryPage() {
       >
         <Suspense fallback={<LeadsFallback solar={solar} marketing={marketing} />}>
           {marketing ? (
-            <MarketingSalesLeads assignmentMode={assignmentMode} />
+            <MarketingSalesLeads />
           ) : solar ? (
             <SolarSalesLeads assignmentMode={assignmentMode} />
           ) : (

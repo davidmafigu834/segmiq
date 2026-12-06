@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bones, Head, inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
+import { Bones, Head, inkBtn, limeBtn } from "@/components/sales/solar/desk";
 import { MarketingSheet, SheetActions } from "@/components/sales/marketing/MarketingSheet";
 import type { SalesDashboardData } from "@/lib/sales/get-sales-dashboard-data";
 import type { QuoteListRow, QuotesPayload } from "@/lib/sales/quotes/types";
