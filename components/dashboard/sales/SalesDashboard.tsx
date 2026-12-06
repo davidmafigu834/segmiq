@@ -115,7 +115,7 @@ function SalesDashboardInner({
         </SalesAppShell>
       );
     }
-    if (solar) {
+    if (solar || marketing) {
       return (
         <SalesAppShell
           userName={fullName}
