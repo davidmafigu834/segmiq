@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { inkBtn, limeBtn, lineBtn } from "@/components/sales/solar/desk";
 import type { DealBoardItem } from "@/components/sales/pipeline/DealsBoard";
-import { MARKETING_DEAL_STAGE_LABEL } from "@/lib/sales/marketing-workflow";
 import type { DealRow, DealStage } from "@/types";
 import "./marketing-desk.css";
 
@@ -92,7 +91,7 @@ export function MarketingDealRecord({
             disabled={busy || !open}
             onClick={() => void move(step)}
           >
-            {MARKETING_DEAL_STAGE_LABEL[step]}
+            {({ QUALIFIED: "Discovery", SCOPING: "Solution", PROPOSAL_SENT: "Proposal", NEGOTIATING: "Negotiation" } as const)[step]}
           </button>
         ))}
       </div>
@@ -107,11 +106,31 @@ export function MarketingDealRecord({
           <button type="button" className={lineBtn} disabled={busy || !lostReason.trim()} onClick={() => void patch({ close: { outcome: "LOST", lostReason: lostReason.trim() } })}>Mark lost</button>
         </div>
       ) : null}
-      <div className="mk-dash">
-        <aside className="mk-panel">
+      <div className="mk-rec-grid">
+        <div className="mk-rec-main">
+          <section className="mk-panel">
+            <h2>Value</h2>
+            <p className="mk-money">{item.commercial.display}</p>
+            <dl className="mk-facts mt-3">
+              <div><dt>Service</dt><dd>{deal.service_summary || "—"}</dd></div>
+              <div><dt>Proposal</dt><dd>{item.latestQuote?.quote_number || (item.quoteCount ? `${item.quoteCount} on file` : "None")}</dd></div>
+              <div><dt>Decision</dt><dd>{deal.decision_maker_name || deal.decision_maker_status || "—"}</dd></div>
+              <div><dt>Location</dt><dd>{deal.location || "—"}</dd></div>
+            </dl>
+          </section>
+          <DealCommercial dealId={deal.id} />
+          <section className="mk-panel">
+            <h2>People</h2>
+            <p className="mk-line-name">{item.customerName || "No contact"}</p>
+            <p className="mk-line-meta">{item.customerCompany || "No company"}</p>
+            {item.customerPhone ? <a className="mk-text" href={`tel:${item.customerPhone}`}>{item.customerPhone}</a> : null}
+          </section>
+        </div>
+        <aside className={`mk-next${open && followUp && followUp < new Date().toISOString().slice(0, 10) ? " is-over" : open && followUp === new Date().toISOString().slice(0, 10) ? " is-today" : ""}`}>
           <h2>Next</h2>
           {open ? (
             <>
+              <p className="mk-next-title">{label.trim() || "No follow-up is scheduled."}</p>
               <label className="mk-next-when" htmlFor="deal-follow">Follow-up</label>
               <input id="deal-follow" className="mk-field mt-2" type="date" value={followUp} onChange={(event) => void saveFollowUp(event.target.value)} />
               <input className="mk-field mt-2" value={label} onChange={(event) => setLabel(event.target.value)} placeholder="What happens next" aria-label="Next step" onBlur={() => void saveFollowUp(followUp)} />
@@ -120,26 +139,7 @@ export function MarketingDealRecord({
             <p className="mk-next-title">{stage === "WON" ? "Won" : "Lost"}</p>
           )}
         </aside>
-        <div className="mk-dash-main">
-          <section className="mk-panel">
-            <h2>Value</h2>
-            <p className="text-[28px] font-semibold tracking-tight">{item.commercial.display}</p>
-            <dl className="mk-facts mt-3">
-              <div><dt>Service</dt><dd>{deal.service_summary || "—"}</dd></div>
-              <div><dt>Proposal</dt><dd>{item.latestQuote?.quote_number || (item.quoteCount ? `${item.quoteCount} on file` : "None")}</dd></div>
-              <div><dt>Decision</dt><dd>{deal.decision_maker_name || deal.decision_maker_status || "—"}</dd></div>
-              <div><dt>Location</dt><dd>{deal.location || "—"}</dd></div>
-            </dl>
-          </section>
-          <section className="mk-panel">
-            <h2>Contact</h2>
-            <p className="text-[16px] font-semibold">{item.customerName || "No contact"}</p>
-            <p className="mk-next-when">{item.customerCompany || "No company"}</p>
-            {item.customerPhone ? <a className="mt-2 inline-block text-[14px]" href={`tel:${item.customerPhone}`}>{item.customerPhone}</a> : null}
-          </section>
-        </div>
       </div>
-      <DealCommercial dealId={deal.id} />
     </div>
   );
 }
@@ -193,12 +193,13 @@ function DealCommercial({ dealId }: { dealId: string }) {
       <section className="mk-panel">
         <h2>Services</h2>
         {(data?.lines ?? []).length === 0 ? <p className="mk-next-when">No service yet.</p> : (data?.lines ?? []).map((line) => (
-          <div key={line.id} className="mt-3 flex items-start justify-between gap-3">
+          <div key={line.id} className="mk-line">
             <div>
-              <p className="font-semibold">{line.name}</p>
-              <p className="mk-next-when">{line.billing} · {line.quantity} × {line.price} {line.currency}{Number(line.discount_pct) > 0 ? ` · ${line.discount_pct}% off` : ""}</p>
+              <p className="mk-line-name">{line.name}</p>
+              <p className="mk-line-meta">{line.billing} · {line.quantity} × {line.price} {line.currency}{Number(line.discount_pct) > 0 ? ` · ${line.discount_pct}% off` : ""}</p>
+              <button type="button" className="mk-text" onClick={() => void fetch(`/api/deals/${dealId}/commercial?kind=line&id=${line.id}`, { method: "DELETE" }).then(() => reload())}>Remove</button>
             </div>
-            <button type="button" className={lineBtn} onClick={() => void fetch(`/api/deals/${dealId}/commercial?kind=line&id=${line.id}`, { method: "DELETE" }).then(() => reload())}>Remove</button>
+            <p className="mk-line-money">{line.price} {line.currency}</p>
           </div>
         ))}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -211,14 +212,16 @@ function DealCommercial({ dealId }: { dealId: string }) {
         <h2>Proposal</h2>
         <p className="mk-next-when">Versions are the quotations already saved on this deal.</p>
         {(data?.proposals ?? []).length === 0 ? <p className="mk-next-when mt-2">No proposal yet.</p> : (data?.proposals ?? []).map((proposal) => (
-          <article key={proposal.id} className="mt-3">
-            <p className="font-semibold">{proposal.quote_number || "Proposal"} · version {proposal.revision_number || 1}</p>
-            <p className="mk-next-when">{proposal.status}{proposal.total != null ? ` · ${proposal.total} ${proposal.currency || ""}` : ""}{proposal.revision_note ? ` · ${proposal.revision_note}` : ""}</p>
+          <article key={proposal.id} className="mk-line">
+            <div>
+            <p className="mk-line-name">{proposal.quote_number || "Proposal"} · version {proposal.revision_number || 1}</p>
+            <p className="mk-line-meta">{proposal.status}{proposal.total != null ? ` · ${proposal.total} ${proposal.currency || ""}` : ""}{proposal.revision_note ? ` · ${proposal.revision_note}` : ""}</p>
             <div className="mt-2 flex gap-2">
               <a className={lineBtn} href={`/sales/quotes/${proposal.id}`}>Open</a>
               {proposal.status !== "draft" && proposal.status !== "accepted" ? (
                 <button type="button" className={lineBtn} onClick={() => void fetch(`/api/quotations/${proposal.id}/revise`, { method: "POST" }).then(() => reload())}>Revise</button>
               ) : null}
+            </div>
             </div>
           </article>
         ))}

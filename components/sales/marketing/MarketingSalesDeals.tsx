@@ -11,6 +11,15 @@ import "./marketing-desk.css";
 
 type Queue = "open" | "follow" | "closing" | "won" | "lost";
 
+const STAGE_SHORT: Record<DealStage, string> = {
+  QUALIFIED: "Discovery",
+  SCOPING: "Solution",
+  PROPOSAL_SENT: "Proposal",
+  NEGOTIATING: "Negotiation",
+  WON: "Won",
+  LOST: "Lost",
+};
+
 const QUEUES: { id: Queue; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "follow", label: "Follow-up" },
@@ -43,12 +52,65 @@ function inQueue(item: DealBoardItem, queue: Queue) {
 }
 
 function nextText(deal: DealRow) {
-  if (!deal.next_action_at) return { text: deal.next_action_label || "None scheduled", tone: "" };
+  if (!deal.next_action_at) return { text: "No follow-up", tone: "" };
   const day = deal.next_action_at.slice(0, 10);
   const today = new Date().toISOString().slice(0, 10);
   if (day < today) return { text: "Overdue", tone: "is-over" };
   if (day === today) return { text: "Today", tone: "is-today" };
   return { text: deal.next_action_label || day, tone: "" };
+}
+
+function money(amount: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "·";
+}
+
+function quoteLabel(status: string) {
+  return status.replaceAll("_", " ").replace(/^\w/, (letter) => letter.toUpperCase());
+}
+
+function DealCard({
+  item,
+  repName,
+  showStage = false,
+  onOpen,
+}: {
+  item: DealBoardItem;
+  repName: string;
+  showStage?: boolean;
+  onOpen: () => void;
+}) {
+  const due = nextText(item.deal);
+  const open = openStage(item.deal.stage);
+  const tone = open && due.tone === "is-over" ? "is-over" : open && due.tone === "is-today" ? "is-today" : "";
+  return (
+    <button type="button" className={`mk-card ${tone}`} onClick={onOpen}>
+      <span className="mk-card-top">
+        <span className="mk-card-who">
+          <span className="mk-card-co">{item.deal.name}</span>
+          <span className="mk-card-person">{[item.customerCompany, item.customerName].filter(Boolean).join(" · ") || "No company"}</span>
+        </span>
+        <span className="mk-card-money">{item.commercial.display}</span>
+      </span>
+      <span className="mk-card-meta">
+        {showStage ? <span>{STAGE_SHORT[item.deal.stage]}</span> : null}
+        {item.latestQuote ? <span>{quoteLabel(item.latestQuote.status)}</span> : null}
+      </span>
+      <span className="mk-card-foot">
+        <span>
+          {item.deal.stage === "WON" ? <span className="mk-card-when">Won</span> : null}
+          {item.deal.stage === "LOST" ? <span className="mk-card-when">{item.deal.lost_reason || "Lost"}</span> : null}
+          {open ? <span className={`mk-card-when ${due.tone === "is-over" ? "is-over" : ""}`}>{due.text}</span> : null}
+          {open && item.deal.next_action_label ? <span className="mk-card-what">{item.deal.next_action_label}</span> : null}
+        </span>
+        <span className="mk-card-owner" title={repName}>{initials(repName)}</span>
+      </span>
+    </button>
+  );
 }
 
 export function MarketingSalesDeals({
@@ -123,9 +185,9 @@ export function MarketingSalesDeals({
           </button>
         ))}
       </div>
-      <p className="text-[13px] text-sales-text-secondary">
-        <b className="font-semibold text-sales-text-primary">{rows.length}</b> {rows.length === 1 ? "deal" : "deals"}
-        {estimated > 0 ? <> · <b className="font-semibold text-sales-text-primary">{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(estimated)}</b> estimated</> : null}
+      <p className="mk-deal-sum">
+        <span><b>{rows.length}</b> {rows.length === 1 ? "deal" : "deals"}</span>
+        <span><b>{money(estimated)}</b> estimated</span>
       </p>
       <div className="mk-tools">
         <input className="mk-field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search deal, company, or contact" aria-label="Search deals" />
@@ -160,7 +222,15 @@ export function MarketingSalesDeals({
           <p className="mt-1 text-[14px] text-sales-text-secondary">Try another view, or clear the search.</p>
         </div>
       ) : mode === "list" ? (
-        <div className="overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
+        <>
+        <ul className="mk-stack">
+          {rows.map((item) => (
+            <li key={item.deal.id}>
+              <DealCard item={item} repName={repName} showStage onOpen={() => setSelected(item.deal.id)} />
+            </li>
+          ))}
+        </ul>
+        <div className="mk-desk overflow-hidden rounded-[12px] border border-sales-border bg-sales-surface">
           <table className="mk-table">
             <thead>
               <tr>
@@ -190,25 +260,24 @@ export function MarketingSalesDeals({
             </tbody>
           </table>
         </div>
+        </>
       ) : (
-        <div className="mk-board">
+        <>
+        <div className={`so-board mk-board mk-pipe ${columns.length === 1 ? "is-one" : ""}`}>
           {columns.map((stage) => {
             const cards = rows.filter((item) => item.deal.stage === stage);
-            if (columns.length > 1 && cards.length === 0) return null;
+            const value = cards.reduce((sum, item) => sum + moneyAmount(item), 0);
             return (
-              <section key={stage} className="mk-col">
-                <header className="mb-2 flex items-center justify-between gap-2">
-                  <h2>{MARKETING_DEAL_STAGE_LABEL[stage]}</h2>
-                  <span className="text-[12px] font-semibold text-sales-text-muted">{cards.length}</span>
+              <section key={stage} className={cards.length === 0 && columns.length > 1 ? "so-col is-empty" : "so-col"}>
+                <header className="so-col-head">
+                  <h2 className="text-[14px] font-semibold">{cards.length === 0 && columns.length > 1 ? STAGE_SHORT[stage] : MARKETING_DEAL_STAGE_LABEL[stage]}</h2>
+                  <span className="mk-col-count">{cards.length}</span>
                 </header>
-                <ul className="space-y-2">
+                {value > 0 ? <p className="so-col-hint">{money(value)}</p> : null}
+                <ul className="so-col-list">
                   {cards.map((item) => (
                     <li key={item.deal.id}>
-                      <button type="button" className="mk-card" onClick={() => setSelected(item.deal.id)}>
-                        <strong>{item.customerCompany || item.deal.name}</strong>
-                        <span>{item.customerName || item.deal.name}</span>
-                        <span>{item.commercial.display}</span>
-                      </button>
+                      <DealCard item={item} repName={repName} onOpen={() => setSelected(item.deal.id)} />
                     </li>
                   ))}
                 </ul>
@@ -216,6 +285,26 @@ export function MarketingSalesDeals({
             );
           })}
         </div>
+        <div className="mk-stack">
+          {columns.map((stage) => {
+            const cards = rows.filter((item) => item.deal.stage === stage);
+            if (cards.length === 0) return null;
+            const value = cards.reduce((sum, item) => sum + moneyAmount(item), 0);
+            return (
+              <section key={stage} className="mk-stage-block">
+                <p className="mk-stage-label"><span>{MARKETING_DEAL_STAGE_LABEL[stage]}</span><span>{cards.length} · {money(value)}</span></p>
+                <ul>
+                  {cards.map((item) => (
+                    <li key={item.deal.id}>
+                      <DealCard item={item} repName={repName} onOpen={() => setSelected(item.deal.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+        </>
       )}
     </div>
   );
