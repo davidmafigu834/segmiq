@@ -1,5 +1,112 @@
 /* Marketing studio chrome on the real-estate mock. Tokens stay on .re-mock. */
 
+.re-mock.re-frame {
+  display: flex;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+.re-mock .re-sb {
+  width: 248px;
+  flex: none;
+  height: 100%;
+  border-right: 1px solid var(--sb-line);
+}
+.re-mock[data-theme="dark"] .re-sb,
+.re-mock[data-theme="dark"] .re-top {
+  --sb-bg: #04050c;
+  --sb-text: #f4f6fb;
+  --sb-muted: #aebbd4;
+  --sb-hover: rgba(255, 255, 255, 0.06);
+  --sb-active: rgba(255, 255, 255, 0.1);
+  --sb-line: rgba(255, 255, 255, 0.1);
+  --sb-note: rgba(255, 255, 255, 0.16);
+  --sb-danger: rgba(255, 93, 115, 0.48);
+  --sb-danger-ink: #ff8a9a;
+  --sb-pop: #0c1018;
+  --sb-kbd: rgba(255, 255, 255, 0.06);
+  --sb-focus: #d4ff4f;
+  --sb-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --sb-avatar: #d5deee;
+  --sb-avatar-ink: #101828;
+}
+.re-frame-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+}
+.re-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.re-dock,
+.re-dock-show,
+.re-sb-backdrop,
+.re-sb-close { display: none; }
+@media (max-width: 767px) {
+  .re-mock .re-sb {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100%;
+    transform: translateX(-105%);
+  }
+  .re-mock .re-sb.is-open { transform: none; }
+  .re-sb-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    border: 0;
+    background: rgba(4, 5, 12, 0.55);
+  }
+  .re-sb-close { display: grid; }
+  .re-dock {
+    display: flex;
+    height: 64px;
+    flex: none;
+    align-items: stretch;
+    border-top: 1px solid var(--sb-line);
+    background: var(--sb-bg);
+  }
+  .re-dock.is-hidden { display: none; }
+  .re-dock-item,
+  .re-dock-hide {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--sb-muted);
+    font: inherit;
+    font-size: 11px;
+  }
+  .re-dock-item[aria-current="page"] { color: var(--sb-text); }
+  .re-dock-show {
+    display: grid;
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--sb-line);
+    border-radius: 999px;
+    background: var(--sb-pop);
+    color: var(--sb-text);
+  }
+}
+
 .mk-find {
   position: relative;
   display: flex;

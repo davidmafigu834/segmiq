@@ -5,6 +5,7 @@ import { DeskProvider, useDesk } from "./store";
 import { MockFrame } from "./MockFrame";
 import { ScreenBody } from "./body";
 import { asScreen, type Screen } from "./nav";
+import "@/components/real-estate/navigation/real-estate-sidebar.css";
 import "../real-estate-ui/mock.css";
 import "../solar-ui/studio.css";
 import "./studio.css";

@@ -109,7 +109,7 @@ export function CompanyWorkspaceShell({
               : "relative min-h-0 min-w-0 w-full max-w-none flex-1 overflow-y-auto overscroll-contain sales-mobile-scroll px-4 pb-4 pt-3 sm:px-6 layout:px-8 layout:py-6"
           }
         >
-          <SegmiQDotWave />
+          {resolvedMarketingWorkflow ? null : <SegmiQDotWave />}
           <div className="relative z-20 mb-2 layout:hidden">
             <DemoWorkspaceChip />
           </div>

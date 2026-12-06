@@ -39,6 +39,7 @@ import { cn } from "@/lib/ui/cn";
 import { useCompanyWorkspace } from "@/components/company/CompanyWorkspaceContext";
 import { RealEstateTopBar } from "@/components/real-estate/navigation/RealEstateTopBar";
 import { SolarWorkspaceBar } from "@/components/sales/solar/SolarWorkspaceBar";
+import { MarketingWorkspaceBar } from "@/components/sales/marketing/MarketingWorkspaceBar";
 import { Head } from "@/components/sales/solar/desk";
 import "@/components/sales/solar/solar-workspace.css";
 import type { UserRole } from "@/types";
@@ -238,7 +239,8 @@ function SalesAppShellInner({
   const workspace = useCompanyWorkspace();
   const realEstateWorkspace = realEstate || workspace.isRealEstate;
   const solarWorkspace = Boolean(workspace.solarWorkflow) && !realEstateWorkspace;
-  const studioWorkspace = realEstateWorkspace || solarWorkspace;
+  const marketingWorkspace = Boolean(workspace.marketingWorkflow) && !realEstateWorkspace;
+  const studioWorkspace = realEstateWorkspace || solarWorkspace || marketingWorkspace;
   const sidebarWidth = studioWorkspace ? 272 : width;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -264,7 +266,7 @@ function SalesAppShellInner({
           <SalesThemeToggle />
         </div>
         {showQuickActions && !demoGuest ? (
-          <SalesQuickActions onAddLead={solarWorkspace ? () => router.push("/sales/leads?add=1") : openAddHubSheet} onLogCall={onLogCall} realEstate={realEstate} />
+          <SalesQuickActions onAddLead={solarWorkspace || marketingWorkspace ? () => router.push("/sales/leads?add=1") : openAddHubSheet} onLogCall={onLogCall} realEstate={realEstate} />
         ) : null}
         <SalesProfileMenu
           userName={userName}
@@ -281,7 +283,7 @@ function SalesAppShellInner({
       ref={shellRef}
       className={cn(
         "sales-dashboard-premium dashboard-shell flex h-[100dvh] max-h-[100dvh] min-h-0 w-full min-w-0 max-w-[100vw] flex-col overflow-hidden bg-sales-bg text-sales-text-primary",
-        solarWorkspace && "solar-workspace",
+        (solarWorkspace || marketingWorkspace) && "solar-workspace",
         className
       )}
       data-sidebar-collapsed={collapsed ? "true" : "false"}
@@ -342,6 +344,11 @@ function SalesAppShellInner({
             unreadNotifications={unreadNotifications}
             notificationRole={notificationRole}
           />
+        ) : marketingWorkspace ? (
+          <MarketingWorkspaceBar
+            unreadNotifications={unreadNotifications}
+            notificationRole={notificationRole}
+          />
         ) : null}
         <main
           id="sales-main-content"
@@ -354,7 +361,7 @@ function SalesAppShellInner({
             !contentFlush && dense && "sales-page-content--dense"
           )}
         >
-          {solarWorkspace ? null : <SegmiQDotWave />}
+          {solarWorkspace || marketingWorkspace ? null : <SegmiQDotWave />}
           <div
             className={
               contentFlush
@@ -366,7 +373,7 @@ function SalesAppShellInner({
           >
             {solarWorkspace && showDefaultHeader && title ? (
               <Head kicker="Solar installation" title={title} detail={description ?? ""} />
-            ) : showDefaultHeader && (toolbar || title) && !realEstateWorkspace ? (
+            ) : showDefaultHeader && (toolbar || title) && !realEstateWorkspace && !marketingWorkspace ? (
               <SalesPageHeader
                 breadcrumb={breadcrumb}
                 title={title ?? ""}
