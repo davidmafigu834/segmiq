@@ -8,6 +8,14 @@ import type { DealRow, DealStage } from "@/types";
 import "./marketing-desk.css";
 
 const STEPS: DealStage[] = ["QUALIFIED", "SCOPING", "PROPOSAL_SENT", "NEGOTIATING"];
+const STEP_LABEL: Record<DealStage, string> = {
+  QUALIFIED: "Discovery",
+  SCOPING: "Solution",
+  PROPOSAL_SENT: "Proposal",
+  NEGOTIATING: "Negotiation",
+  WON: "Won",
+  LOST: "Lost",
+};
 
 export function MarketingDealRecord({
   item,
@@ -92,7 +100,7 @@ export function MarketingDealRecord({
             disabled={busy || !open}
             onClick={() => void move(step)}
           >
-            {({ QUALIFIED: "Discovery", SCOPING: "Solution", PROPOSAL_SENT: "Proposal", NEGOTIATING: "Negotiation" } as const)[step]}
+            {STEP_LABEL[step]}
           </button>
         ))}
       </div>
